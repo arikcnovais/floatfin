@@ -11,6 +11,36 @@ modules:
       skip-unavailable: true
       packages:
         - fish
-        - starship
         - zoxide
         - fira-code-fonts
+        # Starship is not packaged in Fedora. Bluefin/Floatite ship it in the
+        # base image; on the Silverblue edition fish falls back to a clean
+        # prompt (install starship from upstream if you want the full one).
+        #
+        # --- Rust reimplementations / modern CLI, all from Fedora ----------
+        # uutils ships the `uutils-coreutils` multicall binary plus `uu_*`
+        # symlinks; it does not replace GNU coreutils, so scripts stay safe.
+        - uutils-coreutils
+        # sudo-rs installs sudo-rs/su-rs/visudo-rs alongside sudo.
+        - sudo-rs
+        # Drop-in-ish replacements: ps, du, diff, hexdump.
+        - procs
+        - du-dust
+        - difftastic
+        - hexyl
+        # Git/terminal quality of life.
+        - git-delta
+        - tealdeer
+        - just
+        - hyperfine
+        - tokei
+        - gitui
+        - onefetch
+        - atuin
+        - glow
+        # Rust-based language tooling.
+        - uv
+        - ruff
+        # Modern Rust shell + editor.
+        - nushell
+        - helix

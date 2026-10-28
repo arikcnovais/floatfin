@@ -7,7 +7,6 @@ modules:
         - langpacks-en
         - nss-tools
         - socat
-        - gnome-shell-extension-system-monitor-applet
         - netcat
         - fastfetch
         - clinfo

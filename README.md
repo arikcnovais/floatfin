@@ -9,9 +9,10 @@ Immutable, signed, bootable-container desktop images tuned for **sysadmin / devo
 ## Why you'd want this
 
 - **A real admin console out of the box** — [Cockpit](https://cockpit-project.org) (system/storage/network/containers web UI) enabled on boot at `https://<host>:9090`, `sshd` enabled, and a full CLI battery: `ansible-core`, `tmux`, `btop`, `htop`, `iotop`, `ncdu`, `lsof`, `psmisc`, `strace`, `nmap`, `tcpdump`, `rsync`, `sysstat`, `iperf3`, `mtr`, `smartctl`…
-- **Terminal-first, but friendly** — curated **fish** + **Starship** prompt in Fira Code: `ls`/`cat`/`top` already map to `eza`/`bat`/`btop`, `cd` jumps with zoxide, and the **`float` wizard** walks you through three tiers: *the easy tour* (updates, installs, GNOME Tour), *the workbench* (distrobox, Homebrew, podman, ssh, Cockpit) and *system power tools* (bootc rebase/rollback, cosign verify, audits). Beginners aren't an afterthought.
+- **Terminal-first, but friendly** — curated **fish** + **Starship** prompt in Fira Code (the Silverblue edition uses a clean fish fallback): `ls`/`cat`/`top` already map to `eza`/`bat`/`btop`, `cd` jumps with zoxide, and the **`float` wizard** walks you through three tiers: *the easy tour* (updates, installs, GNOME Tour), *the workbench* (distrobox, Homebrew, podman, ssh, Cockpit) and *system power tools* (bootc rebase/rollback, cosign verify, audits). Beginners aren't an afterthought.
+- **Rust-first CLI layer** — stock Fedora RPMs, no COPRs: **uutils coreutils** (`uu ls`, `uu cp`…), **sudo-rs**, `procs` (ps), `dust` (du), `difftastic` (diff), `hexyl`, `delta`, `tealdeer` (`tldr`), `just`, `hyperfine`, `tokei`, `gitui`, `onefetch`, `atuin`, `glow`, `uv`, `ruff`, plus `nushell` and `helix`. GNU coreutils and sudo stay installed, so scripts, recovery shells and muscle memory keep working.
 - **The whole GNOME core, native RPMs** — Calendar, Clocks, Contacts, Maps, Weather, Connections, Calculator, Characters, Text Editor, `seahorse`… plus the interactive **GNOME Tour** for first-timers. No flatpaks baked in; search providers wired up for the installed set.
-- **Performance-tuned GNOME** — idle RAM ~1.5 GB (stock desktop images idle near 2 GB and up): bloatware and idle services (Bluetooth daemon, remote desktop, ModemManager, ABRT, PackageKit, Tracker indexers…) purged; animations off; tuned swap/cache + BBR networking.
+- **Lighter than stock GNOME** — idle RAM well below a stock desktop image: games, media/VM extras, the polling system-monitor extension, Bluetooth, remote desktop, ModemManager, ABRT, PackageKit and both the old **Tracker** and new **LocalSearch** indexers are removed or disabled; animations off; tuned swap/cache + BBR networking.
 - **Devops workbench** — Bluefin DX base: VS Code, rootless Docker + podman, Homebrew. On top: `podman.socket`, `podman-compose`, **`distrobox`**, `buildah`, `skopeo`, `gh`, `git-lfs`, `yq`, `bat`, `eza`, `duf`, `fzf`, `ripgrep`, `fd-find`, `nodejs`/`npm`/`python3-pip`.
 - **Homebrew ready** — install CLI tools without root: `brew install <pkg>`. Flatpak covers GUI apps and `distrobox` covers other distros' package managers.
 - **KVM virtualization** — libvirt, `virt-manager` and VM tooling ready to go.
@@ -52,6 +53,10 @@ https://<host>:9090             # Cockpit admin web UI
 distrobox enter fedora          # drop into a full Fedora container, share ~
 distrobox enter ubuntu -- bash  # ...or any other distro
 brew install <pkg>              # CLI tool, no root needed (Homebrew is preconfigured)
+uu ls -la                       # Rust coreutils (GNU coreutils still installed)
+procs                           # Rust ps replacement
+dust                            # Rust du replacement
+tldr tar                        # community man pages (tealdeer)
 gamemoderun %command%           # per-game: GameMode CPU/I-O priority (Steam launch option)
 MANGOHUD=1 %command%            # per-game: enable the Mangohud overlay
 ```

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>floatfin — a wizard-fox Fedora Atomic desktop</title>
-  <meta name="description" content="Floatfin: immutable, signed, terminal-first Fedora Atomic desktop images on Silverblue, Bluefin and Bazzite — with a wizard, a fox, distrobox, Homebrew and Cockpit baked in. Build a live ISO from CI, or rebase an existing system.">
+  <meta name="description" content="Floatfin: immutable, signed, terminal-first Fedora Atomic desktop images on Silverblue, Bluefin and Bazzite — with a wizard, a fox, distrobox, Homebrew, a Rust CLI layer and Cockpit baked in. Build a live ISO from CI, or rebase an existing system.">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#17b2d4">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M22.7 5.1C13.8 6.9 7.8 14.3 6.9 22.4c-.2 1.9 1.5 3.4 3.4 3.1 6.4-1 13-5.8 15.6-13.5.9-2.6.1-5.4-3.2-6.9z' fill='%2317b2d4'/%3E%3Cpath d='M19.4 18.4c4.5-9.1 8.9-11.4 8.9-11.4s3.6 6.9.7 12.6c-2.2 4.4-7.4 6.6-12 3.6.8-1.6 1.6-3.2 2.4-4.8z' fill='%23ff7d5e' opacity='.8'/%3E%3C/svg%3E">
@@ -53,7 +53,8 @@
           <a href="https://bazzite.gg" target="_blank" rel="noopener noreferrer">Bazzite (GNOME)</a> and
           <a href="https://silverblue.fedoraproject.org/" target="_blank" rel="noopener noreferrer">Fedora Atomic</a>.
           Terminal-first, but friendly: every tweak is baked in at build time — the whole GNOME app set,
-          distrobox, Homebrew, a socket-activated sshd, and a wizard that walks you through it all.
+          distrobox, Homebrew, a Rust-powered CLI layer, a socket-activated sshd, and a wizard that walks
+          you through it all.
         </p>
         <div class="hero-actions reveal">
           <a class="btn btn-primary" href="#download">Download the live ISO</a>
@@ -71,9 +72,10 @@
         <ul class="feature-list reveal">
           <li><strong>Atomic &amp; signed</strong> — immutable images with clean rollbacks, verified with cosign.</li>
           <li><strong>Terminal-first, wizard-guided</strong> — a curated fish + Starship prompt in Fira Code, aliases to eza/bat/btop/zoxide, and the <code>float</code> wizard: an easy tour, a workbench and power tools, all from one command.</li>
+          <li><strong>Rust CLI layer</strong> — native Fedora RPMs, no COPRs: uutils coreutils (<code>uu ls</code>), sudo-rs, procs, dust, difftastic, hexyl, delta, tealdeer, just, hyperfine, tokei, gitui, onefetch, atuin, glow, uv, ruff, plus nushell and helix. GNU coreutils and sudo stay installed for scripts and recovery.</li>
           <li><strong>Containers baked in</strong> — rootless Docker + podman, Cockpit on :9090, sshd socket-activated, <strong>distrobox</strong> (any distro's packages, sharing your home), and <strong>Homebrew</strong> for rootless CLI installs.</li>
           <li><strong>The whole GNOME core, native RPMs</strong> — Calendar, Clocks, Contacts, Maps, Weather, Connections, Calculator, Text Editor, seahorse… plus the GNOME Tour for first-timers. No flatpaks baked in.</li>
-          <li><strong>Lean GNOME</strong> — ~1.5 GB idle RAM: idle services and bloat purged, animations off, tuned swap and BBR.</li>
+          <li><strong>Leaner than stock GNOME</strong> — media/VM extras and the polling system-monitor extension removed, idle services purged, both Tracker and LocalSearch indexers masked, animations off, tuned swap and BBR.</li>
           <li><strong>Gaming ready</strong> — Steam, GameMode, Gamescope, Mangohud (32-bit included), Vulkan tools.</li>
           <li><strong>One desktop, three bases</strong> — the same curated GNOME on Silverblue, Bluefin and Bazzite.</li>
         </ul>
@@ -88,12 +90,12 @@
         <div class="editions">
           <article class="edition reveal">
             <h3 class="edition-name">Floatfin <span class="muted">— Silverblue</span></h3>
-            <p><strong>Backup edition.</strong> The same Floatfin customizations — terminal-first tools, <code>float</code> wizard, Homebrew, distrobox, fox branding — baked onto <em>stock</em> Fedora Silverblue, always one Fedora release behind Bluefin. If the universal-blue bases ever go away, rebase here and nothing changes.</p>
+            <p><strong>Backup edition.</strong> The same Floatfin customizations — terminal-first tools, Rust CLI layer, <code>float</code> wizard, Homebrew, distrobox, fox branding — baked onto <em>stock</em> Fedora Silverblue, always one Fedora release behind Bluefin. If the universal-blue bases ever go away, rebase here and nothing changes.</p>
             <p class="taglist"><span class="tag">gts · Fedora 43 · weekly</span><span class="tag">stable · Fedora 44 · weekly</span><span class="tag">latest · Fedora 44 · daily</span></p>
           </article>
           <article class="edition edition-highlight reveal">
             <h3 class="edition-name">Floatfin <span class="muted">— Bluefin DX</span></h3>
-            <p>Based on Bluefin's developer image, dev tools included. Starship prompt on, rootless Docker, <strong>distrobox</strong>, Homebrew ready, a performance-trimmed GNOME, and the <code>float</code> wizard to get you going fast.</p>
+            <p>Based on Bluefin's developer image, dev tools included. Starship prompt on, rootless Docker, <strong>distrobox</strong>, Homebrew ready, a Rust CLI layer, a lighter-than-stock GNOME, and the <code>float</code> wizard to get you going fast.</p>
             <p class="taglist"><span class="tag">latest · daily</span></p>
           </article>
           <article class="edition reveal">
@@ -150,7 +152,7 @@
 systemctl reboot</pre>
         <p class="lede reveal mt">
           Day-1 refreshers: <code>float</code> (the wizard), <code>distrobox enter fedora</code>, <code>brew install &lt;pkg&gt;</code>,
-          Cockpit at <code>https://&lt;host&gt;:9090</code>.
+          <code>uu ls</code> (Rust coreutils), <code>tldr tar</code>, Cockpit at <code>https://&lt;host&gt;:9090</code>.
         </p>
       </div>
     </section>

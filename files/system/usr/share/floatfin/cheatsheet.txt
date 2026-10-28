@@ -37,7 +37,20 @@ Terminal-first, but comfy:
       ls / ll ......... eza (colours/icons)        cat ......... bat (syntax highlight)
       cd .............. zoxide (jump to favourites) find ......... fd
       grep ............ rg (ripgrep)                top ......... btop
-      du / df ......... duf                         tree ......... eza --tree
+      du .............. dust                        df .......... duf
+      ps .............. procs                       diff ........ difftastic
+      hex ............. hexyl                       tree ........ eza --tree
+
+  Rust reimplementations (all native Fedora RPMs):
+      coreutils ....... uu ls / uu cp / uu sha256sum   (uutils)
+      sudo / su ....... sudo-rs / su-rs                 (memory-safe)
+      git pager ....... delta  ·  gitui  ·  onefetch
+      tldr ............ tldr <command>                  (tealdeer)
+      tasks / bench ... just  ·  hyperfine              tokei (code stats)
+      history ......... hist                            (atuin)
+      markdown ........ md                              (glow)
+      Python .......... uv  ·  ruff
+      shells/editors .. nu (nushell)  ·  hx (helix)
 
 
 ### power — system power tools
@@ -53,6 +66,7 @@ The immutable core, driven from the terminal:
   • Firewall .............................. sudo firewall-cmd --list-all
   • Cockpit console ........................ systemctl status cockpit   →  https://localhost:9090
   • Installed Homebrew packages ............ brew list --formula
+  • Memory-safe sudo ....................... sudo-rs id   (sudo-rs/su-rs are installed)
   • Software that lives in dnf/Apt worlds .. distrobox enter fedora    (dnf only exists in there)
 
   Everything under /usr is read-only by design; use the store/layers, not hacks.

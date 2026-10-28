@@ -38,6 +38,23 @@ beginner() {
     command -v gnome-tour >/dev/null 2>&1 && gnome-tour
 }
 
+rust_tools() {
+    printf '%s\n' \
+        "" \
+        "Rust replacements baked into Floatfin (all native Fedora RPMs):" \
+        "  uu ls / uu cp ...   uutils coreutils (GNU coreutils stays installed)" \
+        "  procs               ps replacement" \
+        "  dust                du replacement" \
+        "  difft               structural diff" \
+        "  hexyl               hex viewer" \
+        "  delta / gitui       git diff pager / git TUI" \
+        "  tldr                community man pages" \
+        "  just / hyperfine    task runner / benchmarks" \
+        "  atuin               shell history" \
+        "  uv / ruff           Python packaging / linting" \
+        "  nu / hx             nushell / helix"
+}
+
 workbench() {
     printf '%s\n' \
         "" \
@@ -47,6 +64,7 @@ workbench() {
         "  3) podman      — plain container workbench (rootless)" \
         "  4) cockpit     — open the admin web console" \
         "  5) show all    — print the workbench cheatsheet" \
+        "  6) rust tools  — list the Rust drop-in replacements" \
         "  0) back"
     printf '> '
     read -r pick
@@ -66,6 +84,7 @@ workbench() {
         3) podman ps ;;
         4) xdg-open "$COCKPIT_URL" 2>/dev/null || echo "open $COCKPIT_URL in a browser" ;;
         5) section workbench ;;
+        6) rust_tools ;;
         *) return ;;
     esac
 }

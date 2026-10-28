@@ -3,7 +3,8 @@
 # to ~1.5 GB and snappier with animations/heavy indexers off).
 #
 #  1. Removes RPM-installed GNOME apps that sit unused on a Bluefin/Bazzite DX
-#     desktop (GNOME games, the welcome tour, help docs, the old App Center).
+#     desktop (GNOME games, the welcome tour, help docs, the old App Center,
+#     media/VM extras and the always-polling system-monitor extension).
 #     Every package is checked against the rpmdb first, so this is a safe
 #     no-op on images that don't ship them.
 #  2. Disables systemd services/timers that burn RAM or CPU in the background
@@ -42,6 +43,18 @@ bloat_packages=(
     swell-foop
     tali
     gnome-software
+    # Optional media / VM extras. virt-manager (virtualization.yml) covers VMs;
+    # these are consumer apps that add disk and background helpers.
+    cheese
+    gnome-boxes
+    gnome-music
+    gnome-photos
+    rhythmbox
+    simple-scan
+    totem
+    # The system-monitor extension polls CPU/RAM/network continuously inside
+    # gnome-shell. Users can install it again if they want the eye candy.
+    gnome-shell-extension-system-monitor-applet
 )
 
 for pkg in "${bloat_packages[@]}"; do
@@ -96,14 +109,18 @@ for unit in "${mask_units[@]}"; do
     fi
 done
 
-# --- 4. User-level indexers (Tracker) ---------------------------------------
-# Masked for every user so the file indexer never wakes up.
+# --- 4. User-level indexers (Tracker / LocalSearch) -------------------------
+# GNOME 48 renamed Tracker to LocalSearch and changed the unit names. Mask
+# both generations for every user so the file indexer never wakes up.
 user_units=(
     tracker-extract-3.service
     tracker-miner-apps-3.service
     tracker-miner-fs-3.service
     tracker-miner-rss-3.service
     tracker-writeback-3.service
+    localsearch-3.service
+    localsearch-control-3.service
+    localsearch-writeback-3.service
 )
 
 for unit in "${user_units[@]}"; do

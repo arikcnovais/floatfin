@@ -1,2 +1,2 @@
 [org/gnome/shell]
-enabled-extensions=['appindicatorsupport@rgcjonas.gmail.com', 'caffeine@patapon.info', 'system-monitor-next@paradoxxx.zero.gmail.com', 'accent-directories@taiwbi.com']
+enabled-extensions=['appindicatorsupport@rgcjonas.gmail.com', 'caffeine@patapon.info', 'accent-directories@taiwbi.com']
