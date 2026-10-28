@@ -2,9 +2,9 @@
 
 Immutable, signed, bootable-container desktop images tuned for **sysadmin / devops work and gaming**. Built on [Bluefin DX](https://projectbluefin.io) and [Bazzite (GNOME)](https://bazzite.gg) with [BlueBuild](https://blue-build.org); every tweak is baked in at build time.
 
-**Ours is the *wizard-fox* terminal-first edition**: same rock-solid immutable base, but the terminal is a first-class citizen and every skill level has a door. Type `float` in any terminal and the wizard walks you from first boot to power-user tricks.
+**Ours is the *otter* terminal-first edition**: same rock-solid immutable base, but the terminal is a first-class citizen and every skill level has a door. Type `float` in any terminal and the wizard walks you from first boot to power-user tricks.
 
-<p align="center"><img src="branding/foxy.png" alt="Floatfin — the wizard fox" width="320"></p>
+<p align="center"><img src="branding/floatfin.png" alt="Floatfin — the otter" width="320"></p>
 
 ## Why you'd want this
 
@@ -38,7 +38,7 @@ systemctl reboot
 | `floatfin-silverblue:gts` | **Silverblue 43** | weekly | backup edition |
 | `floatfin-silverblue:latest` (also `stable`) | **Silverblue 44** | daily | backup edition |
 
-The **Silverblue backup editions** are insurance: the exact same Floatfin customizations (terminal-first tools, `float` wizard, Homebrew, distrobox, dock, cockpit/SSH/podman sockets, fox branding) baked onto **stock Fedora Silverblue**, always one Fedora release behind Bluefin — no Universal Blue base involved. If Bluefin ever disappears, run `sudo bootc switch ghcr.io/arikcnovais/floatfin-silverblue:latest` and nothing changes.
+The **Silverblue backup editions** are insurance: the exact same Floatfin customizations (terminal-first tools, `float` wizard, Homebrew, distrobox, dock, cockpit/SSH/podman sockets, otter branding) baked onto **stock Fedora Silverblue**, always one Fedora release behind Bluefin — no Universal Blue base involved. If Bluefin ever disappears, run `sudo bootc switch ghcr.io/arikcnovais/floatfin-silverblue:latest` and nothing changes.
 
 ## ISO & live desktop
 
