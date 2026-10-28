@@ -3,6 +3,9 @@ modules:
   - type: dnf
     install:
       packages:
+        # cockpit-ws owns cockpit.socket (the unit the systemd module enables)
+        # and the web service itself; the packages below only add pages.
+        - cockpit-ws
         - cockpit-machines
         - cockpit-networkmanager
         - cockpit-ostree
