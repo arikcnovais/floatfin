@@ -37,7 +37,10 @@ xml_escape() {
 
 {
     printf '%s\n' '<?xml version="1.0" encoding="UTF-8"?>'
-    printf '%s\n' '<!DOCTYPE wallpapers SYSTEM "/usr/share/backgrounds/gnome/gnome-wp-list.dtd">'
+    # No DOCTYPE: the images we register ship without the gnome-backgrounds
+    # DTD (install-floatfin-wallpapers.sh purges /usr/share/backgrounds/gnome),
+    # and GNOME parses this list with GMarkup, which does not resolve DTDs.
+    # Referencing the missing file would only leave a dangling path behind.
     printf '%s\n' '<wallpapers>'
     while IFS= read -r -d '' image; do
         name="${image##*/}"
