@@ -2,24 +2,26 @@
 # Silverblue-specific overrides for the backup edition.
 #
 # The Bluefin overrides (ublue-bluefin-overrides.yml) disable docker.service,
-# docker.socket and tailscaled — those units don't exist on a stock Fedora
+# docker.socket and tailscaled. Those units don't exist on a stock Fedora
 # Silverblue base, and blue-build's systemd module hard-fails when asked to
-# disable a unit that isn't installed. This file only touches units that exist
-# on Silverblue: enable the same socket-activation we use elsewhere, and stop
-# the two automatic-update units Bluefin images ship disabled.
+# disable a unit that isn't installed, so this file only touches units that do
+# exist here.
 modules:
   - type: files
     files:
-      # Same GNOME defaults as every other edition (dock, favorites, file
-      # manager prefs, dconf-update-service integration).
+      # Same GNOME defaults as every other edition (favorites, file manager
+      # prefs, dconf-update-service integration) plus the Ctrl+Alt+T terminal
+      # hotkey from the Universal Blue defaults.
       - source: dconf-bluefin
+        destination: /etc/dconf/db/distro.d
+      - source: dconf-ublue
         destination: /etc/dconf/db/distro.d
   - type: systemd
     system:
       enabled:
-        - cockpit.socket  # web admin UI (installed by cockpit feature)
+        - cockpit.socket  # web admin UI (cockpit feature installs cockpit-ws)
         - sshd.socket     # on-demand SSH (openssh-server from application-rpms)
         - podman.socket   # rootless podman API (native to Silverblue)
-      disabled:
-        - rpm-ostreed-automatic.timer
-        - flatpak-system-update.timer
+      # rpm-ostreed-automatic.timer and flatpak-system-update.timer are left at
+      # their stock state on purpose. This edition does not ship uupd, so
+      # disabling them would leave the image with no automatic updates at all.
