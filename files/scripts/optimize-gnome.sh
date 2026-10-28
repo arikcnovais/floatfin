@@ -3,8 +3,8 @@
 # to ~1.5 GB and snappier with animations/heavy indexers off).
 #
 #  1. Removes RPM-installed GNOME apps that sit unused on a Bluefin/Bazzite DX
-#     desktop (GNOME games, the welcome tour, help docs, the old App Center,
-#     media/VM extras and the always-polling system-monitor extension).
+#     desktop (GNOME games, help docs, the old App Center, media/VM extras and
+#     the always-polling system-monitor extension).
 #     Every package is checked against the rpmdb first, so this is a safe
 #     no-op on images that don't ship them.
 #  2. Disables systemd services/timers that burn RAM or CPU in the background
@@ -35,7 +35,8 @@ bloat_packages=(
     gnome-sudoku
     gnome-taquin
     gnome-tetravex
-    gnome-tour
+    # gnome-tour is deliberately NOT removed: application-rpms.yml installs it
+    # for first-timers and the `float` wizard launches it from the easy tour.
     gnome-user-docs
     hitori
     iagno
