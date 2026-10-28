@@ -37,11 +37,11 @@ alias status 'bootc status'
 alias up 'bootc status | head'
 alias fastfetch 'fastfetch --config /usr/share/ublue-os/fastfetch.jsonc'
 
-# --- toolbox & nix ---------------------------------------------------------
+# --- toolbox & packages ----------------------------------------------------
 alias db 'distrobox'
 alias dbe 'distrobox enter'
-alias nixsh 'nix shell'
-alias nixdev 'nix develop'
+alias brewi 'brew install'
+alias brewl 'brew list --formula'
 
 # --- zoxide: jump anywhere you've already been -----------------------------
 if command -q zoxide

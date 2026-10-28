@@ -43,7 +43,7 @@ workbench() {
         "" \
         "Pick a tool:" \
         "  1) distrobox   — drop into a full distro container, share your files" \
-        "  2) nix         — run any nixpkgs package (flakes are on)" \
+        "  2) brew        — install a CLI tool without root" \
         "  3) podman      — plain container workbench (rootless)" \
         "  4) cockpit     — open the admin web console" \
         "  5) show all    — print the workbench cheatsheet" \
@@ -52,7 +52,13 @@ workbench() {
     read -r pick
     case "$pick" in
         1) distrobox enter fedora ;;  # enter auto-creates the container on first use
-        2) nix run nixpkgs#hello ;;
+        2)
+            printf 'brew package to install (blank to cancel): '
+            read -r pkg
+            if [ -n "$pkg" ]; then
+                brew install "$pkg"
+            fi
+            ;;
         3) podman ps ;;
         4) xdg-open "$COCKPIT_URL" 2>/dev/null || echo "open $COCKPIT_URL in a browser" ;;
         5) section workbench ;;

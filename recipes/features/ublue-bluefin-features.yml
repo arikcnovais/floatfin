@@ -13,5 +13,4 @@ modules:
   - from-file: features/cockpit.yml
   - from-file: features/virtualization.yml
   - from-file: features/gaming.yml
-  - from-file: features/nix.yml
   - from-file: features/ublue-bluefin-overrides.yml

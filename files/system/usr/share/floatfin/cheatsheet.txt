@@ -12,7 +12,7 @@ There's nothing to install to get started. A couple of things you'll want:
                                  (your whole OS updates atomically — like a phone)
   • Install software ......... three ways, all happy on an image-only system:
       - Flatpak/GNOME Software .. most GUI apps, sandboxed:    flatpak install flathub <app>
-      - Nix ..................... any package, no root needed: nix profile install nixpkgs#<pkg>
+      - Homebrew ................ CLI tools, no root needed:   brew install <pkg>
       - distrobox ............... any other distro's packages:  distrobox enter fedora
                                   (dnf/apt/pacman live *inside* the box, never on the host)
       There is no `dnf` here: the OS is a never-edited image. System packages only
@@ -27,8 +27,8 @@ Terminal-first, but comfy:
 
   • Drop into any distro ................. distrobox enter fedora
         (Box mounts your home directory — data is shared, system is isolated)
-  • Run one command from nixpkgs ......... nix run nixpkgs#htop
-  • Ephemeral dev shell ................... nix develop nixpkgs#python3
+  • Install a CLI tool .................... brew install <pkg>
+  • Find a CLI tool ....................... brew search <term>
   • Run local containers .................. podman run --rm -it fedora:latest bash
   • Share work over ssh ................... ssh user@hostname   (server + client ready)
   • Set up a timer/ops on another box ..... open https://<host>:9090  (Cockpit)
@@ -47,12 +47,12 @@ The immutable core, driven from the terminal:
   • Manual upgrade ........................ sudo bootc upgrade
   • Rebase to another image ................ sudo bootc switch <image>
   • Roll back after a bad boot ............. sudo bootc rollback  (then reboot)
-  • Verify image signatures ................ cosign verify --key cosign.pub ghcr.io/floatingskies/floatfin:gts
+  • Verify image signatures ................ cosign verify --key cosign.pub ghcr.io/arikcnovais/floatfin:gts
   • Audit enabled services ................. systemctl list-unit-files --state=enabled
   • Inspect RAM footprints ................. systemd-analyze blame | head;  journalctl --disk-usage
   • Firewall .............................. sudo firewall-cmd --list-all
   • Cockpit console ........................ systemctl status cockpit   →  https://localhost:9090
-  • Nix store + daemon ..................... systemctl status nix-daemon;  nix doctor
+  • Installed Homebrew packages ............ brew list --formula
   • Software that lives in dnf/Apt worlds .. distrobox enter fedora    (dnf only exists in there)
 
   Everything under /usr is read-only by design; use the store/layers, not hacks.

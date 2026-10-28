@@ -33,7 +33,6 @@ modules:
   - from-file: features/gnome-ui-fixes.yml
   - from-file: features/gaming.yml
   - from-file: features/steam.yml
-  - from-file: features/nix.yml
   - from-file: features/terminal.yml
   - from-file: features/wallpapers.yml
   - from-file: features/silverblue-overrides.yml

@@ -12,7 +12,7 @@
 (function () {
   "use strict";
 
-  var REPO = "floatingskies/floatfin";
+  var REPO = "arikcnovais/floatfin";
   var API = "https://api.github.com/repos/" + REPO;
   var ISO_WORKFLOW = "build-iso.yml";
 
@@ -126,7 +126,10 @@
             card,
             "Latest build: " + arts[0].name,
             "run #" + run.run_number + " · built " + fmtDate(arts[0].created_at) + " · " + fmtBytes(arts[0].size_in_bytes) + " · " + fmtLifetime(arts[0].expires_at),
-            { href: arts[0].archive_download_url, runsHref: run.html_url }
+            // Artifact archive URLs require authentication. The public run page
+            // is the reliable download entry point; GitHub shows the artifact
+            // there to anyone signed in.
+            { href: run.html_url, runsHref: API + "/actions/workflows/" + ISO_WORKFLOW + "/runs" }
           );
           return true;
         });
