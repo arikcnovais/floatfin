@@ -16,10 +16,10 @@ modules:
         destination: /etc/dconf/db/distro.d
   - type: systemd
     system:
-      enable:
+      enabled:
         - cockpit.socket  # web admin UI (installed by cockpit feature)
         - sshd.socket     # on-demand SSH (openssh-server from application-rpms)
         - podman.socket   # rootless podman API (native to Silverblue)
-      disable:
+      disabled:
         - rpm-ostreed-automatic.timer
         - flatpak-system-update.timer

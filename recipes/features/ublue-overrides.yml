@@ -31,8 +31,8 @@ modules:
       - gnome-software
 - type: systemd
   system:
-    enable:
+    enabled:
       - uupd.timer
-    disable:
+    disabled:
       - rpm-ostreed-automatic.timer
       - flatpak-system-update.timer

@@ -6,14 +6,14 @@ modules:
     destination: /etc/dconf/db/distro.d
 - type: systemd
   system:
-    enable:
+    enabled:
     # Remote admin out of the box: web console, socket-activated SSH
     # (zero idle RAM, spawns sshd on connect) and the docker-compatible
     # podman API socket.
     - cockpit.socket
     - sshd.socket
     - podman.socket
-    disable:
+    disabled:
     # Disable VPNs we don't use
     - tailscaled
     # Disable the abomination known as rootful Docker
@@ -22,5 +22,6 @@ modules:
 
 - type: script
   snippets:
-  # Disable Starship by default
-  - "sed -i '/starship init bash/d' /etc/bashrc"
+  # Disable Starship in bash by default (fish gets it from floatfin.fish).
+  # /etc/bashrc is not guaranteed to exist on every base image.
+  - "if [ -f /etc/bashrc ]; then sed -i '/starship init bash/d' /etc/bashrc; fi"

@@ -42,7 +42,7 @@ sort-directories-first=true
 # application-rpms.yml) so their providers are ENABLED; the rest are flatpaks
 # we don't ship (or providers we don't want cluttering results).
 [org.gnome.desktop.search-providers]
-disabled=['org.gnome.Boxes.desktop','org.gnome.Characters.desktop','org.gnome.Music.desktop','org.gnome.Todo.desktop','org.mozilla.firefox.desktop']
+disabled=['org.gnome.Boxes.desktop','org.gnome.Music.desktop','org.gnome.Todo.desktop','org.mozilla.firefox.desktop']
 
 # File indexing is disabled for speed (see also optimize-gnome.sh which masks
 # the Tracker services). Nautilus still works; full-text search is off.

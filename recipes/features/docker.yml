@@ -12,7 +12,7 @@ modules:
         - docker-compose-plugin
   - type: systemd
     system:
-      disable:
+      disabled:
       # Disable the abomination known as rootful Docker
       - docker.service
       - docker.socket

@@ -8,7 +8,9 @@
 #     no-op on images that don't ship them.
 #  2. Disables systemd services/timers that burn RAM or CPU in the background
 #     for hardware/features we don't use (Bluetooth, ModemManager, ABRT,
-#     printer browsing, tuned, reporting daemons, auto-update timers).
+#     printer browsing, tuned, reporting daemons, legacy update timers).
+#     The Universal Blue updater (uupd.timer) is intentionally left alone:
+#     it is the supported way to keep an image-only system current.
 #  3. Masks PackageKit and the user-level Tracker indexers so nothing spins up
 #     background package transactions or mines the filesystem on its own.
 #
@@ -72,7 +74,6 @@ disable_units=(
     tailscaled.service
     tuned.service
     ublue-flatpak-manager.service
-    uupd.timer
 )
 
 for unit in "${disable_units[@]}"; do

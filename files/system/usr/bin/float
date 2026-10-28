@@ -56,7 +56,11 @@ workbench() {
             printf 'brew package to install (blank to cancel): '
             read -r pkg
             if [ -n "$pkg" ]; then
-                brew install "$pkg"
+                if command -v brew >/dev/null 2>&1; then
+                    brew install "$pkg"
+                else
+                    echo "brew is not available on this image"
+                fi
             fi
             ;;
         3) podman ps ;;
