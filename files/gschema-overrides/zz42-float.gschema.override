@@ -5,6 +5,11 @@
 [org.gnome.desktop.wm.preferences]
 titlebar-font='Intel One Mono 11'
 
+# Week numbers in the calendar popover. No package, no service, just a nicer
+# calendar.
+[org.gnome.desktop.calendar]
+show-weekdate=true
+
 [org.gnome.desktop.interface]
 font-name='Intel One Mono 11'
 document-font-name='Adwaita Sans 11'
