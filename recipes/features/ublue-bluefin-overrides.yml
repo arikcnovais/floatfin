@@ -13,15 +13,19 @@ modules:
     - cockpit.socket
     - sshd.socket
     - podman.socket
-    disabled:
-    # Disable VPNs we don't use
-    - tailscaled
-    # Disable the abomination known as rootful Docker
-    - docker.service
-    - docker.socket
 
 - type: script
   snippets:
+  # Optional units. Bluefin adds and drops these across releases, and the
+  # systemd module fails the whole build when asked to disable a unit that
+  # isn't installed, so disable each one only if it exists: tailscaled (VPN we
+  # don't use), docker.service and docker.socket (rootful Docker).
+  - |
+    for unit in tailscaled.service docker.service docker.socket; do
+        if systemctl list-unit-files "$unit" >/dev/null 2>&1; then
+            systemctl disable "$unit" >/dev/null 2>&1 || true
+        fi
+    done
   # Disable Starship in bash by default (fish gets it from floatfin.fish).
   # /etc/bashrc is not guaranteed to exist on every base image.
   - "if [ -f /etc/bashrc ]; then sed -i '/starship init bash/d' /etc/bashrc; fi"
