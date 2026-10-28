@@ -1,26 +1,28 @@
 # floatfin &nbsp; [![bluebuild build badge](https://github.com/arikcnovais/floatfin/actions/workflows/build-daily.yml/badge.svg)](https://github.com/arikcnovais/floatfin/actions/workflows/build-daily.yml)
 
-Immutable, signed, bootable-container desktop images tuned for **sysadmin / devops work and gaming**. Built on [Bluefin DX](https://projectbluefin.io) and [Bazzite (GNOME)](https://bazzite.gg) with [BlueBuild](https://blue-build.org); every tweak is baked in at build time.
+Immutable, signed desktop images for people who do sysadmin, devops or gaming work and would rather not spend the first week configuring the machine. Built with [BlueBuild](https://blue-build.org) on [Bluefin DX](https://projectbluefin.io) and [Bazzite (GNOME)](https://bazzite.gg), so every change lives in the image instead of in a pile of post-install notes.
 
-**Ours is the *otter* terminal-first edition**: same rock-solid immutable base, but the terminal is a first-class citizen and every skill level has a door. Type `float` in any terminal and the wizard walks you from first boot to power-user tricks.
+The otter marks the terminal-first edition. The base is the usual rock-solid immutable system, but the shell, the tooling and the first-run guidance all assume you will open a terminal sooner or later. Type `float` and a small wizard takes you from a fresh install to the power tools.
 
-<p align="center"><img src="branding/floatfin.png" alt="Floatfin — the otter" width="320"></p>
+<p align="center"><img src="branding/floatfin.png" alt="Floatfin, the otter" width="320"></p>
 
-## Why you'd want this
+## What you get
 
-- **A real admin console out of the box** — [Cockpit](https://cockpit-project.org) (system/storage/network/containers web UI) enabled on boot at `https://<host>:9090`, `sshd` enabled, and a full CLI battery: `ansible-core`, `tmux`, `btop`, `htop`, `iotop`, `ncdu`, `lsof`, `psmisc`, `strace`, `nmap`, `tcpdump`, `rsync`, `sysstat`, `iperf3`, `mtr`, `smartctl`…
-- **Terminal-first, but friendly** — curated **fish** + **Starship** prompt in Fira Code (the Silverblue edition uses a clean fish fallback): `ls`/`cat`/`top` already map to `eza`/`bat`/`btop`, `cd` jumps with zoxide, and the **`float` wizard** walks you through three tiers: *the easy tour* (updates, installs, GNOME Tour), *the workbench* (distrobox, Homebrew, podman, ssh, Cockpit) and *system power tools* (bootc rebase/rollback, cosign verify, audits). Beginners aren't an afterthought.
-- **Rust-first CLI layer** — stock Fedora RPMs, no COPRs: **uutils coreutils** (`uu ls`, `uu cp`…), **sudo-rs**, `procs` (ps), `dust` (du), `difftastic` (diff), `hexyl`, `delta`, `tealdeer` (`tldr`), `just`, `hyperfine`, `tokei`, `gitui`, `onefetch`, `atuin`, `glow`, `uv`, `ruff`, plus `nushell` and `helix`. GNU coreutils and sudo stay installed, so scripts, recovery shells and muscle memory keep working.
-- **The whole GNOME core, native RPMs** — Calendar, Clocks, Contacts, Maps, Weather, Connections, Calculator, Characters, Text Editor, `seahorse`… plus the interactive **GNOME Tour** for first-timers. No flatpaks baked in; search providers wired up for the installed set.
-- **Otter Shell — GNOME, curated** — the desktop ships finished, not bare. **Blur my Shell**, **Clipboard History**, **Tiling Shell**, **Just Perfection**, **Space Bar**, **Alphabetical App Grid**, **Caffeine** and **Accent Icons** are installed system-wide *and enabled*, with tasteful defaults (animations off, boot to the desktop instead of the overview, numbered workspaces, a searchable clipboard history on `Super+Shift+V`, 4 px tiling gaps). Every extension keeps its own preferences, so anyone can dial it back.
-- **Lighter than stock GNOME** — idle RAM well below a stock desktop image: games, media/VM extras, the polling system-monitor extension, Bluetooth, remote desktop, ModemManager, ABRT, PackageKit and both the old **Tracker** and new **LocalSearch** indexers are removed or disabled; animations off; tuned swap/cache + BBR networking.
-- **Devops workbench** — Bluefin DX base: VS Code, rootless Docker + podman, Homebrew. On top: `podman.socket`, `podman-compose`, **`distrobox`**, `buildah`, `skopeo`, `gh`, `git-lfs`, `yq`, `bat`, `eza`, `duf`, `fzf`, `ripgrep`, `fd-find`, `nodejs`/`npm`/`python3-pip`.
-- **Homebrew ready** — install CLI tools without root: `brew install <pkg>`. Flatpak covers GUI apps and `distrobox` covers other distros' package managers.
-- **KVM virtualization** — libvirt, `virt-manager` and VM tooling ready to go.
-- **Gaming ready** — Steam (Bluefin builds), **GameMode**, **Gamescope**, **Mangohud** (32-bit included), Vulkan tools.
-- **Flatpak-ready, zero flatpaks shipped** — Flathub works; nothing baked in. Dock shows only native apps.
+**Remote administration on day one.** Cockpit answers at `https://<host>:9090`, `sshd` is socket-activated so it costs nothing idle, and the everyday diagnostic tools are already there: tmux, btop, iotop, ncdu, strace, nmap, tcpdump, rsync, mtr, smartctl.
 
-## Install (from any Fedora Atomic / Universal Blue image)
+**A terminal that is set up already.** fish with Starship and Fira Code, aliases that map `ls`, `cat` and `top` to eza, bat and btop, zoxide for moving around, and the `float` wizard with three levels: a tour for newcomers, a workbench for containers, Homebrew, SSH and Cockpit, and system tools for bootc, cosign and audits. GNU coreutils stays installed, so your scripts and recovery shells behave the way you expect.
+
+**Otter Shell, a GNOME that ships finished.** Blur my Shell, Clipboard History, Tiling Shell, Just Perfection, Space Bar, Alphabetical App Grid, Caffeine and Accent Icons are installed system-wide and enabled for every user. Login goes straight to the desktop, animations are off, workspaces are numbered, tiled windows get a small gap, and `Super+Shift+V` opens clipboard history. Each extension keeps its normal preferences screen, so anything you dislike can be turned off. The GNOME apps (Calendar, Clocks, Contacts, Maps, Weather, Calculator, Text Editor, Characters, seahorse) come from RPMs, not flatpaks.
+
+**Lean by default.** Games, media and VM extras, the polling system monitor extension, Bluetooth, remote desktop, ModemManager, ABRT and PackageKit are removed or disabled. Both Tracker and LocalSearch are masked, animations are off, and swap, cache and BBR are tuned. It idles well below a stock desktop image.
+
+**A workbench for containers and development.** VS Code, rootless Docker and podman, distrobox for other distributions' packages sharing your home directory, Homebrew for CLI tools without root, and libvirt with virt-manager for VMs. A layer of Rust replacements ships as stock Fedora RPMs: uutils coreutils, sudo-rs, procs, dust, difftastic, hexyl, delta, tealdeer, atuin, uv, plus nushell and helix. Flathub works if you want it, but nothing is preinstalled.
+
+**Gaming.** Steam, GameMode, Gamescope, Mangohud with 32-bit support, and the Vulkan tools. `gamemoderun %command%` and `MANGOHUD=1 %command%` work as Steam launch options.
+
+## Install
+
+From any Fedora Atomic or Universal Blue image:
 
 ```bash
 sudo bootc switch ghcr.io/arikcnovais/floatfin:latest --enforce-container-sigpolicy
@@ -35,38 +37,45 @@ systemctl reboot
 | `floatfin:stable` | Bluefin Stable | weekly | daily driver |
 | `floatfin:latest` | Bluefin Latest | daily | newest features |
 | `floatite:latest` | Bazzite DX GNOME | daily | gaming / handheld |
-| `floatfin-silverblue:gts` | **Silverblue 43** | weekly | backup edition |
-| `floatfin-silverblue:latest` (also `stable`) | **Silverblue 44** | daily | backup edition |
+| `floatfin-silverblue:gts` | Silverblue 43 | weekly | backup edition |
+| `floatfin-silverblue:latest` (also `stable`) | Silverblue 44 | daily | backup edition |
 
-The **Silverblue backup editions** are insurance: the exact same Floatfin customizations (terminal-first tools, `float` wizard, Homebrew, distrobox, dock, cockpit/SSH/podman sockets, otter branding) baked onto **stock Fedora Silverblue**, always one Fedora release behind Bluefin — no Universal Blue base involved. If Bluefin ever disappears, run `sudo bootc switch ghcr.io/arikcnovais/floatfin-silverblue:latest` and nothing changes.
+The Silverblue editions are the backup plan. They carry the same customizations (terminal tools, the `float` wizard, Homebrew, distrobox, the dock, Cockpit and SSH sockets, the otter branding) on stock Fedora Silverblue, one release behind and without a Universal Blue base. If Bluefin ever goes away, `sudo bootc switch ghcr.io/arikcnovais/floatfin-silverblue:latest` and nothing changes for you.
 
-## ISO & live desktop
+## Live ISO
 
-- **Live ISO:** trigger the **Build Live ISOs** workflow in Actions, open the latest successful run, and download the `*-live` artifact (kept **7 days**). GitHub requires a free account to download workflow artifacts — they are not public links. Boot it, then run **Install to Disk**. Secure Boot supported.
-- **Offline ISO:** `./download-iso.sh floatfin gts` *(tag: `gts`, `stable` or `latest`)*. Set `IMAGE_REPO` to build from a different registry/owner.
+Trigger the **Build Live ISOs** workflow in Actions, open the latest successful run and download the `*-live` artifact. It is kept for 7 days, and GitHub requires a free account to download workflow artifacts, so these are not public links. Boot it and choose **Install to Disk**. Secure Boot is supported.
 
-## Day-1 commands
+To build an ISO locally instead:
 
 ```bash
-float                           # the wizard: easy tour → workbench → power tools
-ssh <host>                      # remote shell (openssh socket-activated)
-https://<host>:9090             # Cockpit admin web UI
-distrobox enter fedora          # drop into a full Fedora container, share ~
-distrobox enter ubuntu -- bash  # ...or any other distro
-brew install <pkg>              # CLI tool, no root needed (Homebrew is preconfigured)
-uu ls -la                       # Rust coreutils (GNU coreutils still installed)
-procs                           # Rust ps replacement
-dust                            # Rust du replacement
-tldr tar                        # community man pages (tealdeer)
-gamemoderun %command%           # per-game: GameMode CPU/I-O priority (Steam launch option)
-MANGOHUD=1 %command%            # per-game: enable the Mangohud overlay
+./download-iso.sh floatfin gts    # tag: gts, stable or latest
 ```
 
-## Verify & build locally
+Set `IMAGE_REPO` if you build from a different registry or owner.
+
+## First commands
+
+```bash
+float                           # the wizard: tour, workbench, power tools
+ssh <host>                      # remote shell, socket-activated
+https://<host>:9090             # Cockpit admin web UI
+distrobox enter fedora          # a full Fedora container that shares your home
+distrobox enter ubuntu -- bash  # or any other distribution
+brew install <pkg>              # CLI tools without root
+uu ls -la                       # Rust coreutils, GNU coreutils still installed
+procs                           # ps replacement
+dust                            # du replacement
+tldr tar                        # community man pages
+gamemoderun %command%           # per-game CPU and I/O priority
+MANGOHUD=1 %command%            # per-game performance overlay
+```
+
+## Verify and build
 
 ```bash
 cosign verify --key cosign.pub ghcr.io/arikcnovais/floatfin:gts
-./build-image.sh recipes/floatfin-gts.yml   # recipes live in recipes/
+./build-image.sh recipes/floatfin-gts.yml
 ```
 
-`build-image.sh` uses Podman and the [BlueBuild CLI](https://blue-build.org). If `bluebuild` is not installed, the GitHub Actions workflows are the easiest path.
+`build-image.sh` drives Podman through the [BlueBuild CLI](https://blue-build.org). If you do not have `bluebuild` installed, the GitHub Actions workflows are the simplest way to build.
