@@ -12,6 +12,6 @@ function fish_greeting
     if not set -q UWELCOME_SHOWN
         set -gx UWELCOME_SHOWN 1
         type -q fastfetch; and fastfetch --config /usr/share/ublue-os/fastfetch.jsonc
-        echo '  wizard-fox tip: type "float" for a guided tour (beginner, workbench or power)'
+        echo '  floatfin tip: type "float" for a guided tour (beginner, workbench or power)'
     end
 end

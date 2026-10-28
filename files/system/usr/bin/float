@@ -15,7 +15,7 @@ COCKPIT_URL="https://localhost:9090"
 banner() {
     printf '%s\n' \
         "╔══════════════════════════════════════════════════════════════╗" \
-        "║           FLOATFIN · the wizard-fox terminal                 ║" \
+        "║           FLOATFIN · the terminal-first desktop              ║" \
         "║                                                              ║" \
         "║   new here?       step 1 →  the easy tour                    ║" \
         "║   set up shop?    step 2 →  the workbench                    ║" \
