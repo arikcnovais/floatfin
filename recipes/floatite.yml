@@ -19,6 +19,7 @@ modules:
   - from-file: features/fonts.yml
   - from-file: features/terminal.yml
   - from-file: features/gnome-ui-fixes.yml
+  - from-file: features/otter-shell.yml
   - from-file: features/wallpapers.yml
   - type: gschema-overrides  # Float defaults: Intel One Mono interface font + tower-of-firewatch.jpg wallpaper
     include:

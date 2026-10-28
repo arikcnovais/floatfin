@@ -1,0 +1,42 @@
+# yaml-language-server: $schema=https://schema.blue-build.org/module-stage-list-v1.json
+# Otter Shell — Floatfin's curated GNOME.
+#
+# Stock GNOME is a fine starting point, but every user ends up installing the
+# same handful of extensions by hand. Otter Shell ships that curated set
+# enabled out of the box, system-wide, with tasteful defaults set in
+# files/system/etc/dconf/db/distro.d/ (10-ublue-enabled-extensions enables
+# them, 11-extension-settings configures them):
+#
+#   * Blur my Shell        — frosted panel/overview polish, no extra config.
+#   * Clipboard History     — searchable clipboard history for copy/paste —
+#                            Super+Shift+V, with a real preferences UI.
+#   * Tiling Shell          — GNOME's hidden tiling made discoverable: Windows
+#                            11-style snap layouts on drag, multiple layouts
+#                            per monitor, and keyboard tiling for mouse users.
+#   * Just Perfection       — a supported place to trim or restore every part
+#                            of the shell without hand-editing dconf.
+#   * Space Bar             — a visible workspace bar, so dynamic workspaces
+#                            are understandable at a glance.
+#   * Alphabetical App Grid — apps and folders always in predictable order,
+#                            which matters most to people new to GNOME.
+#
+# AppIndicator, Caffeine, Accent Icons and Weather or Not come from
+# gnome-ui-fixes.yml; Bluefin already ships AppIndicator in the base image.
+#
+# BlueBuild resolves the newest release compatible with the GNOME Shell version
+# of each image, so the gts/stable/latest matrix can span GNOME releases. Only
+# add extensions here that support every release the recipes build on
+# (currently GNOME 48-51) — the build fails, rather than shipping a dead
+# extension, when nothing matches.
+modules:
+  - type: gnome-extensions
+    install:
+      - Blur my Shell
+      # Numeric ID on purpose: two extensions are called "Clipboard History".
+      # 4839 is https://extensions.gnome.org/extension/4839/ (supports 48-51);
+      # the name would resolve to a different, single-release extension.
+      - 4839
+      - Tiling Shell
+      - Just Perfection
+      - Space Bar
+      - Alphabetical App Grid
