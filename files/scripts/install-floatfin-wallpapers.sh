@@ -21,7 +21,22 @@ find /usr/share/backgrounds -mindepth 1 -maxdepth 1 ! -name floatfin -exec rm -r
 rm -f /usr/share/gnome-background-properties/*.xml
 
 # Register the floatfin collection with GNOME's wallpaper picker
-# (Settings -> Wallpaper).
+# (Settings -> Wallpaper). The XML is generated from whatever images are in
+# the directory, so new wallpapers only need to be dropped into
+# files/system/usr/share/backgrounds/floatfin to show up in the picker.
+wallpaper_xml=/usr/share/gnome-background-properties/floatfin.xml
 "$SCRIPT_DIR/generate-gnome-wallpaper-xml.sh" /usr/share/backgrounds/floatfin floatfin "Floatfin"
 
-echo "Purged stock wallpapers; only $(ls /usr/share/backgrounds/floatfin | wc -l) floatfin wallpapers remain."
+# Fail the build if any shipped image did not make it into the picker: a
+# registration that silently misses files is worse than a failed build.
+shipped=$(find /usr/share/backgrounds/floatfin -type f \( \
+    -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o \
+    -iname '*.svg' -o -iname '*.webp' -o -iname '*.jxl' -o \
+    -iname '*.avif' -o -iname '*.gif' \) | wc -l)
+registered=$(grep -c '<filename>' "$wallpaper_xml" || true)
+if [[ "$shipped" -ne "$registered" ]]; then
+    echo "error: $shipped wallpapers shipped but only $registered registered in $wallpaper_xml" >&2
+    exit 1
+fi
+
+echo "Purged stock wallpapers; $registered floatfin wallpapers registered in the picker."
