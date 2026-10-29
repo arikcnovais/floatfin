@@ -56,6 +56,8 @@ Terminal-first, but comfy:
 ### power — system power tools
 The immutable core, driven from the terminal:
 
+  • Full status summary ................... float status
+  • Health check vs the stock image ....... float doctor
   • See what you're running ............... bootc status
   • Manual upgrade ........................ sudo bootc upgrade
   • Rebase to another image ................ sudo bootc switch <image>
@@ -72,3 +74,26 @@ The immutable core, driven from the terminal:
   Everything under /usr is read-only by design; use the store/layers, not hacks.
   Permanent system changes ride along with images: `bootc switch` your own
   floatfin build rather than rpm-ostree layering.
+
+  Day-2 actions live in the same wizard: `float status`, `float verify`,
+  `float rebase`, `float rollback`, and `float doctor` for a degradation report
+  (disabled units, missing packages, signing-key rotation, extension support).
+
+
+### gaming — play, measure, tune
+Gaming tools are already installed; nothing needs layering:
+
+  • Steam launch options (one line in the game's Properties):
+      gamemoderun %command%          CPU governor + I/O priority for this game
+      MANGOHUD=1 %command%           performance overlay (fps, frametimes)
+      gamemoderun MANGOHUD=1 %command%   both, the usual gaming default
+  • Build a MangoHud config without editing files ... GOverlay (Flatpak)
+  • Install Proton / Wine GE builds ................. ProtonUp-Qt (Flatpak)
+  • Other launchers ................................. Lutris or Bottles (Flatpak)
+  • Check what is installed ......................... float gaming
+  • Measure scheduling latency + boot time .......... float latency
+        (cyclictest, MangoHud frametimes, systemd-analyze; run it on the same
+         hardware before and after a change, never compare across machines)
+
+  gamemode, gamescope and 32-bit mangohud come from the same Fedora release as
+  the rest of the image, so they move together on every scheduled build.

@@ -10,6 +10,15 @@ titlebar-font='Intel One Mono 11'
 [org.gnome.desktop.calendar]
 show-weekdate=true
 
+# Night Light on a fixed, privacy-friendly schedule instead of asking for the
+# current location. 21:00 to 07:00 is warm when the screen is used at night and
+# off during the workday; the temperature stays at GNOME's 3700K default.
+[org.gnome.settings-daemon.plugins.color]
+night-light-enabled=true
+night-light-schedule-automatic=false
+night-light-schedule-from=21.0
+night-light-schedule-to=7.0
+
 [org.gnome.desktop.interface]
 font-name='Intel One Mono 11'
 document-font-name='Adwaita Sans 11'

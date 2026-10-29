@@ -1,0 +1,92 @@
+#!/usr/bin/env bash
+# Floatfin latency measurement harness.
+#
+# Reports the three numbers the latency tag is judged on:
+#   1. scheduling latency  — cyclictest (worst-case wakeup delay)
+#   2. boot time           — systemd-analyze on the same hardware
+#   3. frametimes          — MangoHud, for actual games
+#
+# Run it BEFORE and AFTER a change on the same machine, same kernel features,
+# same workload. Comparing across machines tells you nothing.
+#
+# Results are appended to ~/float-latency-<timestamp>.log and printed.
+
+set -uo pipefail
+
+stamp="$(date -u +%Y%m%dT%H%M%SZ)"
+out="${HOME:-/tmp}/float-latency-${stamp}.log"
+have() { command -v "$1" >/dev/null 2>&1; }
+
+exec > >(tee -a "$out") 2>&1
+
+echo "Floatfin latency report — $stamp"
+echo "================================================================"
+echo "Kernel:        $(uname -r)"
+if have rpm; then
+    printf 'Kernel RPM:    %s\n' "$(rpm -q kernel 2>/dev/null | tail -1 || echo unknown)"
+fi
+printf 'Cmdline:       %s\n' "$(tr '\0' ' ' </proc/cmdline)"
+if have tuned-adm; then
+    printf 'Tuned profile: %s\n' "$(tuned-adm active 2>/dev/null | sed 's/^Current active profile: //' || echo unknown)"
+fi
+if have zramctl; then
+    echo "zram devices:"
+    zramctl 2>/dev/null | sed 's/^/  /' || true
+fi
+echo "Saved to:      $out"
+echo
+
+echo "1. Scheduling latency (cyclictest)"
+echo "----------------------------------------------------------------"
+if have cyclictest; then
+    if [ "$(id -u)" -eq 0 ]; then
+        # -m lock memory, -S SMP, -p90 priority, -i200us interval,
+        # -h400 histogram buckets, -l1000 iterations.
+        cyclictest -m -Sp90 -i200 -h400 -l1000
+    else
+        echo "cyclictest needs root for a reliable mlock run. Execute:"
+        echo "  sudo cyclictest -m -Sp90 -i200 -h400 -l1000"
+        echo
+        echo "Or rerun the whole harness with sudo: sudo float-latency-bench"
+    fi
+else
+    echo "cyclictest is not installed on this image."
+    echo "It ships with floatfin:latency (rt-tests), or in a distrobox:"
+    echo "  distrobox enter fedora -- sudo dnf install -y rt-tests"
+fi
+echo
+
+echo "2. Boot time (systemd-analyze)"
+echo "----------------------------------------------------------------"
+if have systemd-analyze; then
+    systemd-analyze 2>/dev/null || true
+    echo
+    echo "Slowest units:"
+    systemd-analyze blame 2>/dev/null | head -10 || true
+else
+    echo "systemd-analyze is not available."
+fi
+echo
+
+echo "3. Frametimes (MangoHud)"
+echo "----------------------------------------------------------------"
+if have mangohud; then
+    echo "MangoHud: $(command -v mangohud)"
+    conf="${XDG_CONFIG_HOME:-$HOME/.config}/MangoHud/MangoHud.conf"
+    if [ -r "$conf" ]; then
+        echo "Config:   $conf"
+        grep -E '^(output_folder|log_duration|benchmark_seconds|toggle_logging)' "$conf" 2>/dev/null | sed 's/^/  /' || true
+        echo "If output_folder is set, MangoHud writes frametime CSV files there."
+    else
+        echo "Config:   $conf (not created yet)"
+        echo "Add output_folder=$HOME/.local/share/MangoHud to log frametimes,"
+        echo "or build a config with GOverlay (Flatpak)."
+    fi
+    echo "Launch a game with: MANGOHUD=1 %command%"
+    echo "Then compare the frametime series and 1% lows in the CSV before/after."
+else
+    echo "MangoHud is not installed on this image."
+fi
+echo
+
+echo "Done. Keep this file with the matching before/after pair."

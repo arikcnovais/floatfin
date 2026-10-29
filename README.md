@@ -12,13 +12,13 @@ The otter marks the terminal-first edition. The base is the usual rock-solid imm
 
 **A terminal that is set up already.** fish with Starship and Fira Code, aliases that map `ls`, `cat` and `top` to eza, bat and btop, zoxide for moving around, and the `float` wizard with three levels: a tour for newcomers, a workbench for containers, Homebrew, SSH and Cockpit, and system tools for bootc, cosign and audits. GNU coreutils stays installed, so your scripts and recovery shells behave the way you expect.
 
-**Otter Shell, a GNOME that ships finished.** Blur my Shell, Clipboard History, Tiling Shell, Just Perfection, Space Bar, Alphabetical App Grid, Caffeine, Weather or Not and Accent Icons are installed system-wide and enabled for every user. Login goes straight to the desktop, animations are off, workspaces are numbered, tiled windows get a small gap, and `Super+Shift+V` opens clipboard history. Each extension keeps its normal preferences screen, so anything you dislike can be turned off. The GNOME apps (Calendar, Clocks, Contacts, Maps, Weather, Calculator, Text Editor, Characters, seahorse) come from RPMs, not flatpaks.
+**Otter Shell, a GNOME that ships finished.** Dash to Dock, Blur my Shell, Clipboard History, Tiling Shell, Just Perfection, Space Bar, Alphabetical App Grid, Caffeine, Weather or Not and Accent Icons are installed system-wide and enabled for every user. Login goes straight to the desktop, animations are off, workspaces are numbered, tiled windows get a small gap, night light runs on a 21:00–07:00 schedule, and the quick-settings grid is trimmed for small screens. `Super+Shift+V` opens clipboard history. Each extension keeps its normal preferences screen, so anything you dislike can be turned off. Every image build also checks that each enabled extension supports that build's GNOME Shell, so a base bump fails the build instead of shipping a dead extension. The GNOME apps (Calendar, Clocks, Contacts, Maps, Weather, Calculator, Text Editor, Characters, seahorse) come from RPMs, not flatpaks.
 
-**Lean by default.** Games, media and VM extras, the polling system monitor extension, Bluetooth, remote desktop, ModemManager, ABRT and PackageKit are removed or disabled. Both Tracker and LocalSearch are masked, animations are off, and swap, cache and BBR are tuned. It idles well below a stock desktop image.
+**Lean by default.** Games, media and VM extras, the polling system monitor extension, Bluetooth, remote desktop, ModemManager, ABRT and PackageKit are removed or disabled. Both Tracker and LocalSearch are masked, animations are off, and swap, cache and BBR are tuned. The stock Fedora update timers are only disabled on Universal Blue bases, where `uupd` replaces them; the Silverblue edition keeps them so it still updates itself. It idles well below a stock desktop image.
 
 **A workbench for containers and development.** VS Code, rootless Docker and podman, distrobox for other distributions' packages sharing your home directory, Homebrew for CLI tools without root, and libvirt with virt-manager for VMs. A layer of Rust replacements ships as stock Fedora RPMs: uutils coreutils, sudo-rs, procs, dust, difftastic, hexyl, delta, tealdeer, atuin, uv, plus nushell and helix. Flathub works if you want it, but nothing is preinstalled.
 
-**Gaming.** Steam, GameMode, Gamescope, Mangohud with 32-bit support, and the Vulkan tools. `gamemoderun %command%` and `MANGOHUD=1 %command%` work as Steam launch options.
+**Gaming.** Steam, GameMode, Gamescope, Mangohud with 32-bit support, and the Vulkan tools. `gamemoderun %command%` and `MANGOHUD=1 %command%` work as Steam launch options. GOverlay and ProtonUp-Qt arrive as Flatpaks on first boot so the image stays lean, and `float gaming` explains the launch options and lists what is installed.
 
 ## Install
 
@@ -37,10 +37,17 @@ systemctl reboot
 | `floatfin:stable` | Bluefin Stable | weekly | daily driver |
 | `floatfin:latest` | Bluefin Latest | daily | newest features |
 | `floatite:latest` | Bazzite DX GNOME | daily | gaming / handheld |
+| `floatfin:latency` | Bluefin Latest | daily | opt-in latency evaluation |
 | `floatfin-silverblue:gts` | Silverblue 43 | weekly | backup edition |
 | `floatfin-silverblue:latest` (also `stable`) | Silverblue 44 | daily | backup edition |
 
-The Silverblue editions are the backup plan. They carry the same customizations (terminal tools, the `float` wizard, Homebrew, distrobox, the dock, Cockpit and SSH sockets, the otter branding) on stock Fedora Silverblue, one release behind and without a Universal Blue base. If Bluefin ever goes away, `sudo bootc switch ghcr.io/arikcnovais/floatfin-silverblue:latest` and nothing changes for you.
+The Silverblue editions are the backup plan. They carry the same customizations (terminal tools, the `float` wizard, Homebrew, distrobox, the dock, Cockpit and SSH sockets, the otter branding) on stock Fedora Silverblue, one release behind and without a Universal Blue base. Homebrew comes from `ublue-brew` and `ublue-setup-services` in the pre-seeded `ublue-os/packages` COPR, which the build verifies. If Bluefin ever goes away, `sudo bootc switch ghcr.io/arikcnovais/floatfin-silverblue:latest` and nothing changes for you.
+
+## Low latency (opt-in)
+
+`floatfin:latency` is the evaluation tag for input and frame latency. It is a separate image so a bad setting cannot take the default tags with it. Compared with the daily image it enables full kernel preemption (`preempt=full`), turns off `split_lock_detect` and the watchdog, prefers `amd_pstate=active` on AMD hardware, enables the `latency-performance` tuned profile, and configures zram with lz4.
+
+It has no published before/after numbers yet. Measure on the same hardware, with the same workload, using `float latency`: cyclictest for scheduling latency, `systemd-analyze` for boot time, and MangoHud frametime logs for games. The CachyOS kernel is not shipped: it needs a third-party COPR, MOK enrolment and an akmod audit before it can be a tag, and none of that is validated yet. `ananicy-cpp` and the `scx` schedulers are likewise not in Fedora 44 and are not pulled from an untrusted COPR.
 
 ## Live ISO
 
@@ -67,6 +74,10 @@ uu ls -la                       # Rust coreutils, GNU coreutils still installed
 procs                           # ps replacement
 dust                            # du replacement
 tldr tar                        # community man pages
+float doctor                    # what is degraded vs the stock image
+float status                    # image, updates and failed units
+float gaming                    # launch options and installed gaming tools
+float latency                   # latency/boot-time harness (latency tag)
 gamemoderun %command%           # per-game CPU and I/O priority
 MANGOHUD=1 %command%            # per-game performance overlay
 ```
@@ -79,3 +90,5 @@ cosign verify --key cosign.pub ghcr.io/arikcnovais/floatfin:gts
 ```
 
 `build-image.sh` drives Podman through the [BlueBuild CLI](https://blue-build.org). If you do not have `bluebuild` installed, the GitHub Actions workflows are the simplest way to build.
+
+Every build ends with `float-check-extensions`: it reads the enabled UUIDs, checks each installed extension's `metadata.json`, and fails with the UUID and supported versions when the image's GNOME Shell is outside that range. A GNOME bump therefore fails early, before the tag is published. Run the same check on a running system with `float doctor`.

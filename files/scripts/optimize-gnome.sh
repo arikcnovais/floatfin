@@ -77,13 +77,11 @@ disable_units=(
     bluetooth.service
     cups-browsed.service
     dnf-makecache.timer
-    flatpak-system-update.timer
     fprintd.service
     gnome-remote-desktop.service
     ModemManager.service
     NetworkManager-wait-online.service
     rhsmcertd.service
-    rpm-ostreed-automatic.timer
     switcheroo-control.service
     tailscaled.service
     tuned.service
@@ -96,6 +94,21 @@ for unit in "${disable_units[@]}"; do
         systemctl disable "$unit" 2>/dev/null || true
     fi
 done
+
+# The stock Fedora update timers are only redundant on Universal Blue bases,
+# which replace them with uupd.timer. This script also runs on the Silverblue
+# edition, where no uupd exists: disabling these there would leave the image
+# with no automatic updates at all. Keep them when uupd is absent.
+if systemctl cat uupd.timer >/dev/null 2>&1; then
+    for unit in rpm-ostreed-automatic.timer flatpak-system-update.timer; do
+        if systemctl cat "$unit" >/dev/null 2>&1; then
+            echo "Disabling service (uupd replaces it): $unit"
+            systemctl disable "$unit" 2>/dev/null || true
+        fi
+    done
+else
+    echo "uupd.timer not present: keeping Fedora's automatic update timers."
+fi
 
 # --- 3. Mask services that must never start, even on demand ----------------
 mask_units=(

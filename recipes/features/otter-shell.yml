@@ -8,6 +8,10 @@
 # them, 11-extension-settings configures them):
 #
 #   * Blur my Shell        — frosted panel/overview polish, no extra config.
+#   * Dash to Dock          — an on-demand dock on the bottom edge. The
+#                            Bluefin/Bazzite bases already ship it; Silverblue
+#                            gets the Fedora RPM in silverblue-overrides.yml.
+#                            Enabled and configured in 10/11-ublue-* dconf.
 #   * Clipboard History     — searchable clipboard history for copy/paste —
 #                            Super+Shift+V, with a real preferences UI.
 #   * Tiling Shell          — GNOME's hidden tiling made discoverable: Windows

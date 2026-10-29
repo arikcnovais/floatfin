@@ -1,0 +1,40 @@
+# yaml-language-server: $schema=https://schema.blue-build.org/module-stage-list-v1.json
+# Low-latency tuning for the opt-in `floatfin:latency` tag.
+#
+# This is deliberately NOT part of the default images. A full preemption model,
+# tuned and zram all trade throughput/RAM for latency, and the roadmap requires
+# measurements on the same hardware before any of it is promoted.
+#
+# ananicy-cpp and scx-scheds (scx_lavd/scx_bpfland) are not packaged in Fedora
+# 44, so they are not shipped here. Adding an untrusted COPR for a scheduler is
+# exactly the kind of fragility the atomic base is supposed to avoid; they stay
+# in the roadmap as a packaging/measurement decision.
+modules:
+  - type: dnf
+    install:
+      packages:
+        - tuned             # applies the latency-performance profile at boot
+        - zram-generator    # zram0 with lz4, see files/latency
+        - rt-tests          # cyclictest for the measurement harness
+
+  - type: files
+    files:
+      - source: latency
+        destination: /
+
+  - type: kargs
+    kargs:
+      # Full preemption lowers input/scheduling latency at some throughput cost.
+      - preempt=full
+      # Avoid the split-lock detector's traps on workloads that use it.
+      - split_lock_detect=off
+      # No kernel watchdog: one less timer waking the machine.
+      - nowatchdog
+      # Prefer the active AMD P-State driver where the hardware supports it.
+      # Ignored on Intel and on kernels/CPUs without amd_pstate.
+      - amd_pstate=active
+
+  - type: systemd
+    system:
+      enabled:
+        - tuned.service     # optimize-gnome.sh disables it on the default images

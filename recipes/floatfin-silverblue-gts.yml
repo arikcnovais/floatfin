@@ -35,10 +35,12 @@ modules:
   - from-file: features/gaming.yml
   - from-file: features/steam.yml
   - from-file: features/terminal.yml
+  - from-file: features/homebrew.yml  # ublue-brew + setup services from the pre-seeded COPR
   - from-file: features/wallpapers.yml
   - from-file: features/silverblue-overrides.yml
   - type: gschema-overrides  # Float defaults: Fira Code monospace + Firewatch wallpaper
     include:
       - zz42-float.gschema.override
       - zz999-float-bluefin-wallpaper.gschema.override
+  - from-file: features/extension-compat.yml  # fail here, not at login, if GNOME moved ahead of an extension
   - type: initramfs  # Regenerate initramfs so the plymouth spinner theme + pixmaps changes are baked in

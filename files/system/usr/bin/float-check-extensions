@@ -1,0 +1,117 @@
+#!/usr/bin/env bash
+# Verify every extension Otter Shell enables is installed and supports the
+# GNOME Shell version of this image.
+#
+# This runs inside every image build (CI), after the extension modules have
+# installed their payloads. A base-image bump that moves GNOME to a release an
+# extension does not support fails the build here, with the UUID and the
+# supported versions named, instead of shipping a shell that cannot load it.
+#
+# It is also installed in the image, so `float doctor` can report the same
+# thing on a running system.
+#
+# Testing: point EXTENSIONS_DIR / ENABLED_DCONF / SHELL_VERSION at fixtures.
+# Exit codes: 0 compatible, 1 incompatible or missing, 2 check could not run.
+
+set -uo pipefail
+
+ENABLED_DCONF="${ENABLED_DCONF:-/etc/dconf/db/distro.d/10-ublue-enabled-extensions}"
+EXTENSIONS_DIR="${EXTENSIONS_DIR:-/usr/share/gnome-shell/extensions}"
+SHELL_VERSION="${SHELL_VERSION:-}"
+GNOME_EXTENSIONS_URL="https://extensions.gnome.org"
+
+if [[ -z "$SHELL_VERSION" ]]; then
+    if command -v gnome-shell >/dev/null 2>&1; then
+        SHELL_VERSION="$(gnome-shell --version 2>/dev/null | grep -oE '[0-9]+' | head -1 || true)"
+    fi
+fi
+# Fall back to the installed RPM's version if the binary is unavailable (for
+# example in a minimal build container).
+if [[ -z "$SHELL_VERSION" ]] && command -v rpm >/dev/null 2>&1; then
+    SHELL_VERSION="$(rpm -q --qf '%{VERSION}' gnome-shell 2>/dev/null | cut -d. -f1 || true)"
+fi
+if [[ ! "$SHELL_VERSION" =~ ^[0-9]+$ ]]; then
+    echo "error: cannot determine the GNOME Shell version (tried gnome-shell and the gnome-shell RPM)" >&2
+    exit 2
+fi
+
+if [[ ! -r "$ENABLED_DCONF" ]]; then
+    echo "error: cannot read the enabled-extensions list: $ENABLED_DCONF" >&2
+    exit 2
+fi
+
+# The list is a dconf key: enabled-extensions=['uuid@host', 'other@host'].
+# Comments and whitespace are ignored; UUIDs never contain spaces or commas.
+enabled_raw="$(sed -n 's/^[[:space:]]*enabled-extensions=\[\(.*\)\].*/\1/p' "$ENABLED_DCONF" | head -1)"
+if [[ -z "$enabled_raw" ]]; then
+    echo "error: no enabled-extensions=[...] entry found in $ENABLED_DCONF" >&2
+    exit 2
+fi
+
+uuid_list="$(printf '%s\n' "$enabled_raw" | tr ',' '\n' | tr -d "[]'\" \\t" | sed '/^$/d')"
+if [[ -z "$uuid_list" ]]; then
+    echo "error: the enabled-extensions list in $ENABLED_DCONF is empty" >&2
+    exit 2
+fi
+
+errors=0
+checked=0
+
+for uuid in $uuid_list; do
+    checked=$((checked + 1))
+    metadata="$EXTENSIONS_DIR/$uuid/metadata.json"
+
+    if [[ ! -f "$metadata" ]]; then
+        printf '  MISSING       %s (enabled, but not installed in %s)\n' "$uuid" "$EXTENSIONS_DIR" >&2
+        errors=$((errors + 1))
+        continue
+    fi
+
+    # metadata.json is small and its shell-version array is the only array of
+    # bare major versions. Read it without requiring jq in the build container.
+    versions="$(sed -n '/"shell-version"[[:space:]]*:/,/]/p' "$metadata" \
+        | grep -oE '"[0-9]+(\.[0-9]+)?"' \
+        | tr -d '"' \
+        | paste -sd, -)"
+    if [[ -z "$versions" ]]; then
+        printf '  NO VERSIONS   %s (metadata.json has no readable shell-version)\n' "$uuid" >&2
+        errors=$((errors + 1))
+        continue
+    fi
+
+    compatible=0
+    IFS=',' read -r -a supported <<< "$versions"
+    for version in "${supported[@]}"; do
+        if [[ "${version%%.*}" == "$SHELL_VERSION" ]]; then
+            compatible=1
+            break
+        fi
+    done
+
+    if (( compatible )); then
+        printf '  OK            %s (%s)\n' "$uuid" "$versions"
+    else
+        printf '  INCOMPATIBLE  %s (supports %s, image has GNOME %s)\n' \
+            "$uuid" "$versions" "$SHELL_VERSION" >&2
+        errors=$((errors + 1))
+    fi
+done
+
+if (( errors > 0 )); then
+    cat >&2 <<EOF
+
+error: Otter Shell extension compatibility check failed for GNOME Shell $SHELL_VERSION.
+       $errors of $checked enabled extension(s) cannot load on this image.
+
+Fix one of these before moving the base image:
+  1. update the extension in recipes/features/otter-shell.yml or
+     recipes/features/gnome-ui-fixes.yml, or
+  2. drop its UUID from files/system/etc/dconf/db/distro.d/10-ublue-enabled-extensions.
+
+Check the upstream support matrix at $GNOME_EXTENSIONS_URL.
+EOF
+    exit 1
+fi
+
+echo "Extension compatibility: all $checked enabled extension(s) support GNOME Shell $SHELL_VERSION."
+exit 0

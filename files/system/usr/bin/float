@@ -3,14 +3,35 @@
 #
 #   new to Linux?   step 1 -> the beginner tour
 #   want a toolbox? step 2 -> the workbench
-#   power user?     step 3 -> system power tools
+#   power user?     step 3 -> system power tools, day-2 actions, doctor
 #
 # Run `float --cheatsheet` to print the whole thing, or `float help`.
+# Subcommands: status, rollback, rebase [image], verify [image], doctor,
+# gaming, latency. They are the same actions the wizard offers.
 
 set -u
 
 CHEATSHEET=/usr/share/floatfin/cheatsheet.txt
 COCKPIT_URL="https://localhost:9090"
+IMAGE_REPO="${FLOATFIN_IMAGE_REPO:-ghcr.io/arikcnovais/floatfin}"
+SIGNING_KEY="${FLOATFIN_SIGNING_KEY:-/etc/pki/containers/floatfin.pub}"
+# sha256 of the repository's cosign.pub at build time. A different value in
+# /etc/pki/containers/floatfin.pub means the image is carrying a stale key
+# (or the repository rotated it without updating this constant).
+EXPECTED_KEY_SHA256="a494db96e3dc2654d13506fbacca0ec212e1e9a996dfef2560477abca2454f83"
+EXTENSIONS_DIR=/usr/share/gnome-shell/extensions
+
+have() { command -v "$1" >/dev/null 2>&1; }
+
+confirm() { # confirm <question> — true only on an explicit yes
+    local answer
+    printf '%s [y/N] ' "$1"
+    read -r answer
+    case "$answer" in
+        y|Y|yes|YES) return 0 ;;
+        *) return 1 ;;
+    esac
+}
 
 banner() {
     printf '%s\n' \
@@ -19,7 +40,7 @@ banner() {
         "║                                                              ║" \
         "║   new here?       step 1 →  the easy tour                    ║" \
         "║   set up shop?    step 2 →  the workbench                    ║" \
-        "║   take control?   step 3 →  system power tools               ║" \
+        "║   take control?   step 3 →  power tools, day-2, doctor       ║" \
         "╚══════════════════════════════════════════════════════════════╝"
 }
 
@@ -93,15 +114,329 @@ power() {
     section power
 }
 
+current_origin() { # the deployment string rpm-ostree records for the booted image
+    if have rpm-ostree && have jq; then
+        rpm-ostree status --json 2>/dev/null \
+            | jq -r '.deployments[] | select(.booted == true) | (.origin // .["container-image-reference"] // empty)' \
+            | head -1
+    fi
+}
+
+current_image() { # a registry reference cosign and bootc understand
+    current_origin | sed -E 's|^ostree-(unverified-)?registry:||; s|^ostree-image-signed:docker://||'
+}
+
+key_sha256() {
+    [ -r "$SIGNING_KEY" ] || return 1
+    sha256sum "$SIGNING_KEY" | awk '{print $1}'
+}
+
+auto_update_timer() {
+    local timer state
+    for timer in uupd.timer rpm-ostreed-automatic.timer bootc-fetch-apply-updates.timer; do
+        state="$(systemctl is-enabled "$timer" 2>/dev/null || true)"
+        case "$state" in
+            enabled|enabled-runtime)
+                printf '%s' "$timer"
+                return 0
+                ;;
+        esac
+    done
+    return 1
+}
+
+status_summary() {
+    printf '\n== Floatfin status ==\n\n'
+    if have rpm-ostree; then
+        rpm-ostree status || true
+    elif have bootc; then
+        printf 'bootc status needs root: sudo bootc status\n'
+    else
+        printf 'Neither rpm-ostree nor bootc is available.\n'
+    fi
+
+    local image key timer
+    image="$(current_image)"
+    printf '\nImage:              %s\n' "${image:-unknown}"
+    if key="$(key_sha256)"; then
+        if [ "$key" = "$EXPECTED_KEY_SHA256" ]; then
+            printf 'Signing key:        current (%s…)\n' "${key:0:16}"
+        else
+            printf 'Signing key:        stale or rotated (%s…, expected %s…)\n' \
+                "${key:0:16}" "${EXPECTED_KEY_SHA256:0:16}"
+        fi
+    else
+        printf 'Signing key:        MISSING (%s)\n' "$SIGNING_KEY"
+    fi
+    if timer="$(auto_update_timer)"; then
+        printf 'Automatic updates:  %s\n' "$timer"
+    else
+        printf 'Automatic updates:  DISABLED\n'
+    fi
+    if [ -x /usr/bin/float-check-extensions ]; then
+        if /usr/bin/float-check-extensions >/dev/null 2>&1; then
+            printf 'Extensions:         compatible\n'
+        else
+            printf 'Extensions:         FAILED — run float-check-extensions\n'
+        fi
+    fi
+    local failed
+    failed="$(systemctl --failed --no-legend --plain 2>/dev/null | wc -l)"
+    printf 'Failed units:       %s\n' "$failed"
+    if [ "$failed" -gt 0 ]; then
+        systemctl --failed --no-legend --plain 2>/dev/null | sed 's/^/  /'
+    fi
+}
+
+rollback() {
+    printf '\nRollback swaps the booted deployment for the previous one.\n'
+    confirm "Roll back now?" || { echo "Cancelled."; return 0; }
+    if have bootc; then
+        if ! sudo bootc rollback; then
+            echo "bootc rollback failed; trying rpm-ostree."
+            have rpm-ostree && sudo rpm-ostree rollback || return 1
+        fi
+    elif have rpm-ostree; then
+        sudo rpm-ostree rollback || return 1
+    else
+        echo "Neither bootc nor rpm-ostree is available." >&2
+        return 1
+    fi
+    if confirm "Reboot now to finish the rollback?"; then
+        sudo systemctl reboot
+    else
+        echo "Reboot when ready: sudo systemctl reboot"
+    fi
+}
+
+rebase() {
+    local target="${1:-}"
+    if [ -z "$target" ]; then
+        cat <<EOF
+
+Rebase targets:
+  $IMAGE_REPO:gts                          production / enterprise
+  $IMAGE_REPO:stable                       daily driver
+  $IMAGE_REPO:latest                       newest features
+  ghcr.io/arikcnovais/floatite:latest      gaming / handheld
+  ghcr.io/arikcnovais/floatfin-silverblue:stable
+  ghcr.io/arikcnovais/floatfin-silverblue:gts
+EOF
+        printf 'Image reference (blank to cancel): '
+        read -r target
+    fi
+    [ -n "$target" ] || { echo "Cancelled."; return 0; }
+    case "$target" in
+        *" "*)
+            echo "Invalid image reference: no spaces." >&2
+            return 1
+            ;;
+        */*) ;;
+        *)
+            echo "Use a full reference, for example $IMAGE_REPO:latest" >&2
+            return 1
+            ;;
+    esac
+    confirm "Rebase to $target (signature policy enforced)?" || { echo "Cancelled."; return 0; }
+    if have bootc; then
+        sudo bootc switch "$target" --enforce-container-sigpolicy || return 1
+    elif have rpm-ostree; then
+        sudo rpm-ostree rebase "ostree-image-signed:docker://$target" || return 1
+    else
+        echo "Neither bootc nor rpm-ostree is available." >&2
+        return 1
+    fi
+    if confirm "Reboot now to finish the rebase?"; then
+        sudo systemctl reboot
+    else
+        echo "Reboot when ready: sudo systemctl reboot"
+    fi
+}
+
+verify_signature() {
+    local image="${1:-}"
+    [ -n "$image" ] || image="$(current_image)"
+    [ -n "$image" ] || image="$IMAGE_REPO:latest"
+    if ! have cosign; then
+        echo "cosign is not installed on this image." >&2
+        return 1
+    fi
+    if [ ! -r "$SIGNING_KEY" ]; then
+        echo "Signing key not found: $SIGNING_KEY" >&2
+        return 1
+    fi
+    printf '\nVerifying %s\nagainst %s\n\n' "$image" "$SIGNING_KEY"
+    cosign verify --key "$SIGNING_KEY" "$image"
+}
+
+doctor() {
+    local problems=0 found=0 unit state key timer failed output
+    local -a missing=()
+
+    printf '\n== float doctor ==\n'
+    printf 'Compares this system with the stock image it was built from.\n'
+
+    printf '\nIntentional trims (disabled or masked units):\n'
+    for unit in \
+        bluetooth.service ModemManager.service tuned.service abrtd.service \
+        avahi-daemon.service cups-browsed.service gnome-remote-desktop.service \
+        NetworkManager-wait-online.service rhsmcertd.service; do
+        state="$(systemctl is-enabled "$unit" 2>/dev/null || true)"
+        case "$state" in
+            disabled*|masked*)
+                printf '  %-10s %s\n' "$state" "$unit"
+                found=1
+                ;;
+        esac
+    done
+    for unit in packagekit.service packagekit-offline-update.service; do
+        state="$(systemctl is-enabled "$unit" 2>/dev/null || true)"
+        case "$state" in
+            masked*)
+                printf '  %-10s %s\n' "$state" "$unit"
+                found=1
+                ;;
+        esac
+    done
+    (( found )) || printf '  none\n'
+
+    printf '\nMissing packages compared with a full Floatfin image:\n'
+    for unit in fish eza bat btop podman distrobox cockpit-ws openssh-server \
+                jq fastfetch tmux gnome-shell-extension-appindicator \
+                gamemode gamescope mangohud; do
+        if have rpm; then
+            rpm -q --quiet "$unit" 2>/dev/null || missing+=("$unit")
+        fi
+    done
+    [ -d "$EXTENSIONS_DIR/dash-to-dock@micxgx.gmail.com" ] || missing+=("dash-to-dock")
+    if ! have brew \
+        && [ ! -x /var/home/linuxbrew/.linuxbrew/bin/brew ] \
+        && [ ! -x /home/linuxbrew/.linuxbrew/bin/brew ] \
+        && ! rpm -q --quiet ublue-brew 2>/dev/null; then
+        missing+=("homebrew")
+    fi
+    if rpm -q --quiet ublue-brew 2>/dev/null && ! rpm -q --quiet ublue-setup-services 2>/dev/null; then
+        missing+=("ublue-setup-services")
+    fi
+    if ((${#missing[@]})); then
+        printf '  %s\n' "${missing[*]}"
+        problems=$((problems + 1))
+    else
+        printf '  none\n'
+    fi
+
+    printf '\nSigning key rotation state:\n'
+    if key="$(key_sha256)"; then
+        printf '  installed: %s… (%s)\n' "${key:0:16}" "$SIGNING_KEY"
+        printf '  built in:  %s…\n' "${EXPECTED_KEY_SHA256:0:16}"
+        if [ "$key" = "$EXPECTED_KEY_SHA256" ]; then
+            printf '  state: current\n'
+        else
+            printf '  state: STALE or ROTATED — update the key bundle, then re-verify\n'
+            problems=$((problems + 1))
+        fi
+    else
+        printf '  MISSING: %s\n' "$SIGNING_KEY"
+        problems=$((problems + 1))
+    fi
+
+    printf '\nAutomatic updates:\n'
+    if timer="$(auto_update_timer)"; then
+        printf '  %s is enabled\n' "$timer"
+    else
+        printf '  no OS update timer is enabled — this system will not update itself\n'
+        problems=$((problems + 1))
+    fi
+
+    printf '\nExtension compatibility:\n'
+    if [ -x /usr/bin/float-check-extensions ]; then
+        if output="$(/usr/bin/float-check-extensions 2>&1)"; then
+            printf '  %s\n' "${output##*$'\n'}"
+        else
+            printf '%s\n' "$output" | sed 's/^/  /'
+            problems=$((problems + 1))
+        fi
+    else
+        printf '  checker missing (/usr/bin/float-check-extensions)\n'
+        problems=$((problems + 1))
+    fi
+
+    printf '\nFailed units:\n'
+    failed="$(systemctl --failed --no-legend --plain 2>/dev/null | awk '{print $1}')"
+    if [ -n "$failed" ]; then
+        printf '%s\n' "$failed" | sed 's/^/  /'
+        problems=$((problems + 1))
+    else
+        printf '  none\n'
+    fi
+
+    printf '\n'
+    if ((problems)); then
+        printf 'Doctor found %s area(s) worth attention.\n' "$problems"
+    else
+        printf 'No degradation found compared with the stock image.\n'
+    fi
+}
+
+gaming() {
+    section gaming
+    printf '\nInstalled on this machine:\n'
+    local tool
+    for tool in gamemoderun gamescope mangohud; do
+        if have "$tool"; then
+            printf '  %-12s %s\n' "$tool" "$(command -v "$tool")"
+        else
+            printf '  %-12s missing (this edition may not include gaming)\n' "$tool"
+        fi
+    done
+    if have flatpak; then
+        printf '\nGUI helpers (Flatpaks):\n'
+        flatpak list --app --columns=application 2>/dev/null \
+            | grep -Ei 'goverlay|pupgui2|Lutris|bottles|heroic|faugus' \
+            | sed 's/^/  /' \
+            || printf '  none yet — first boot installs GOverlay and ProtonUp-Qt\n'
+    fi
+    if have float-latency-bench; then
+        printf '\nLatency measurements: float latency\n'
+    fi
+}
+
+day2() {
+    while :; do
+        printf '%s\n' \
+            "" \
+            "Day-2 & recovery:" \
+            "  1) status summary — what am I running, what is pending?" \
+            "  2) verify image signature against the installed key" \
+            "  3) rebase to another floatfin/floatite image" \
+            "  4) roll back to the previous deployment" \
+            "  0) back"
+        printf '> '
+        read -r pick
+        case "$pick" in
+            1) status_summary ;;
+            2) verify_signature ;;
+            3) rebase ;;
+            4) rollback ;;
+            0|"") return ;;
+            *) echo "  ✗ pick 1-4 or 0" ;;
+        esac
+        printf '\nPress enter to continue: '
+        read -r _
+    done
+}
+
 menu() {
     banner
     printf '%s\n' \
         "" \
         "  wizard@floatfin — pick a path:" \
         "" \
-        "  1) The easy tour         2) The workbench         3) System power tools" \
+        "  1) The easy tour          4) Day-2 & recovery" \
+        "  2) The workbench          5) float doctor" \
+        "  3) System power tools     6) Gaming" \
         "" \
-        "  4) fastfetch (this machine)    q) quit" \
+        "  7) fastfetch (this machine)    q) quit" \
         ""
     printf '> '
 }
@@ -111,9 +446,50 @@ loop=1
 case "${1:-}" in
     help|--help|-h)
         banner
-        printf '\n%s\n' "and there are 3 doors to walk through."; exit 0 ;;
+        printf '%s\n' \
+            "" \
+            "Subcommands (same actions as the menu):" \
+            "  float status            status summary (image, updates, failed units)" \
+            "  float verify [image]    cosign verification with the installed key" \
+            "  float rebase [image]    switch to another image, signature enforced" \
+            "  float rollback          boot the previous deployment" \
+            "  float doctor            degradation report vs the stock image" \
+            "  float gaming            launch options and installed gaming tools" \
+            "  float latency           latency/frametime/boot-time harness" \
+            "  float --cheatsheet      print the full reference"
+        exit 0
+        ;;
     --cheatsheet|-c)
         cat "$CHEATSHEET"; exit 0 ;;
+    status)
+        status_summary; exit 0 ;;
+    doctor)
+        doctor; exit 0 ;;
+    rollback)
+        rollback; exit 0 ;;
+    rebase)
+        shift || true
+        rebase "${1:-}"; exit 0 ;;
+    verify|cosign)
+        shift || true
+        verify_signature "${1:-}"; exit 0 ;;
+    gaming)
+        gaming; exit 0 ;;
+    latency|bench|benchmark)
+        if have float-latency-bench; then
+            exec float-latency-bench "${@:2}"
+        else
+            echo "The latency harness is not installed on this image."
+            echo "It ships with floatfin:latency. See ROADMAP.md, Batch 2."
+            exit 1
+        fi
+        ;;
+    "")
+        ;;
+    *)
+        echo "unknown command: $1 (try: float help)" >&2
+        exit 1
+        ;;
 esac
 
 while (( loop )); do
@@ -123,9 +499,12 @@ while (( loop )); do
         1) beginner ;;
         2) workbench ;;
         3) power ;;
-        4) command -v fastfetch >/dev/null 2>&1 && fastfetch --config /usr/share/ublue-os/fastfetch.jsonc || echo "no fastfetch on this island" ;;
+        4) day2 ;;
+        5) doctor ;;
+        6) gaming ;;
+        7) command -v fastfetch >/dev/null 2>&1 && fastfetch --config /usr/share/ublue-os/fastfetch.jsonc || echo "no fastfetch on this island" ;;
         q|Q|0) loop=0 ;;
-        *) echo "  ✗ not a door — try 1, 2, 3, 4 or q" ;;
+        *) echo "  ✗ not a door — try 1-7 or q" ;;
     esac
 done
 exit 0

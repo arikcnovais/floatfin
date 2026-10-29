@@ -7,6 +7,22 @@ change-app-colors=false
 # extension's own (already sensible) default, so users can change it in the
 # extension's preferences without a distro file fighting them.
 
+# A clean dock that is there when you need it: bottom edge, autohide with
+# intellihide (it stays out of the way of windows), smaller icons, and no
+# mounted-drive/trash clutter. Clicking a running app focuses it or shows its
+# previews instead of cycling through every window.
+[org/gnome/shell/extensions/dash-to-dock]
+dock-position='BOTTOM'
+autohide=true
+intellihide=true
+intellihide-mode='FOCUS_APPLICATION_WINDOWS'
+dash-max-icon-size=40
+show-trash=false
+show-mounts=false
+click-action='focus-or-previews'
+scroll-action='do-nothing'
+running-indicator-style='DOTS'
+
 # More than a couple of copied snippets survive a reboot, without turning a
 # stale clipboard into an unbounded disk cache.
 [org/gnome/shell/extensions/clipboard-history]
@@ -31,3 +47,10 @@ animation=0
 startup-status=0
 workspace-wrap-around=true
 support-notifier-type=0
+# Keep the quick-settings grid short enough for a small laptop or handheld
+# screen. Airplane mode and the keyboard-backlight toggle are the two least
+# used tiles on a desktop image; both stay available in Settings, and either
+# can be brought back from Just Perfection's preferences. Night Light, Dark
+# Style, Do Not Disturb, Wi-Fi and Power Mode stay visible.
+quick-settings-airplane-mode=false
+quick-settings-backlight=false

@@ -1,6 +1,8 @@
 [org/gnome/shell]
 # Otter Shell: the curated Floatfin extension set. Installed system-wide by
 # recipes/features/otter-shell.yml and configured in 11-extension-settings.
-# AppIndicator and Caffeine are system extensions (AppIndicator ships in the
-# base image / gnome-shell-extension-appindicator on Silverblue).
-enabled-extensions=['appindicatorsupport@rgcjonas.gmail.com', 'caffeine@patapon.info', 'accent-directories@taiwbi.com', 'blur-my-shell@aunetx', 'clipboard-history@alexsaveau.dev', 'tilingshell@ferrarodomenico.com', 'just-perfection-desktop@just-perfection', 'space-bar@luchrioh', 'AlphabeticalAppGrid@stuarthayhurst', 'weatherornot@somepaulo.github.io']
+# AppIndicator, Caffeine and Dash to Dock are system extensions here:
+# AppIndicator ships in the base image (gnome-shell-extension-appindicator on
+# Silverblue), Dash to Dock ships in the Bluefin/Bazzite base and comes from
+# the Fedora RPM on Silverblue (silverblue-overrides.yml).
+enabled-extensions=['appindicatorsupport@rgcjonas.gmail.com', 'caffeine@patapon.info', 'accent-directories@taiwbi.com', 'blur-my-shell@aunetx', 'dash-to-dock@micxgx.gmail.com', 'clipboard-history@alexsaveau.dev', 'tilingshell@ferrarodomenico.com', 'just-perfection-desktop@just-perfection', 'space-bar@luchrioh', 'AlphabeticalAppGrid@stuarthayhurst', 'weatherornot@somepaulo.github.io']

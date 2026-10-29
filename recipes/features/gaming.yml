@@ -4,6 +4,16 @@
 # priority while running; Gamescope is the micro-compositor with FSR, fps caps
 # and HDR; Mangohud draws the performance overlay. Vulkan tooling and 7z round
 # it out for Proton / Windows game archives.
+#
+# gamemode, gamescope and mangohud are unpinned Fedora/negativo17 packages, so
+# every scheduled build picks up the versions that match the Fedora release.
+# Keep them in the image: games need them at launch, not after a first-boot
+# download. GUI-only helpers stay Flatpaks so the image does not grow.
+#
+# Lutris and Bottles were evaluated for this list. Both are Flatpaks
+# (net.lutris.Lutris, com.usebottles.bottles): they are large, update often and
+# duplicate Steam's Proton management, so they are not preinstalled. Users can
+# install either from GNOME Software or with `flatpak install flathub <id>`.
 modules:
   - type: dnf
     repos:
@@ -18,3 +28,14 @@ modules:
         - mangohud.i686
         - vulkan-tools
         - p7zip-plugins
+
+  # GUI helpers, installed as Flatpaks on first boot. GOverlay builds MangoHud
+  # (and vkBasalt) configurations without hand-editing files; ProtonUp-Qt
+  # installs Proton and Wine GE builds for Steam and other launchers.
+  - type: default-flatpaks
+    configurations:
+      - scope: system
+        notify: false
+        install:
+          - io.github.benjamimgois.goverlay
+          - net.davidotek.pupgui2
