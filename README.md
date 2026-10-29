@@ -164,7 +164,9 @@ You can download a live ISO from the **Actions** tab on GitHub:
 2. Open the latest successful run.
 3. Download the `*-live` file from the run's artifacts.
 
-The file is kept for 7 days, and GitHub requires a free account to download workflow artifacts. Boot the ISO and choose **Install to Disk**. Secure Boot is supported.
+The workflow builds three live ISOs from the published images: the Bluefin-based `floatfin:stable`, the Budgie edition (`floatfin:budgie`), and the MacBook edition (`floatfin:macbook`). Download the artifact matching the edition you want.
+
+The file is kept for 7 days, and GitHub requires a free account to download workflow artifacts. Boot the ISO and choose **Install to Disk**. Secure Boot is supported on the GNOME and Budgie editions; the MacBook edition installs an unsigned `wl` module, so Secure Boot must be off after installation. The MacBook live ISO itself has no Broadcom Wi-Fi (the live kernel differs from the installed image), so install over wired/USB networking and reboot into the installed system for Wi-Fi.
 
 To build an ISO on your own machine:
 

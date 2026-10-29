@@ -39,13 +39,6 @@ PAYLOAD_REF="${INSTALL_IMAGE_PAYLOAD#*://}"
 export PAYLOAD_IMAGEREF="${PAYLOAD_REF%%:*}"
 export PAYLOAD_IMAGETAG="${PAYLOAD_REF##*:}"
 
-# Determine desktop environment
-if [[ ${BASE_IMAGE} == *-gnome* ]]; then
-    desktop_env="gnome"
-else
-    desktop_env="kde"
-fi
-
 # Run the preinitramfs hook
 "$SCRIPT_DIR/titanoboa_hook_preinitramfs.sh"
 
@@ -63,13 +56,26 @@ for f in "/usr/lib/modules/${kernel}/vmlinuz" "/usr/lib/modules/${kernel}/initra
     [[ -f "$f" ]] || { echo "error: required kernel file missing: $f" >&2; exit 1; }
 done
 
-# Install livesys-scripts and configure them
+# Install livesys-scripts and configure the live session from the image's own
+# session entry. Guessing from the image name broke Budgie and the Budgie-based
+# MacBook edition: both are neither "-gnome" nor KDE and must use livesys-budgie.
 dnf install -y livesys-scripts
-if [[ ${BASE_IMAGE} == *-gnome* ]]; then
-    sed -i "s/^livesys_session=.*/livesys_session=gnome/" /etc/sysconfig/livesys
-else
-    sed -i "s/^livesys_session=.*/livesys_session=kde/" /etc/sysconfig/livesys
-fi
+session_file="$(find /usr/share/wayland-sessions /usr/share/xsessions \
+    -maxdepth 1 -type f -not -name '*gamescope*.desktop' -name '*.desktop' \
+    -printf '%f\n' -quit 2>/dev/null || true)"
+case "$session_file" in
+    budgie*) livesys_session=budgie ;;
+    cosmic*) livesys_session=cosmic ;;
+    gnome*)  livesys_session=gnome ;;
+    plasma*) livesys_session=kde ;;
+    sway*)   livesys_session=sway ;;
+    xfce*)   livesys_session=xfce ;;
+    *)
+        livesys_session=gnome
+        echo "warning: could not identify the desktop session (${session_file:-none}); using gnome" >&2
+        ;;
+esac
+sed -i "s/^livesys_session=.*/livesys_session=${livesys_session}/" /etc/sysconfig/livesys
 systemctl enable livesys.service livesys-late.service
 
 # Run the postrootfs hook

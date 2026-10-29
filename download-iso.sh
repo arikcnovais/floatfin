@@ -4,7 +4,7 @@
 #   ./download-iso.sh [IMAGE_NAME] [IMAGE_TAG]
 #
 #   IMAGE_NAME  floatfin (default), floatite, floatfin-silverblue
-#   IMAGE_TAG   gts (default), stable or latest
+#   IMAGE_TAG   gts (default), stable, latest, budgie or macbook
 #
 # Generates an offline ISO locally with the build-container-installer image.
 # The source registry can be overridden with IMAGE_REPO (default: the GitHub
@@ -17,12 +17,21 @@ usage() {
 Usage: ./download-iso.sh [IMAGE_NAME] [IMAGE_TAG]
 
   IMAGE_NAME   image to package (default: floatfin)
-  IMAGE_TAG    image tag (default: gts)
+  IMAGE_TAG    image tag (default: gts):
+                 stable   Bluefin-based main edition
+                 budgie   experimental Budgie edition
+                 macbook  Budgie-based MacBook 2012-2017 edition
+                 gts, latest, or a floatite / floatfin-silverblue tag
 
 Environment:
   IMAGE_REPO   registry namespace, e.g. ghcr.io/arikcnovais
   OUTPUT_DIR   output directory (default: ./output)
   VARIANT      installer variant (default: Silverblue)
+
+Examples:
+  ./download-iso.sh floatfin stable
+  ./download-iso.sh floatfin budgie
+  ./download-iso.sh floatfin macbook
 EOF
 }
 
