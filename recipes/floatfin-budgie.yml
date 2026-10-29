@@ -1,0 +1,45 @@
+# yaml-language-server: $schema=https://schema.blue-build.org/recipe-v1.json
+name: floatfin
+# description will be included in the image's metadata
+description: >-
+  Floatfin on Fedora Budgie Atomic — the experimental edition. It carries the
+  same Floatfin branding, terminal-first tooling, optimization pass and
+  wallpaper collection as the GNOME editions, but it cannot use Sky Shell,
+  GNOME Shell extensions, or GNOME's dynamic wallpaper XMLs. Budgie is planned
+  to become the primary desktop later, so this tag stays close to the other
+  editions while it is evaluated.
+alt-tags:
+  - budgie
+
+# The base image to build on top of (FROM) and the version tag to use.
+# Budgie Atomic 44 matches the Fedora release the stable Silverblue edition
+# tracks. Move this to 45 once the rest of the images move.
+base-image: quay.io/fedora-ostree-desktops/budgie-atomic
+image-version: 44
+
+# module configuration, executed in order
+# you can include multiple instances of the same module
+modules:
+  - type: files  # Pre-seed the ublue-os COPR repos (Budgie Atomic has none)
+    files:
+      - source: repos
+        destination: /etc/yum.repos.d
+  - from-file: features/system-files-budgie.yml
+  - from-file: features/budgie-app-rpms.yml
+  - from-file: features/vscode.yml
+  - from-file: features/devops.yml
+  - from-file: features/docker.yml
+  - from-file: features/cockpit.yml
+  - from-file: features/virtualization.yml
+  - from-file: features/fonts.yml
+  - from-file: features/terminal.yml
+  - from-file: features/gaming.yml
+  - from-file: features/steam.yml
+  - from-file: features/homebrew.yml  # ublue-brew + setup services from the pre-seeded COPR
+  - from-file: features/wallpapers.yml
+  - from-file: features/budgie-overrides.yml
+  - type: gschema-overrides  # Float fonts + Budgie's static Floating Continent default
+    include:
+      - zz42-float-budgie.gschema.override
+      - zz999-float-budgie-wallpaper.gschema.override
+  - type: initramfs  # Regenerate initramfs so the plymouth spinner theme + pixmaps changes are baked in

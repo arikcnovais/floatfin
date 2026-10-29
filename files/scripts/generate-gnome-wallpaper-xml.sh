@@ -14,6 +14,11 @@ set -euo pipefail
 # in the wallpaper directory it is registered as a single entry, which GNOME
 # marks with a timer icon in the picker.
 #
+# Budgie's background handler does not understand the slideshow XML format: it
+# sets the XML file itself as the picture and renders nothing. Set
+# FLOATFIN_WALLPAPERS_STATIC_ONLY=1 to register only images, which is what the
+# Budgie recipe does.
+#
 # Usage:
 #   generate-gnome-wallpaper-xml.sh <wallpaper-dir> <xml-name> [display-prefix]
 #   [output-dir]
@@ -27,6 +32,15 @@ wallpaper_dir="${1:?usage: $0 <wallpaper-dir> <xml-name> [display-prefix] [outpu
 xml_name="${2:?usage: $0 <wallpaper-dir> <xml-name> [display-prefix] [output-dir]}"
 display_prefix="${3:-}"
 output_dir="${4:-/usr/share/gnome-background-properties}"
+
+wallpaper_globs=(
+    -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o
+    -iname '*.svg' -o -iname '*.webp' -o -iname '*.jxl' -o
+    -iname '*.avif' -o -iname '*.gif'
+)
+if [[ "${FLOATFIN_WALLPAPERS_STATIC_ONLY:-0}" != "1" ]]; then
+    wallpaper_globs+=( -o -iname '*.xml' )
+fi
 
 if [[ ! -d "$wallpaper_dir" ]]; then
     echo "error: wallpaper directory does not exist: $wallpaper_dir" >&2
@@ -73,10 +87,7 @@ xml_escape() {
         printf '    <scolor>#1c222f</scolor>\n'
         printf '  </wallpaper>\n'
     done < <(
-        find "$wallpaper_dir" -type f \( \
-            -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o \
-            -iname '*.svg' -o -iname '*.webp' -o -iname '*.jxl' -o \
-            -iname '*.avif' -o -iname '*.gif' -o -iname '*.xml' \) \
+        find "$wallpaper_dir" -type f \( "${wallpaper_globs[@]}" \) \
             -print0 | sort -z
     )
     printf '%s\n' '</wallpapers>'

@@ -25,6 +25,15 @@ EXTENSIONS_DIR=/usr/share/gnome-shell/extensions
 
 have() { command -v "$1" >/dev/null 2>&1; }
 
+is_budgie() {
+    # Budgie's background handler does not parse GNOME's slideshow XMLs, and
+    # its light/dark switch is the GTK theme rather than GNOME's color-scheme.
+    case "${XDG_CURRENT_DESKTOP:-} ${DESKTOP_SESSION:-}" in
+        *[Bb]udgie*) return 0 ;;
+    esac
+    return 1
+}
+
 confirm() { # confirm <question> — true only on an explicit yes
     local answer
     printf '%s [y/N] ' "$1"
@@ -56,9 +65,13 @@ section() { # section <heading> — print one tiered chunk of the cheatsheet
 
 beginner() {
     section beginner
-    printf '\nPress enter to open the interactive GNOME Tour (or Ctrl-C to skip): '
-    read -r _
-    command -v gnome-tour >/dev/null 2>&1 && gnome-tour
+    if have gnome-tour; then
+        printf '\nPress enter to open the interactive GNOME Tour (or Ctrl-C to skip): '
+        read -r _
+        gnome-tour
+    else
+        printf '\nThis edition has no GNOME Tour; the cheatsheet above is the tour.\n'
+    fi
 }
 
 rust_tools() {
@@ -175,7 +188,9 @@ status_summary() {
     else
         printf 'Automatic updates:  DISABLED\n'
     fi
-    if [ -x /usr/bin/float-check-extensions ]; then
+    if is_budgie; then
+        printf 'Extensions:         not used by Budgie\n'
+    elif [ -x /usr/bin/float-check-extensions ]; then
         if /usr/bin/float-check-extensions >/dev/null 2>&1; then
             printf 'Extensions:         compatible\n'
         else
@@ -223,6 +238,7 @@ Rebase targets:
   ghcr.io/arikcnovais/floatite:latest      gaming / handheld
   ghcr.io/arikcnovais/floatfin-silverblue:stable
   ghcr.io/arikcnovais/floatfin-silverblue:gts
+  $IMAGE_REPO:budgie                         experimental Budgie edition
 EOF
         printf 'Image reference (blank to cancel): '
         read -r target
@@ -303,14 +319,19 @@ doctor() {
     (( found )) || printf '  none\n'
 
     printf '\nMissing packages compared with a full Floatfin image:\n'
-    for unit in fish eza bat btop podman distrobox cockpit-ws openssh-server \
-                jq fastfetch tmux gnome-shell-extension-appindicator \
-                gamemode gamescope mangohud; do
+    local -a expected=(fish eza bat btop podman distrobox cockpit-ws \
+        openssh-server jq fastfetch tmux gamemode gamescope mangohud)
+    if ! is_budgie; then
+        expected+=(gnome-shell-extension-appindicator)
+    fi
+    for unit in "${expected[@]}"; do
         if have rpm; then
             rpm -q --quiet "$unit" 2>/dev/null || missing+=("$unit")
         fi
     done
-    [ -d "$EXTENSIONS_DIR/dash-to-dock@micxgx.gmail.com" ] || missing+=("dash-to-dock")
+    if ! is_budgie; then
+        [ -d "$EXTENSIONS_DIR/dash-to-dock@micxgx.gmail.com" ] || missing+=("dash-to-dock")
+    fi
     if ! have brew \
         && [ ! -x /var/home/linuxbrew/.linuxbrew/bin/brew ] \
         && [ ! -x /home/linuxbrew/.linuxbrew/bin/brew ] \
@@ -351,7 +372,9 @@ doctor() {
     fi
 
     printf '\nExtension compatibility:\n'
-    if [ -x /usr/bin/float-check-extensions ]; then
+    if is_budgie; then
+        printf '  not applicable: Budgie does not load GNOME Shell extensions\n'
+    elif [ -x /usr/bin/float-check-extensions ]; then
         if output="$(/usr/bin/float-check-extensions 2>&1)"; then
             printf '  %s\n' "${output##*$'\n'}"
         else
@@ -464,7 +487,11 @@ sky_focus_file() {
 }
 
 sky_wallpaper_files() { # every shipped image, then every dynamic slideshow
-    find "$WALLPAPER_DIR/dynamic" -maxdepth 1 -type f -iname '*.xml' -print0 2>/dev/null | sort -z
+    # Budgie renders a slideshow XML as a black screen, so hide the dynamic
+    # entries there. GNOME keeps the time-of-day versions.
+    if ! is_budgie; then
+        find "$WALLPAPER_DIR/dynamic" -maxdepth 1 -type f -iname '*.xml' -print0 2>/dev/null | sort -z
+    fi
     find "$WALLPAPER_DIR" -maxdepth 1 -type f \( \
         -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o \
         -iname '*.svg' -o -iname '*.webp' -o -iname '*.jxl' -o \
@@ -515,11 +542,17 @@ sky_list_wallpapers() {
 sky_set_wallpaper() {
     local path="$1" kind=""
     [ -f "$path" ] || { echo "No such wallpaper: $path" >&2; return 1; }
+    if is_budgie && [[ "$path" == *.xml ]]; then
+        path="$(sky_static_wallpaper "$path")"
+        echo "Budgie cannot render dynamic wallpapers; using ${path##*/}." >&2
+    fi
     if ! gs_set org.gnome.desktop.background picture-uri "file://$path"; then
-        echo "Could not set the wallpaper. Is this a GNOME session?" >&2
+        echo "Could not set the wallpaper. Is this a GNOME or Budgie session?" >&2
         return 1
     fi
-    gs_set org.gnome.desktop.background picture-uri-dark "file://$path" || true
+    if ! is_budgie; then
+        gs_set org.gnome.desktop.background picture-uri-dark "file://$path" || true
+    fi
     gs_set org.gnome.desktop.background picture-options 'zoom' || true
     [[ "$path" == *.xml ]] && kind=' (dynamic)'
     printf 'Wallpaper: %s%s\n' "${path##*/}" "$kind"
@@ -527,6 +560,10 @@ sky_set_wallpaper() {
 
 sky_accent() {
     local accent="${1:-}" value
+    if is_budgie; then
+        echo "Budgie uses the Pocillo GTK theme; GNOME accent colors are not available." >&2
+        return 1
+    fi
     if [ -z "$accent" ]; then
         value="$(unquote "$(gs_get org.gnome.desktop.interface accent-color)")"
         printf 'Accent: %s\n' "${value:-not supported}"
@@ -547,35 +584,55 @@ sky_accent() {
     printf 'Accent: %s\n' "$accent"
 }
 
+sky_budgie_theme() { # light|dark -> the GTK theme Budgie actually applies
+    case "$1" in
+        dark) printf 'Pocillo-dark' ;;
+        *) printf 'Pocillo-light' ;;
+    esac
+}
+
 sky_scheme() {
-    local mode="${1:-}" value
+    local mode="${1:-}" value theme
     if [ -z "$mode" ]; then
-        value="$(unquote "$(gs_get org.gnome.desktop.interface color-scheme)")"
-        case "$value" in
-            prefer-dark) value=dark ;;
-            prefer-light|default) value=light ;;
-        esac
+        if is_budgie; then
+            theme="$(unquote "$(gs_get org.gnome.desktop.interface gtk-theme)")"
+            case "$theme" in
+                *-dark|*dark*) value=dark ;;
+                *) value=light ;;
+            esac
+        else
+            value="$(unquote "$(gs_get org.gnome.desktop.interface color-scheme)")"
+            case "$value" in
+                prefer-dark) value=dark ;;
+                prefer-light|default) value=light ;;
+            esac
+        fi
         printf 'Theme: %s\n' "${value:-unknown}"
         return 0
     fi
-    if ! gs_has org.gnome.desktop.interface color-scheme; then
-        echo "This GNOME version does not expose the color scheme." >&2
-        return 1
-    fi
     case "$mode" in
-        dark) value='prefer-dark' ;;
-        light)
-            if gsettings range org.gnome.desktop.interface color-scheme 2>/dev/null | grep -qx "'prefer-light'"; then
-                value='prefer-light'
-            else
-                value='default'
-            fi
-            ;;
+        dark|light) ;;
         *)
             echo "Theme must be dark or light." >&2
             return 1
             ;;
     esac
+    if is_budgie; then
+        gs_set org.gnome.desktop.interface gtk-theme "$(sky_budgie_theme "$mode")" || return 1
+        printf 'Theme: %s\n' "$mode"
+        return 0
+    fi
+    if ! gs_has org.gnome.desktop.interface color-scheme; then
+        echo "This desktop does not expose the color scheme." >&2
+        return 1
+    fi
+    if [ "$mode" = dark ]; then
+        value='prefer-dark'
+    elif gsettings range org.gnome.desktop.interface color-scheme 2>/dev/null | grep -qx "'prefer-light'"; then
+        value='prefer-light'
+    else
+        value='default'
+    fi
     gs_set org.gnome.desktop.interface color-scheme "$value" || return 1
     printf 'Theme: %s\n' "$mode"
 }
@@ -593,6 +650,16 @@ Sky presets:
 
 Apply one with: float sky set <preset>
 EOF
+}
+
+sky_static_wallpaper() { # dynamic XML -> its still image, for Budgie
+    case "$1" in
+        *floating-continent-day-night*) printf '%s' "$WALLPAPER_DIR/floating-continent-light.jpg" ;;
+        *outset-islands-day-night*) printf '%s' "$WALLPAPER_DIR/outset-islands-windwaker.jpg" ;;
+        *tree-of-life-day-night*) printf '%s' "$WALLPAPER_DIR/tree-of-life-light.jpg" ;;
+        *adventure-time-sunrise-daytime*) printf '%s' "$WALLPAPER_DIR/adventure-time-daytime.jpg" ;;
+        *) printf '%s' "$1" ;;
+    esac
 }
 
 sky_apply_preset() {
@@ -623,6 +690,11 @@ sky_apply_preset() {
             ;;
     esac
 
+    if is_budgie; then
+        wallpaper="$(sky_static_wallpaper "$wallpaper")"
+        label="${label%% (*}"
+    fi
+
     sky_set_wallpaper "$wallpaper" || return 1
     sky_accent "$accent" >/dev/null 2>&1 \
         || printf 'Accent: unchanged (not supported here)\n'
@@ -646,6 +718,9 @@ sky_reset() {
     for key in accent-color color-scheme; do
         gs_reset org.gnome.desktop.interface "$key" || true
     done
+    if is_budgie; then
+        gs_reset org.gnome.desktop.interface gtk-theme || true
+    fi
     printf 'Sky reset to the default look for this edition.\n'
     sky_status
 }
@@ -664,6 +739,10 @@ sky_random() {
 
     path="${files[RANDOM % ${#files[@]}]}"
     sky_set_wallpaper "$path" || return 1
+    if is_budgie; then
+        printf 'Mood: %s\n' "${path##*/}"
+        return 0
+    fi
     case "${path##*/}" in
         *outset*) accent=blue ;;
         *tree*) accent=green ;;
@@ -761,13 +840,25 @@ sky_status() {
     else
         printf 'Wallpaper:  %s\n' "${path:-unknown}"
     fi
-    accent="$(unquote "$(gs_get org.gnome.desktop.interface accent-color)")"
-    printf 'Accent:     %s\n' "${accent:-not supported}"
-    scheme="$(unquote "$(gs_get org.gnome.desktop.interface color-scheme)")"
-    case "$scheme" in
-        prefer-dark) scheme=dark ;;
-        prefer-light|default) scheme=light ;;
-    esac
+    if is_budgie; then
+        printf 'Accent:     not used by Budgie\n'
+    else
+        accent="$(unquote "$(gs_get org.gnome.desktop.interface accent-color)")"
+        printf 'Accent:     %s\n' "${accent:-not supported}"
+    fi
+    if is_budgie; then
+        scheme="$(unquote "$(gs_get org.gnome.desktop.interface gtk-theme)")"
+        case "$scheme" in
+            *-dark|*dark*) scheme=dark ;;
+            *) scheme=light ;;
+        esac
+    else
+        scheme="$(unquote "$(gs_get org.gnome.desktop.interface color-scheme)")"
+        case "$scheme" in
+            prefer-dark) scheme=dark ;;
+            prefer-light|default) scheme=light ;;
+        esac
+    fi
     printf 'Theme:      %s\n' "${scheme:-unknown}"
     font="$(unquote "$(gs_get org.gnome.desktop.interface font-name)")"
     printf 'Interface:  %s\n' "${font:-unknown}"
@@ -798,6 +889,9 @@ float sky — Sky Shell from the terminal
   float sky reset                 back to the default look for this edition
 
 Accent colors: blue, teal, green, yellow, orange, red, pink, purple, slate.
+
+On Budgie, dynamic day/night wallpapers are replaced by their static image and
+accent colors are not used (Budgie follows the Pocillo GTK theme).
 EOF
 }
 

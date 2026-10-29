@@ -1,0 +1,18 @@
+# yaml-language-server: $schema=https://schema.blue-build.org/module-stage-list-v1.json
+# Budgie-specific defaults for the experimental edition.
+#
+# The Bluefin overrides (ublue-bluefin-overrides.yml) copy GNOME Shell/Nautilus
+# dconf and disable Universal Blue units that do not exist here. Budgie Atomic
+# has no dconf-update service, so this file avoids dconf entirely: settings
+# live in files/gschema-overrides/zz42-float-budgie.gschema.override and are
+# compiled by the gschema-overrides module in the recipe.
+modules:
+  - type: systemd
+    system:
+      enabled:
+        - cockpit.socket  # web admin UI (cockpit feature installs cockpit-ws)
+        - sshd.socket     # on-demand SSH (openssh-server)
+        - podman.socket   # rootless podman API
+        # Budgie Atomic has no uupd.timer, so Fedora's timer is the supported
+        # way to keep an image-only system current.
+        - rpm-ostreed-automatic.timer

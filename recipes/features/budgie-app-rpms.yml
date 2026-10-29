@@ -1,0 +1,43 @@
+# yaml-language-server: $schema=https://schema.blue-build.org/module-stage-list-v1.json
+# Native RPMs for the Budgie edition.
+#
+# Budgie Atomic already ships Dolphin, Konsole, Kate, Ark, Discover, Firefox,
+# Seahorse, OpenSSH and Podman, so this list only adds the shared Floatfin
+# tools plus a lean set of everyday apps. GNOME Shell-only pieces (gnome-tour,
+# Nautilus) are deliberately absent; the `float` wizard is the onboarding here.
+modules:
+  - type: dnf
+    install:
+      skip-unavailable: true
+      packages:
+        - langpacks-en
+        - nss-tools
+        - socat
+        - netcat
+        - fastfetch
+        - clinfo
+        # Keep the same browser/keyring/SSH contract as the other editions;
+        # skip-unavailable makes these no-ops if the base already has them.
+        - firefox
+        - seahorse
+        - openssh-server
+        # Everyday apps. The Budgie base is intentionally minimal and does not
+        # include an image viewer, calculator, calendar or weather app.
+        - loupe
+        - gnome-calculator
+        - gnome-calendar
+        - gnome-characters
+        - gnome-clocks
+        - gnome-contacts
+        - gnome-connections
+        - gnome-maps
+        - gnome-weather
+  # VLC: enabled from the same negativo17 repo the gaming feature uses, so the
+  # image still has a media player after the optimization pass.
+  - type: dnf
+    repos:
+      nonfree: negativo17
+    install:
+      skip-unavailable: true
+      packages:
+        - vlc

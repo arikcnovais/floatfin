@@ -65,7 +65,7 @@ Floating Continent is the default on Floatfin and Floatfin Silverblue. Tree of L
 
 The default look pairs Floating Continent with a purple accent. Floatite pairs Tree of Life with a green accent. `float sky reset` returns to the default for the edition you are running.
 
-To choose another wallpaper, open **Settings → Appearance → Wallpaper**. Dynamic wallpapers show a small timer icon next to their name.
+To choose another wallpaper, open **Settings → Appearance → Wallpaper**. Dynamic wallpapers show a small timer icon next to their name. On the Budgie edition the picker lists the static images only, because Budgie would render a dynamic XML as a black screen.
 
 ## Choose an edition
 
@@ -78,10 +78,13 @@ To choose another wallpaper, open **Settings → Appearance → Wallpaper**. Dyn
 | `floatfin:latency` | Bluefin Latest | Testing latency improvements | Daily |
 | `floatfin-silverblue:gts` | Silverblue 43 | A backup edition | Weekly |
 | `floatfin-silverblue:latest` (also `stable`) | Silverblue 44 | A backup edition | Daily |
+| `floatfin:budgie` | Budgie Atomic 44 | Experimental Budgie edition | Weekly |
 
 **GTS** means a slower, more tested release. **Latest** means newer features with a faster update cycle.
 
 The Silverblue editions are the backup plan. They include the same terminal tools, Sky Shell, Homebrew, distrobox, Cockpit, and SSH setup on stock Fedora Silverblue, one release behind and without a Universal Blue base.
+
+The Budgie edition is experimental and is planned to become the primary desktop later. It keeps Floatfin's branding, terminal tooling, optimization pass, wallpapers and `float` command, but it does not include Sky Shell or the GNOME Shell extensions: Budgie is its own desktop. Because Budgie cannot render GNOME's slideshow wallpapers, it ships the static half of each dynamic pair, and `float sky` picks that image automatically.
 
 ## Install
 

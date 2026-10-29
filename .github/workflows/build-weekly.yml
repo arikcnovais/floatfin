@@ -32,6 +32,7 @@ jobs:
           - floatfin-stable.yml
           - floatfin-gts.yml
           - floatfin-silverblue-gts.yml
+          - floatfin-budgie.yml  # experimental Budgie tag, planned future primary
     steps:
        # the build is fully handled by the reusable github action
       - name: Build Custom Image
