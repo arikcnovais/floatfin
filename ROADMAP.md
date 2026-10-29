@@ -39,7 +39,10 @@ Rolling work. Every item here is small, reversible and adds no payload weight.
 - [x] Silverblue keeps Fedora's automatic update timers. `optimize-gnome.sh`
   now only disables `rpm-ostreed-automatic.timer` and
   `flatpak-system-update.timer` when `uupd.timer` exists, and the Silverblue
-  overrides enable both explicitly.
+  overrides enable `rpm-ostreed-automatic.timer` explicitly. Fedora 44 no
+  longer ships `flatpak-system-update.timer` at all, so the overrides enable it
+  only when the base provides it; otherwise GNOME Software's automatic updates
+  cover Flatpaks.
 - [x] Bazzite gets the same desktop defaults and admin sockets as the other
   editions.
 - [x] Ctrl+Alt+T opens a terminal on every edition.

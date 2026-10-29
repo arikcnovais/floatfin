@@ -25,8 +25,25 @@ modules:
         - cockpit.socket  # web admin UI (cockpit feature installs cockpit-ws)
         - sshd.socket     # on-demand SSH (openssh-server from application-rpms)
         - podman.socket   # rootless podman API (native to Silverblue)
-        # Stock Fedora automatic updates. optimize-gnome.sh leaves these alone
-        # when uupd is absent; enabling them here makes the guarantee explicit
-        # and survives a base image that ships them disabled.
+        # Stock Fedora OS updates. optimize-gnome.sh leaves this alone when uupd
+        # is absent; enabling it here makes the guarantee explicit and survives
+        # a base image that ships it disabled. It is part of Silverblue's
+        # contract, so let the build fail loudly if it ever disappears.
         - rpm-ostreed-automatic.timer
-        - flatpak-system-update.timer
+
+  # flatpak-system-update.timer is NOT part of Fedora 44's flatpak package
+  # (only flatpak-system-helper.service is), so the systemd module would
+  # hard-fail the whole build on it - which is exactly how the Silverblue
+  # edition broke before. Enable it only where the base ships it; without it,
+  # GNOME Software's own automatic updates handle Flatpaks.
+  - type: script
+    snippets:
+      - |
+        set -euo pipefail
+        unit=flatpak-system-update.timer
+        if systemctl cat "$unit" >/dev/null 2>&1; then
+            systemctl enable "$unit"
+            echo "Enabled $unit"
+        else
+            echo "$unit not present: Flatpak updates run through GNOME Software"
+        fi
