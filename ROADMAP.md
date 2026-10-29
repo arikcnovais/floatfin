@@ -17,6 +17,7 @@ This page explains what is finished, what is being worked on, and what is still 
 - Night light runs from 21:00 to 07:00.
 - Just Perfection hides the airplane-mode and backlight tiles so the quick-settings grid fits small screens. Both tiles can be restored from Just Perfection's preferences.
 - Every build checks that the enabled GNOME extensions support the GNOME version in that image. If one does not, the build fails with the extension name and the versions it supports. The same check runs on a live system through `float doctor`.
+- `float sky` turns the desktop into a small terminal control panel: curated presets, any shipped wallpaper, accent color, light/dark, a random look, a focus mode, and a reset to the default. It only writes user settings, so it works on every edition and survives image updates.
 
 ### System and updates
 

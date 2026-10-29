@@ -80,6 +80,27 @@ The immutable core, driven from the terminal:
   (disabled units, missing packages, signing-key rotation, extension support).
 
 
+### sky — the desktop from the terminal
+Sky Shell has its own control panel. It only changes your user settings, so it
+works on every edition and survives image updates:
+
+  • Current look ......................... float sky
+  • Curated presets ...................... float sky list
+  • Apply a look ......................... float sky set adventure
+  • Any wallpaper ........................ float sky wallpaper tree
+  • Accent colour ........................ float sky accent purple
+  • Light or dark ........................ float sky dark   /  float sky light
+  • Surprise me .......................... float sky random
+  • Focus mode ........................... float sky focus on
+  • Back to the default .................. float sky reset
+
+  Presets: floating (default), outset, tree, adventure, firewatch, anime.
+  A preset sets the wallpaper, the accent colour and light/dark together.
+  `float sky wallpaper` matches any part of a name; dynamic wallpapers say
+  (dynamic). Focus mode silences notifications, turns animations off and keeps
+  the dock out of the way until `float sky focus off`.
+
+
 ### gaming — play, measure, tune
 Gaming tools are already installed; nothing needs layering:
 

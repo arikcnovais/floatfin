@@ -1,6 +1,10 @@
 # Default wallpaper: Tree of Life, a day/night dynamic wallpaper
+# and the matching green accent.
 
 [org.gnome.desktop.background]
 picture-uri='file:///usr/share/backgrounds/floatfin/dynamic/tree-of-life-day-night.xml'
 picture-uri-dark='file:///usr/share/backgrounds/floatfin/dynamic/tree-of-life-day-night.xml'
 picture-options='zoom'
+
+[org.gnome.desktop.interface]
+accent-color='green'

@@ -7,14 +7,16 @@
 #
 # Run `float --cheatsheet` to print the whole thing, or `float help`.
 # Subcommands: status, rollback, rebase [image], verify [image], doctor,
-# gaming, latency. They are the same actions the wizard offers.
+# gaming, latency, sky [preset|wallpaper|accent|focus]. They are the same
+# actions the wizard offers.
 
 set -u
 
-CHEATSHEET=/usr/share/floatfin/cheatsheet.txt
+CHEATSHEET="${FLOATFIN_CHEATSHEET:-/usr/share/floatfin/cheatsheet.txt}"
 COCKPIT_URL="https://localhost:9090"
 IMAGE_REPO="${FLOATFIN_IMAGE_REPO:-ghcr.io/arikcnovais/floatfin}"
 SIGNING_KEY="${FLOATFIN_SIGNING_KEY:-/etc/pki/containers/floatfin.pub}"
+WALLPAPER_DIR="${FLOATFIN_WALLPAPER_DIR:-/usr/share/backgrounds/floatfin}"
 # sha256 of the repository's cosign.pub at build time. A different value in
 # /etc/pki/containers/floatfin.pub means the image is carrying a stale key
 # (or the repository rotated it without updating this constant).
@@ -426,6 +428,473 @@ day2() {
     done
 }
 
+unquote() { # remove the single quotes gsettings prints around strings
+    local value="$1"
+    value="${value#\'}"
+    value="${value%\'}"
+    printf '%s' "$value"
+}
+
+gs_get() { # gs_get <schema> <key>
+    have gsettings || return 1
+    gsettings get "$1" "$2" 2>/dev/null
+}
+
+gs_set() { # gs_set <schema> <key> <value>
+    have gsettings || return 1
+    gsettings set "$1" "$2" "$3" 2>/dev/null
+}
+
+gs_reset() { # gs_reset <schema> <key> — back to the image's default for this edition
+    have gsettings || return 1
+    gsettings reset "$1" "$2" 2>/dev/null
+}
+
+gs_has() { # gs_has <schema> [key] — is the schema/key present in this session?
+    have gsettings || return 1
+    if [ -n "${2:-}" ]; then
+        gsettings list-keys "$1" 2>/dev/null | grep -qx "$2"
+    else
+        gsettings list-schemas 2>/dev/null | grep -qx "$1"
+    fi
+}
+
+sky_focus_file() {
+    printf '%s/floatfin/sky-focus' "${XDG_STATE_HOME:-${HOME:-/tmp}/.local/state}"
+}
+
+sky_wallpaper_files() { # every shipped image, then every dynamic slideshow
+    find "$WALLPAPER_DIR/dynamic" -maxdepth 1 -type f -iname '*.xml' -print0 2>/dev/null | sort -z
+    find "$WALLPAPER_DIR" -maxdepth 1 -type f \( \
+        -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o \
+        -iname '*.svg' -o -iname '*.webp' -o -iname '*.jxl' -o \
+        -iname '*.avif' -o -iname '*.gif' \) -print0 2>/dev/null | sort -z
+}
+
+sky_wallpaper_path() { # fuzzy name -> absolute path, dynamic wallpapers first
+    local query="${1:-}" file base stem normalized q exact=""
+    [ -n "$query" ] || return 1
+
+    if [ -f "$query" ]; then
+        printf '%s' "$query"
+        return 0
+    fi
+
+    q="${query,,}"
+    q="${q//[-_]/ }"
+
+    while IFS= read -r -d '' file; do
+        base="${file##*/}"
+        stem="${base%.*}"
+        normalized="${stem,,}"
+        normalized="${normalized//[-_]/ }"
+        if [ "$normalized" = "$q" ]; then
+            printf '%s' "$file"
+            return 0
+        fi
+        if [ -z "$exact" ] && [[ "$normalized" == *"$q"* ]]; then
+            exact="$file"
+        fi
+    done < <(sky_wallpaper_files)
+
+    [ -n "$exact" ] || return 1
+    printf '%s' "$exact"
+}
+
+sky_list_wallpapers() {
+    local file base stem kind
+    printf 'Wallpapers in %s:\n\n' "$WALLPAPER_DIR"
+    while IFS= read -r -d '' file; do
+        base="${file##*/}"
+        stem="${base%.*}"
+        if [[ "$file" == *.xml ]]; then kind='  (dynamic)'; else kind=''; fi
+        printf '  %s%s\n' "$stem" "$kind"
+    done < <(sky_wallpaper_files)
+}
+
+sky_set_wallpaper() {
+    local path="$1" kind=""
+    [ -f "$path" ] || { echo "No such wallpaper: $path" >&2; return 1; }
+    if ! gs_set org.gnome.desktop.background picture-uri "file://$path"; then
+        echo "Could not set the wallpaper. Is this a GNOME session?" >&2
+        return 1
+    fi
+    gs_set org.gnome.desktop.background picture-uri-dark "file://$path" || true
+    gs_set org.gnome.desktop.background picture-options 'zoom' || true
+    [[ "$path" == *.xml ]] && kind=' (dynamic)'
+    printf 'Wallpaper: %s%s\n' "${path##*/}" "$kind"
+}
+
+sky_accent() {
+    local accent="${1:-}" value
+    if [ -z "$accent" ]; then
+        value="$(unquote "$(gs_get org.gnome.desktop.interface accent-color)")"
+        printf 'Accent: %s\n' "${value:-not supported}"
+        return 0
+    fi
+    case "$accent" in
+        blue|teal|green|yellow|orange|red|pink|purple|slate) ;;
+        *)
+            echo "Accent must be blue, teal, green, yellow, orange, red, pink, purple or slate." >&2
+            return 1
+            ;;
+    esac
+    if ! gs_has org.gnome.desktop.interface accent-color; then
+        echo "This GNOME version does not support accent colors." >&2
+        return 1
+    fi
+    gs_set org.gnome.desktop.interface accent-color "$accent" || return 1
+    printf 'Accent: %s\n' "$accent"
+}
+
+sky_scheme() {
+    local mode="${1:-}" value
+    if [ -z "$mode" ]; then
+        value="$(unquote "$(gs_get org.gnome.desktop.interface color-scheme)")"
+        case "$value" in
+            prefer-dark) value=dark ;;
+            prefer-light|default) value=light ;;
+        esac
+        printf 'Theme: %s\n' "${value:-unknown}"
+        return 0
+    fi
+    if ! gs_has org.gnome.desktop.interface color-scheme; then
+        echo "This GNOME version does not expose the color scheme." >&2
+        return 1
+    fi
+    case "$mode" in
+        dark) value='prefer-dark' ;;
+        light)
+            if gsettings range org.gnome.desktop.interface color-scheme 2>/dev/null | grep -qx "'prefer-light'"; then
+                value='prefer-light'
+            else
+                value='default'
+            fi
+            ;;
+        *)
+            echo "Theme must be dark or light." >&2
+            return 1
+            ;;
+    esac
+    gs_set org.gnome.desktop.interface color-scheme "$value" || return 1
+    printf 'Theme: %s\n' "$mode"
+}
+
+sky_list() {
+    cat <<'EOF'
+Sky presets:
+
+  floating    Floating Continent (day/night)   purple   dark    [default]
+  outset      Outset Islands (day/night)       blue     dark
+  tree        Tree of Life (day/night)         green    dark
+  adventure   Adventure Time (sunrise/day)     orange   light
+  firewatch   Firewatch lookout                orange   dark
+  anime       Anime clouds                     pink     light
+
+Apply one with: float sky set <preset>
+EOF
+}
+
+sky_apply_preset() {
+    local preset="${1:-}" wallpaper accent scheme label
+    case "$preset" in
+        floating)
+            wallpaper="$WALLPAPER_DIR/dynamic/floating-continent-day-night.xml"
+            accent=purple; scheme=dark; label='Floating Continent (day/night)' ;;
+        outset)
+            wallpaper="$WALLPAPER_DIR/dynamic/outset-islands-day-night.xml"
+            accent=blue; scheme=dark; label='Outset Islands (day/night)' ;;
+        tree)
+            wallpaper="$WALLPAPER_DIR/dynamic/tree-of-life-day-night.xml"
+            accent=green; scheme=dark; label='Tree of Life (day/night)' ;;
+        adventure)
+            wallpaper="$WALLPAPER_DIR/dynamic/adventure-time-sunrise-daytime.xml"
+            accent=orange; scheme=light; label='Adventure Time (sunrise/daytime)' ;;
+        firewatch)
+            wallpaper="$WALLPAPER_DIR/firewatch-view02.jpg"
+            accent=orange; scheme=dark; label='Firewatch lookout' ;;
+        anime)
+            wallpaper="$WALLPAPER_DIR/anime-clouds.jpg"
+            accent=pink; scheme=light; label='Anime clouds' ;;
+        *)
+            echo "Unknown preset: ${preset:-<none>}" >&2
+            sky_list
+            return 1
+            ;;
+    esac
+
+    sky_set_wallpaper "$wallpaper" || return 1
+    sky_accent "$accent" >/dev/null 2>&1 \
+        || printf 'Accent: unchanged (not supported here)\n'
+    sky_scheme "$scheme" >/dev/null 2>&1 \
+        || printf 'Theme: unchanged (not supported here)\n'
+    printf 'Sky preset: %s — %s\n' "$preset" "$label"
+}
+
+sky_reset() {
+    local key
+    if ! have gsettings; then
+        echo "gsettings is not available in this session." >&2
+        return 1
+    fi
+    if [ -f "$(sky_focus_file)" ]; then
+        sky_focus_off
+    fi
+    for key in picture-uri picture-uri-dark picture-options; do
+        gs_reset org.gnome.desktop.background "$key" || true
+    done
+    for key in accent-color color-scheme; do
+        gs_reset org.gnome.desktop.interface "$key" || true
+    done
+    printf 'Sky reset to the default look for this edition.\n'
+    sky_status
+}
+
+sky_random() {
+    local -a files=()
+    local file path accent
+    while IFS= read -r -d '' file; do
+        files+=("$file")
+    done < <(sky_wallpaper_files)
+
+    if [ "${#files[@]}" -eq 0 ]; then
+        echo "No wallpapers found in $WALLPAPER_DIR" >&2
+        return 1
+    fi
+
+    path="${files[RANDOM % ${#files[@]}]}"
+    sky_set_wallpaper "$path" || return 1
+    case "${path##*/}" in
+        *outset*) accent=blue ;;
+        *tree*) accent=green ;;
+        *floating*) accent=purple ;;
+        *adventure*) accent=orange ;;
+        *anime*) accent=pink ;;
+        *firewatch*|*tower*) accent=orange ;;
+        *) accent=slate ;;
+    esac
+    sky_accent "$accent" >/dev/null 2>&1 || true
+    printf 'Mood: %s accent\n' "$accent"
+}
+
+sky_focus_remember() { # save one key's current value before focus mode changes it
+    local schema="$1" key="$2" file="$3" value
+    gs_has "$schema" "$key" || return 0
+    value="$(gs_get "$schema" "$key")"
+    [ -n "$value" ] || return 0
+    printf '%s\t%s\t%s\n' "$schema" "$key" "$value" >> "$file"
+}
+
+sky_focus_on() {
+    local file
+    if ! have gsettings; then
+        echo "gsettings is not available in this session." >&2
+        return 1
+    fi
+    file="$(sky_focus_file)"
+    if [ -f "$file" ]; then
+        echo "Focus mode is already on."
+        return 0
+    fi
+    mkdir -p "${file%/*}" || return 1
+    : > "$file"
+    sky_focus_remember org.gnome.desktop.notifications show-banners "$file"
+    sky_focus_remember org.gnome.desktop.notifications show-in-lock-screen "$file"
+    sky_focus_remember org.gnome.desktop.interface enable-animations "$file"
+    sky_focus_remember org.gnome.shell.extensions.dash-to-dock autohide "$file"
+    sky_focus_remember org.gnome.shell.extensions.dash-to-dock intellihide "$file"
+
+    gs_set org.gnome.desktop.notifications show-banners false || true
+    gs_set org.gnome.desktop.notifications show-in-lock-screen false || true
+    gs_set org.gnome.desktop.interface enable-animations false || true
+    gs_set org.gnome.shell.extensions.dash-to-dock autohide true || true
+    gs_set org.gnome.shell.extensions.dash-to-dock intellihide true || true
+    printf 'Focus mode on: notifications silenced, dock out of the way, animations off.\n'
+}
+
+sky_focus_off() {
+    local file schema key value
+    file="$(sky_focus_file)"
+    if [ ! -f "$file" ]; then
+        echo "Focus mode is not active."
+        return 0
+    fi
+    while IFS=$'\t' read -r schema key value; do
+        [ -n "$schema" ] && [ -n "$key" ] && [ -n "$value" ] || continue
+        gs_set "$schema" "$key" "$value" || true
+    done < "$file"
+    rm -f "$file"
+    printf 'Focus mode off: previous settings restored.\n'
+}
+
+sky_focus_toggle() {
+    if [ -f "$(sky_focus_file)" ]; then
+        sky_focus_off
+    else
+        sky_focus_on
+    fi
+}
+
+sky_focus() {
+    case "${1:-toggle}" in
+        on) sky_focus_on ;;
+        off) sky_focus_off ;;
+        toggle|"") sky_focus_toggle ;;
+        *)
+            echo "usage: float sky focus [on|off|toggle]" >&2
+            return 1
+            ;;
+    esac
+}
+
+sky_status() {
+    printf '\n== Sky Shell ==\n\n'
+    local uri path accent scheme font dock
+    uri="$(unquote "$(gs_get org.gnome.desktop.background picture-uri)")"
+    path="${uri#file://}"
+    if [ -n "$path" ] && [ -f "$path" ]; then
+        if [[ "$path" == *.xml ]]; then
+            printf 'Wallpaper:  %s (dynamic)\n' "${path##*/}"
+        else
+            printf 'Wallpaper:  %s\n' "${path##*/}"
+        fi
+    else
+        printf 'Wallpaper:  %s\n' "${path:-unknown}"
+    fi
+    accent="$(unquote "$(gs_get org.gnome.desktop.interface accent-color)")"
+    printf 'Accent:     %s\n' "${accent:-not supported}"
+    scheme="$(unquote "$(gs_get org.gnome.desktop.interface color-scheme)")"
+    case "$scheme" in
+        prefer-dark) scheme=dark ;;
+        prefer-light|default) scheme=light ;;
+    esac
+    printf 'Theme:      %s\n' "${scheme:-unknown}"
+    font="$(unquote "$(gs_get org.gnome.desktop.interface font-name)")"
+    printf 'Interface:  %s\n' "${font:-unknown}"
+    if gs_has org.gnome.shell.extensions.dash-to-dock dock-position; then
+        dock="$(unquote "$(gs_get org.gnome.shell.extensions.dash-to-dock dock-position)")"
+        printf 'Dock:       %s\n' "${dock:-unknown}"
+    fi
+    if [ -f "$(sky_focus_file)" ]; then
+        printf 'Focus mode: on\n'
+    else
+        printf 'Focus mode: off\n'
+    fi
+    printf '\nPresets: float sky list    Wallpapers: float sky wallpaper\n'
+}
+
+sky_help() {
+    cat <<'EOF'
+float sky — Sky Shell from the terminal
+
+  float sky                       show wallpaper, accent, theme, dock, focus
+  float sky list                  list curated presets
+  float sky set <preset>          apply wallpaper + accent + light/dark
+  float sky wallpaper [name]      list wallpapers, or set one by (fuzzy) name
+  float sky accent [color]        show or set the GNOME accent color
+  float sky dark | light          switch the GNOME color scheme
+  float sky random                pick a random wallpaper and matching accent
+  float sky focus [on|off|toggle] silence notifications, keep the dock out of the way
+  float sky reset                 back to the default look for this edition
+
+Accent colors: blue, teal, green, yellow, orange, red, pink, purple, slate.
+EOF
+}
+
+sky() {
+    local command="${1:-status}" path
+    case "$command" in
+        status|"") sky_status ;;
+        list|presets) sky_list ;;
+        set|preset)
+            shift || true
+            sky_apply_preset "${1:-}"
+            ;;
+        wallpaper|wall)
+            shift || true
+            if [ -z "${1:-}" ]; then
+                sky_list_wallpapers
+            else
+                path="$(sky_wallpaper_path "$1")" || {
+                    echo "No wallpaper matches: $1" >&2
+                    echo "Run 'float sky wallpaper' to see the shipped set." >&2
+                    return 1
+                }
+                sky_set_wallpaper "$path"
+            fi
+            ;;
+        accent|color|colour)
+            shift || true
+            sky_accent "${1:-}"
+            ;;
+        dark|light)
+            sky_scheme "$command"
+            ;;
+        scheme|theme)
+            shift || true
+            sky_scheme "${1:-}"
+            ;;
+        random|shuffle)
+            sky_random
+            ;;
+        focus|quiet)
+            shift || true
+            sky_focus "${1:-toggle}"
+            ;;
+        reset|default)
+            sky_reset
+            ;;
+        help|--help|-h)
+            sky_help
+            ;;
+        *)
+            echo "Unknown sky command: $command (try: float sky help)" >&2
+            return 1
+            ;;
+    esac
+}
+
+sky_menu() {
+    while :; do
+        printf '%s\n' \
+            "" \
+            "Sky Shell:" \
+            "  1) show the current look" \
+            "  2) list presets" \
+            "  3) apply a preset" \
+            "  4) set an accent color" \
+            "  5) dark or light" \
+            "  6) focus mode on/off" \
+            "  0) back"
+        printf '> '
+        read -r pick
+        case "$pick" in
+            1) sky_status ;;
+            2) sky_list ;;
+            3)
+                printf 'preset: '
+                read -r preset
+                sky_apply_preset "$preset"
+                ;;
+            4)
+                printf 'accent: '
+                read -r accent
+                sky_accent "$accent"
+                ;;
+            5)
+                printf 'dark or light: '
+                read -r mode
+                sky_scheme "$mode"
+                ;;
+            6) sky_focus_toggle ;;
+            0|"") return ;;
+            *) echo "  ✗ pick 0-6" ;;
+        esac
+        printf '\nPress enter to continue: '
+        read -r _
+    done
+}
+
 menu() {
     banner
     printf '%s\n' \
@@ -436,7 +905,8 @@ menu() {
         "  2) The workbench          5) float doctor" \
         "  3) System power tools     6) Gaming" \
         "" \
-        "  7) fastfetch (this machine)    q) quit" \
+        "  7) Sky Shell              8) fastfetch (this machine)" \
+        "  q) quit" \
         ""
     printf '> '
 }
@@ -456,6 +926,7 @@ case "${1:-}" in
             "  float doctor            degradation report vs the stock image" \
             "  float gaming            launch options and installed gaming tools" \
             "  float latency           latency/frametime/boot-time harness" \
+            "  float sky [command]     Sky Shell presets, wallpapers, accent, focus" \
             "  float --cheatsheet      print the full reference"
         exit 0
         ;;
@@ -475,6 +946,9 @@ case "${1:-}" in
         verify_signature "${1:-}"; exit 0 ;;
     gaming)
         gaming; exit 0 ;;
+    sky)
+        shift || true
+        sky "$@"; exit $? ;;
     latency|bench|benchmark)
         if have float-latency-bench; then
             exec float-latency-bench "${@:2}"
@@ -502,9 +976,10 @@ while (( loop )); do
         4) day2 ;;
         5) doctor ;;
         6) gaming ;;
-        7) command -v fastfetch >/dev/null 2>&1 && fastfetch --config /usr/share/ublue-os/fastfetch.jsonc || echo "no fastfetch on this island" ;;
+        7) sky_menu ;;
+        8) command -v fastfetch >/dev/null 2>&1 && fastfetch --config /usr/share/ublue-os/fastfetch.jsonc || echo "no fastfetch on this island" ;;
         q|Q|0) loop=0 ;;
-        *) echo "  ✗ not a door — try 1-7 or q" ;;
+        *) echo "  ✗ not a door — try 1-8 or q" ;;
     esac
 done
 exit 0

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>floatfin, a terminal-first Fedora Atomic desktop</title>
-  <meta name="description" content="Floatfin: immutable, signed, terminal-first Fedora Atomic desktop images on Silverblue, Bluefin and Bazzite. Sky Shell, a curated GNOME, distrobox, Homebrew, a Rust CLI layer and Cockpit baked in. Build a live ISO from CI, or rebase an existing system.">
+  <meta name="description" content="Floatfin: immutable, signed, terminal-first Fedora Atomic desktop images on Silverblue, Bluefin and Bazzite. Sky Shell, a curated GNOME with float sky terminal presets, distrobox, Homebrew, a Rust CLI layer and Cockpit baked in. Build a live ISO from CI, or rebase an existing system.">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#17b2d4">
   <link rel="icon" type="image/png" href="assets/img/fox.png">
@@ -88,6 +88,10 @@
           <article class="card">
             <h3>Sky Shell</h3>
             <p>Blur my Shell, Clipboard History, Tiling Shell, Just Perfection, Space Bar, Alphabetical App Grid, Caffeine and Weather or Not enabled for every user, with sane defaults. Each one can be turned off.</p>
+          </article>
+          <article class="card">
+            <h3>Sky Shell, from the terminal</h3>
+            <p><code>float sky</code> switches curated looks, wallpapers, accent colors and light or dark mode in one step. It understands the dynamic wallpapers, and <code>float sky focus on</code> silences notifications and gets the dock out of the way.</p>
           </article>
           <article class="card">
             <h3>Lean defaults</h3>
@@ -174,6 +178,7 @@
             <h3>First five minutes</h3>
             <ul class="plain">
               <li><code>float</code> for the guided tour</li>
+              <li><code>float sky set adventure</code> for a new look</li>
               <li><code>distrobox enter fedora</code> for another distribution</li>
               <li><code>brew install &lt;pkg&gt;</code> without root</li>
               <li><code>cosign verify --key cosign.pub</code> to check the image</li>

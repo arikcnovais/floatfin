@@ -9,6 +9,7 @@ It is made for people who manage servers, write code, use the terminal, or play 
 ## What you get
 
 - **A finished desktop.** Sky Shell is Floatfin's ready-made GNOME setup. The useful extensions are already installed, enabled, and configured for every user.
+- **A desktop you can change from the terminal.** `float sky` switches curated looks, wallpapers, accent colors, light or dark mode, and a focus mode that silences notifications.
 - **A terminal that is ready.** fish, Starship, Fira Code, eza, bat, btop, zoxide, and a guided `float` command are set up for you.
 - **Remote access from day one.** Cockpit, a web-based admin panel, runs at `https://<host>:9090`. SSH starts only when you need it, and the usual diagnostic tools are installed.
 - **A development workbench.** VS Code, Docker, Podman, distrobox, Homebrew, libvirt, and a set of fast Rust command-line tools are included.
@@ -33,6 +34,24 @@ The desktop also ships with sensible defaults: login goes straight to the deskto
 
 Every setting can still be changed in each extension's own settings. Every image build also checks that the enabled extensions support the GNOME version in that build, so a Fedora update fails early instead of shipping a broken desktop.
 
+### Sky Shell from the terminal
+
+`float sky` is a small control panel for the desktop. It knows the wallpapers that Floatfin ships, so it can change the whole look in one step:
+
+```bash
+float sky                    # wallpaper, accent, theme, dock, focus mode
+float sky list               # curated presets
+float sky set adventure      # wallpaper + accent + light/dark together
+float sky wallpaper tree     # any shipped wallpaper, dynamic ones included
+float sky accent purple      # GNOME accent color
+float sky dark               # or float sky light
+float sky random             # random wallpaper with a matching accent
+float sky focus on           # silence notifications, keep the dock out of the way
+float sky reset              # back to this edition's default look
+```
+
+Presets are `floating` (the default), `outset`, `tree`, `adventure`, `firewatch`, and `anime`. The command only writes user settings, so it works on every edition and is not undone by an image update.
+
 ## Wallpapers
 
 Floatfin ships a hand-picked wallpaper set and removes the stock wallpapers. The collection includes four dynamic wallpapers that change through the day:
@@ -43,6 +62,8 @@ Floatfin ships a hand-picked wallpaper set and removes the stock wallpapers. The
 - **Adventure Time** — sunrise and daytime.
 
 Floating Continent is the default on Floatfin and Floatfin Silverblue. Tree of Life is the default on Floatite.
+
+The default look pairs Floating Continent with a purple accent. Floatite pairs Tree of Life with a green accent. `float sky reset` returns to the default for the edition you are running.
 
 To choose another wallpaper, open **Settings → Appearance → Wallpaper**. Dynamic wallpapers show a small timer icon next to their name.
 
@@ -79,6 +100,7 @@ This changes the system image without erasing your home folder or personal files
 float                           # the guided tour
 float doctor                    # check the health of the system
 float status                    # see the image, updates, and failed services
+float sky                       # Sky Shell: wallpaper, accent, focus mode
 distrobox enter fedora          # open a Fedora container that shares your home
 brew install <package>          # install command-line tools without root
 procs                           # a friendlier ps
