@@ -11,7 +11,9 @@ function fish_greeting
     end
     if not set -q UWELCOME_SHOWN
         set -gx UWELCOME_SHOWN 1
-        type -q fastfetch; and fastfetch --config /usr/share/ublue-os/fastfetch.jsonc
+        # `command` so a user alias for fastfetch cannot add a second
+        # --config (fastfetch errors with "only one config file can be loaded").
+        type -q fastfetch; and command fastfetch --config /usr/share/ublue-os/fastfetch.jsonc
         echo '  floatfin tip: type "float" for a guided tour (beginner, workbench or power)'
     end
 end

@@ -52,10 +52,15 @@ if command -q atuin
 end
 
 # --- system shortcuts ------------------------------------------------------
+# No `status` alias: it is a reserved fish keyword, and `alias status ...`
+# fails at startup with "cannot use reserved keyword as function name".
+# Use `bootc status`, `sudo bootc status`, or `float status` instead.
 alias update 'sudo bootc upgrade'
-alias status 'bootc status'
 alias up 'bootc status | head'
-alias fastfetch 'fastfetch --config /usr/share/ublue-os/fastfetch.jsonc'
+# No `fastfetch` alias either: wrapping the binary would also capture the
+# login banner's `fastfetch --config ...` call and pass the flag twice.
+# Plain `fastfetch` still shows the stock layout; the otter banner is the
+# greeting, and `float` has a fastfetch panel.
 
 # --- toolbox & packages ----------------------------------------------------
 alias db 'distrobox'
