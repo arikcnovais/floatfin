@@ -1,0 +1,46 @@
+# yaml-language-server: $schema=https://schema.blue-build.org/recipe-v1.json
+name: floatfin
+description: >-
+  Floatfin for Apple MacBooks from 2012 to 2017, built on the Budgie edition
+  (the planned primary desktop). It carries the full Floatfin Budgie
+  experience, RPM Fusion codecs, and a prebuilt Broadcom wl Wi-Fi module for
+  BCM4331/BCM4360/BCM4352 cards (BCM43602/BCM4350 already work with the in-kernel driver), plus the suspend and thermal settings those
+  machines need.
+alt-tags:
+  - macbook
+
+# Same base as the Budgie edition. Budgie Atomic 44 ships Budgie 10.10 on
+# labwc; the MacBook hardware fixes live in features/macbook.yml. Move this to
+# 45 together with floatfin-budgie.yml.
+base-image: quay.io/fedora-ostree-desktops/budgie-atomic
+image-version: 44
+
+modules:
+  - type: files  # Pre-seed the ublue-os COPR repos (Budgie Atomic has none)
+    files:
+      - source: repos
+        destination: /etc/yum.repos.d
+  - from-file: features/system-files-budgie.yml
+  - from-file: features/budgie-app-rpms.yml
+  - from-file: features/vscode.yml
+  - from-file: features/devops.yml
+  - from-file: features/docker.yml
+  - from-file: features/cockpit.yml
+  - from-file: features/virtualization.yml
+  - from-file: features/fonts.yml
+  - from-file: features/terminal.yml
+  - from-file: features/desktop-integration.yml  # FUSE, Qt Wayland, portals
+  - from-file: features/gaming.yml
+  - from-file: features/steam.yml
+  - from-file: features/codecs.yml          # RPM Fusion free/nonfree + real codecs
+  - from-file: features/macbook.yml         # wl built for the image kernel, suspend, sensors
+  - from-file: features/homebrew.yml
+  - from-file: features/wallpapers.yml
+  - from-file: features/budgie-overrides.yml
+  - type: gschema-overrides  # Float fonts + Budgie's static Floating Continent default
+    include:
+      - zz42-float-budgie.gschema.override
+      - zz999-float-budgie-wallpaper.gschema.override
+  # Regenerate initramfs after the wl module and plymouth/pixmap changes, so
+  # the Broadcom driver is available from the first boot.
+  - type: initramfs

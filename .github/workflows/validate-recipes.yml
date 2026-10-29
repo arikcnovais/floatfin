@@ -86,3 +86,23 @@ jobs:
 
             echo "::endgroup::"
           done
+
+      - name: Validate shell files
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          # Every shell file that ships in files/system must parse before it can
+          # reach an image. shellcheck catches the class of bug (unquoted vars,
+          # broken conditionals) that a build otherwise only reveals at login.
+          while IFS= read -r -d '' file; do
+            bash -n "$file"
+          done < <(find files/system/usr/bin files/scripts -type f \
+            \( -name 'float*' -o -name '*.sh' \) -not -name '*.png' -print0)
+
+          shellcheck -S warning \
+            files/system/usr/bin/float \
+            files/system/usr/bin/float-terminal \
+            files/system/etc/profile.d/*.sh
+
+          echo "Shell syntax and shellcheck passed."

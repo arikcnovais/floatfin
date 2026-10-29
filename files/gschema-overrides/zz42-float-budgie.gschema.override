@@ -32,12 +32,13 @@ icon-theme='Papirus'
 [org.gnome.desktop.peripherals.touchpad]
 tap-to-click=true
 
-# Budgie ships Konsole instead of xfce4-terminal. Budgie's labwc bridge reads
-# this key and rewrites its Ctrl+Alt+T binding, so the default shortcut opens a
-# terminal that is actually installed.
+# The default terminal is the float-terminal wrapper, which execs the first
+# terminal that actually exists on this edition (Konsole here, Ptyxis on the
+# GNOME editions). Budgie's labwc bridge reads this key and rewrites its
+# Ctrl+Alt+T binding, so the shortcut can never point at a missing binary.
 [org.gnome.desktop.default-applications.terminal]
-exec='konsole'
-exec-arg='-e'
+exec='/usr/bin/float-terminal'
+exec-arg=''
 
 # File choosers: folders first, start in the working directory.
 [org.gtk.Settings.FileChooser]
@@ -55,3 +56,10 @@ menu-icon='/usr/share/pixmaps/fedora-logo-icon.png'
 
 [com.solus-project.icon-tasklist]
 pinned-launchers=['org.kde.dolphin.desktop', 'org.kde.konsole.desktop', 'org.kde.kate.desktop', 'org.mozilla.firefox.desktop', 'org.kde.discover.desktop']
+
+# Budgie 10.10's built-in dark theme, stated explicitly so a future base image
+# cannot flip it. `float budgie dark|light` writes the same key plus the
+# Pocillo GTK theme, and `float sky dark|light` follows it.
+[com.solus-project.budgie-panel]
+dark-theme=true
+builtin-theme=true

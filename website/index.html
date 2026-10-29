@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>floatfin, a terminal-first Fedora Atomic desktop</title>
-  <meta name="description" content="Floatfin: immutable, signed, terminal-first Fedora Atomic desktop images on Silverblue, Bluefin and Bazzite. Sky Shell, a curated GNOME with float sky terminal presets, distrobox, Homebrew, a Rust CLI layer and Cockpit baked in. Build a live ISO from CI, or rebase an existing system.">
+  <meta name="description" content="Floatfin: immutable, signed, terminal-first Fedora Atomic desktop images on Silverblue, Bluefin, Bazzite and Budgie, with a MacBook edition. Sky Shell or Budgie, bash/zsh/fish integration, Qt and GTK in step, FUSE, RPM Fusion codecs, distrobox, Homebrew and Cockpit baked in.">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#17b2d4">
   <link rel="icon" type="image/png" href="assets/img/fox.png">
@@ -59,10 +59,10 @@
             <a class="btn btn-ghost" href="https://github.com/arikcnovais/floatfin" target="_blank" rel="noopener noreferrer">Browse the source</a>
           </div>
           <ul class="chips reveal" aria-label="Highlights">
-            <li>Sky Shell</li>
+            <li>Sky Shell or Budgie</li>
             <li>Immutable and signed</li>
-            <li>Terminal first</li>
-            <li>Gaming ready</li>
+            <li>bash · zsh · fish</li>
+            <li>Full codecs</li>
           </ul>
         </div>
         <figure class="hero-art reveal">
@@ -83,7 +83,19 @@
           </article>
           <article class="card">
             <h3>A terminal that is ready</h3>
-            <p>fish with Starship and Fira Code, eza, bat and btop in place of the old commands, zoxide for jumping around, and the <code>float</code> wizard with a tour, a workbench and system tools.</p>
+            <p>bash, zsh and fish with the same environment, aliases, Starship prompt, zoxide, atuin, fzf and <code>float</code> completions. eza, bat and btop replace the old commands, and <code>float shell</code> switches the login shell.</p>
+          </article>
+          <article class="card">
+            <h3>Qt and GTK in step</h3>
+            <p>Qt 6 apps run natively on Wayland with Adwaita-style frames, use the same fonts and Papirus/Adwaita icons as GTK apps, and share the desktop's file-picker portal. No theme environment variables to maintain.</p>
+          </article>
+          <article class="card">
+            <h3>Codecs that work</h3>
+            <p>RPM Fusion codecs on the Silverblue, Budgie and MacBook editions: H.264 and H.265 in the browser, AAC/MP3 in GStreamer, hardware decode, and the full <code>ffmpeg</code>.</p>
+          </article>
+          <article class="card">
+            <h3>FUSE built in</h3>
+            <p>Rootless containers, sshfs, NTFS drives and AppImage runtimes work out of the box. <code>float fuse mount user@host:/path</code> mounts a remote directory with sane keepalives.</p>
           </article>
           <article class="card">
             <h3>Sky Shell</h3>
@@ -192,7 +204,7 @@
     <section class="band" id="editions">
       <div class="wrap">
         <p class="eyebrow reveal">editions</p>
-        <h2 class="section-title reveal">Three bases, one desktop.</h2>
+        <h2 class="section-title reveal">Four bases, one desktop.</h2>
         <div class="editions">
           <article class="edition reveal">
             <h3 class="edition-name">Floatfin <span class="muted">for Bluefin DX</span></h3>
@@ -206,8 +218,18 @@
           </article>
           <article class="edition reveal">
             <h3 class="edition-name">Floatfin <span class="muted">for Silverblue</span></h3>
-            <p>The backup edition. Same customizations on stock Fedora Silverblue, one release behind and without a Universal Blue base. If Bluefin ever disappears, rebase here.</p>
+            <p>The backup edition. Same customizations and RPM Fusion codecs on stock Fedora Silverblue, one release behind and without a Universal Blue base. If Bluefin ever disappears, rebase here.</p>
             <p class="taglist"><span class="tag">43 · weekly</span><span class="tag">44 · daily</span></p>
+          </article>
+          <article class="edition reveal">
+            <h3 class="edition-name">Floatfin <span class="muted">for Budgie</span></h3>
+            <p>Experimental, and the planned primary desktop. Budgie 10.10 on Wayland with Qt apps, the GTK portal, desktop icons, the gtklock locker and full codecs. <code>float budgie</code> controls the theme and icons.</p>
+            <p class="taglist"><span class="tag">budgie · weekly</span></p>
+          </article>
+          <article class="edition reveal">
+            <h3 class="edition-name">Floatfin <span class="muted">for MacBook</span></h3>
+            <p>The Budgie edition for 2012-2017 MacBooks: Broadcom <code>wl</code> Wi-Fi built for the image kernel, working S3 suspend and thermal tooling. Secure Boot must be off for the unsigned module.</p>
+            <p class="taglist"><span class="tag">macbook · weekly</span></p>
           </article>
         </div>
       </div>
@@ -286,6 +308,8 @@ systemctl reboot</pre>
             <li><a href="#editions">Floatfin for Bluefin</a></li>
             <li><a href="#editions">Floatite for Bazzite</a></li>
             <li><a href="#editions">Floatfin for Silverblue</a></li>
+            <li><a href="#editions">Floatfin for Budgie</a></li>
+            <li><a href="#editions">Floatfin for MacBook</a></li>
           </ul>
         </div>
         <div>

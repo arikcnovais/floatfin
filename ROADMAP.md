@@ -28,8 +28,36 @@ This page explains what is finished, what is being worked on, and what is still 
 
 ### Everyday tools
 
-- `float` now includes the actions people need after installation: `status`, `verify`, `rebase`, and `rollback`.
-- `float doctor` reports what differs from the stock image: disabled services, missing packages, signing keys, update timers, extension compatibility, and failed units.
+- `float` now includes the actions people need after installation: `status`, `update`, `verify`, `rebase`, and `rollback`.
+- `float doctor` reports what differs from the stock image: disabled services, missing packages, signing keys, update timers, extension compatibility, shell files, Qt/Wayland, portals, FUSE, Budgie packages, and failed units.
+- bash, zsh and fish share one integration layer: the same environment, guarded aliases, Starship prompt, zoxide, atuin, fzf and `float` completions. zsh and fish are installed on every edition and registered in `/etc/shells`; `float shell set` switches the login shell.
+- `float shell aliases on|off` turns the eza/bat/rg/... short names off per user without removing the tools.
+
+### Desktop integration
+
+- Qt 6 apps run natively on Wayland, with Adwaita-style window decorations from `qt6-qtwayland-adwaita-decoration`; Qt reads the GTK font and icon theme from GSettings instead of a global platform-theme override.
+- `xdg-desktop-portal-gtk` provides the file picker on Budgie; the GNOME editions keep the GNOME portal.
+- FUSE 2 and 3, fuse-overlayfs, sshfs, NTFS-3G and AppImage runtimes are installed on every edition. `float fuse mount` wraps sshfs with reconnect and keepalive options.
+- `float integration` reports GTK, Qt, portals and FUSE; `float fuse` and `float budgie` cover the rest.
+- `float-terminal` is the default terminal launcher on every edition (Ptyxis on GNOME, Konsole on Budgie), so Ctrl+Alt+T cannot point at a missing binary.
+
+### Budgie
+
+- Budgie 10.10 on labwc is the base. The edition adds Qt Wayland (Konsole, Dolphin, Kate, Ark and Discover are Qt apps), `gtklock` (Fedora retired budgie-screensaver), `budgie-desktop-view`, a PDF viewer, Disks, and GVfs MTP/AFC/SMB backends for phones and network shares.
+- Budgie's dark panel and the terminal default are set in the gschema override; `float budgie dark|light` and `float budgie icons` only write user settings.
+- Fedora's automatic update timer stays enabled on Budgie and Silverblue because neither base ships `uupd`.
+
+### Codecs
+
+- The Silverblue, Budgie and MacBook editions enable RPM Fusion free and nonfree and install `libavcodec-freeworld`, `gstreamer1-plugins-bad-freeworld`, `gstreamer1-plugins-ugly`, `gstreamer1-plugin-openh264`, `ffmpeg`, `mesa-va-drivers-freeworld` and `libva-intel-media-driver`.
+- Installing the freeworld packages replaces Fedora's `ffmpeg-free`/`libavcodec-free` stubs in the same transaction; the build fails if the codec packages are missing afterwards.
+- `libdvdcss` is not distributed by RPM Fusion and is not shipped; DVDs must be unencrypted for playback.
+
+### MacBook edition
+
+- `floatfin:macbook` is built on the Budgie edition. It builds Broadcom's `wl` module from RPM Fusion's `akmod-wl` during the image build, for the exact kernel in the image, and removes the compiler/kernel-devel/akmod toolchain afterwards.
+- `mem_sleep_default=deep` gives these machines working S3 suspend; `thermald` is enabled and `lm_sensors`/`powertop` are installed.
+- Covers the BCM4331/BCM4360/BCM4352 cards that need `wl`; the newer BCM43602/BCM4350 are handled by the in-kernel `brcmfmac` driver. The module is unsigned, so Secure Boot must be off or the module signed and enrolled in MOK.
 
 ### Gaming
 
@@ -79,6 +107,10 @@ This work is blocked for now. As of 28 October 2026, the Bluefin, Bazzite, and S
 
 ## Known gaps
 
+- The MacBook edition's `wl` module is unsigned. Secure Boot must be turned off (or the module signed and enrolled with MOK) before Wi-Fi works.
+- The MacBook FaceTime HD camera needs the out-of-tree `facetimehd` driver and is not supported. T2 Macs (2018 and newer) are out of scope.
+- The Universal Blue Onyx and silverblue-main images still track Fedora 41, so the Budgie and Silverblue editions stay on the Fedora Atomic quay.io bases for Fedora 44. Revisit when Universal Blue publishes a 44-based Budgie image.
+- RPM Fusion codecs on the Silverblue and Budgie editions switch the non-free repo away from negativo17. The VLC and gaming packages installed earlier in the build stay in the image, but the two repo families are not mixed afterwards.
 - The latency tag has no published before-and-after measurements yet. The test tool ships, but the numbers must come from the same hardware running both images.
 - The CachyOS kernel, `ananicy-cpp`, and the `scx` schedulers are not shipped. They need packaging, Secure Boot guidance, and measurements first.
 - Nothing checks that an enabled system service actually exists before the build enables it. A small pre-flight check would catch that earlier.

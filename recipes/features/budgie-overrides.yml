@@ -16,3 +16,30 @@ modules:
         # Budgie Atomic has no uupd.timer, so Fedora's timer is the supported
         # way to keep an image-only system current.
         - rpm-ostreed-automatic.timer
+
+  # Budgie Atomic ships flatpak but, like stock Silverblue, not
+  # flatpak-system-update.timer. Enable it when present; without it, Discover
+  # is still able to update Flatpaks by hand.
+  - type: script
+    snippets:
+      - |
+        set -euo pipefail
+        unit=flatpak-system-update.timer
+        if systemctl cat "$unit" >/dev/null 2>&1; then
+            systemctl enable "$unit"
+            echo "Enabled $unit"
+        else
+            echo "$unit not present: Flatpak updates run through Discover"
+        fi
+
+  # Budgie 10.10 is Wayland-only and Fedora retired budgie-screensaver for it.
+  # gtklock is the supported locker; fail loudly if a base update drops it so
+  # a locked screen is never silently unavailable.
+  - type: script
+    snippets:
+      - |
+        set -euo pipefail
+        if ! command -v gtklock >/dev/null 2>&1; then
+            echo "error: gtklock is missing; Budgie 10.10 has no X11 screensaver" >&2
+            exit 1
+        fi

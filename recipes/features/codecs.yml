@@ -1,0 +1,65 @@
+# yaml-language-server: $schema=https://schema.blue-build.org/module-stage-list-v1.json
+# Full media codecs for the editions that do not inherit Bluefin's codec layer:
+# the Silverblue backup and the Budgie (and Budgie-based MacBook) editions.
+#
+# Fedora ships patent-clean stubs: no H.264/H.265 decode in the browser,
+# no MP3/AAC in some GStreamer paths and no hardware decode for the freeworld
+# VA-API drivers. RPM Fusion supplies the replacements. The list below is the
+# smallest set that covers browser video, GStreamer apps, hardware decode and
+# the ffmpeg CLI:
+#
+#   libavcodec-freeworld      full codec set for Firefox/Chromium and ffmpeg libs
+#   gstreamer1-plugins-bad-freeworld
+#                             H.264/H.265/AAC in GStreamer (Totem, Cheese, ...)
+#   gstreamer1-plugins-ugly   MP3 and other "ugly" formats
+#   gstreamer1-plugin-openh264
+#                             H.264 for WebRTC (calls, video conferencing)
+#   ffmpeg                    the full CLI, replacing Fedora's ffmpeg-free
+#   mesa-va-drivers-freeworld VA-API hardware decode (AMD and Intel)
+#   libva-intel-media-driver  Intel Gen9+ hardware decode, used by the MacBook
+#
+# `allow-erasing` is required: installing the freeworld packages replaces
+# Fedora's `libavcodec-free`/`ffmpeg-free` packages in the same transaction.
+# `repos.nonfree: rpmfusion` also disables negativo17 if a previous feature
+# enabled it, so this module is deliberately placed after the gaming/VLC
+# features that use negativo17.
+#
+# libdvdcss is not shipped by RPM Fusion and is not included; DVD playback in
+# VLC/MPV works for unencrypted discs only.
+modules:
+  - type: dnf
+    repos:
+      nonfree: rpmfusion
+    install:
+      skip-unavailable: true
+      allow-erasing: true
+      packages:
+        - libavcodec-freeworld
+        - gstreamer1-plugins-bad-freeworld
+        - gstreamer1-plugins-ugly
+        - gstreamer1-plugin-openh264
+        - ffmpeg
+        - mesa-va-drivers-freeworld
+        - libva-intel-media-driver
+
+  - type: script
+    snippets:
+      # Codecs are the point of this feature: fail the build rather than ship a
+      # "codecs" tag that still cannot decode H.264.
+      - |
+        set -euo pipefail
+        missing=0
+        for pkg in libavcodec-freeworld gstreamer1-plugins-bad-freeworld \
+            gstreamer1-plugin-openh264 ffmpeg; do
+            if ! rpm -q --quiet "$pkg"; then
+                echo "error: codec package missing after install: $pkg" >&2
+                missing=1
+            fi
+        done
+        if [ ! -e /etc/yum.repos.d/rpmfusion-free.repo ] \
+            && [ ! -e /etc/yum.repos.d/rpmfusion-free-updates.repo ]; then
+            echo "error: RPM Fusion free repo was not installed" >&2
+            missing=1
+        fi
+        (( missing == 0 )) || exit 1
+        echo "Codecs installed; RPM Fusion free and nonfree are enabled."

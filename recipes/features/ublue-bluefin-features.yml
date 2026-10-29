@@ -10,6 +10,7 @@ modules:
   - from-file: features/gnome-ui-fixes.yml
   - from-file: features/sky-shell.yml
   - from-file: features/terminal.yml
+  - from-file: features/desktop-integration.yml  # FUSE, Qt Wayland, portals
   - from-file: features/wallpapers.yml
   - from-file: features/cockpit.yml
   - from-file: features/virtualization.yml

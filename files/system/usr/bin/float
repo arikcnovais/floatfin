@@ -6,11 +6,15 @@
 #   power user?     step 3 -> system power tools, day-2 actions, doctor
 #
 # Run `float --cheatsheet` to print the whole thing, or `float help`.
-# Subcommands: status, rollback, rebase [image], verify [image], doctor,
-# gaming, latency, sky [preset|wallpaper|accent|focus]. They are the same
-# actions the wizard offers.
+# Subcommands: status, update, rollback, rebase [image], verify [image],
+# doctor, gaming, latency, sky [preset|wallpaper|accent|focus],
+# shell [set|aliases], integration [qt|portals|fuse],
+# fuse [mount|unmount], budgie [dark|light|icons], version.
+# They are the same actions the wizard offers.
 
 set -u
+
+FLOATFIN_CLI_VERSION=2.0
 
 CHEATSHEET="${FLOATFIN_CHEATSHEET:-/usr/share/floatfin/cheatsheet.txt}"
 COCKPIT_URL="https://localhost:9090"
@@ -31,7 +35,44 @@ is_budgie() {
     case "${XDG_CURRENT_DESKTOP:-} ${DESKTOP_SESSION:-}" in
         *[Bb]udgie*) return 0 ;;
     esac
+    # A session started without XDG_CURRENT_DESKTOP (a bare labwc session, or
+    # an SSH login on a Budgie machine) still gets the Budgie code paths.
+    if [ -d /usr/share/budgie-desktop ]; then
+        return 0
+    fi
     return 1
+}
+
+desktop_name() {
+    if is_budgie; then
+        printf 'budgie'
+    elif [ -n "${XDG_CURRENT_DESKTOP:-}" ]; then
+        printf '%s' "$XDG_CURRENT_DESKTOP"
+    elif [ -n "${GNOME_DESKTOP_SESSION_ID:-}" ]; then
+        printf 'gnome'
+    else
+        printf 'unknown'
+    fi
+}
+
+config_home() {
+    printf '%s' "${XDG_CONFIG_HOME:-${HOME:-/tmp}/.config}"
+}
+
+no_aliases_file() {
+    printf '%s/floatfin/no-aliases' "$(config_home)"
+}
+
+os_field() { # os_field NAME — read one field from /etc/os-release
+    [ -r /etc/os-release ] || return 0
+    awk -F= -v key="$1" '
+        $1 == key {
+            sub(/^[^=]*=/, "")
+            gsub(/^"|"$/, "")
+            print
+            exit
+        }
+    ' /etc/os-release
 }
 
 confirm() { # confirm <question> — true only on an explicit yes
@@ -173,6 +214,8 @@ status_summary() {
     local image key timer
     image="$(current_image)"
     printf '\nImage:              %s\n' "${image:-unknown}"
+    printf 'Desktop:            %s\n' "$(desktop_name)"
+    printf 'Shell:              %s (login: %s)\n' "$(shell_current)" "$(login_shell_path)"
     if key="$(key_sha256)"; then
         if [ "$key" = "$EXPECTED_KEY_SHA256" ]; then
             printf 'Signing key:        current (%s…)\n' "${key:0:16}"
@@ -239,6 +282,7 @@ Rebase targets:
   ghcr.io/arikcnovais/floatfin-silverblue:stable
   ghcr.io/arikcnovais/floatfin-silverblue:gts
   $IMAGE_REPO:budgie                         experimental Budgie edition
+  $IMAGE_REPO:macbook                        Budgie edition for MacBook 2012-2017
 EOF
         printf 'Image reference (blank to cancel): '
         read -r target
@@ -319,7 +363,7 @@ doctor() {
     (( found )) || printf '  none\n'
 
     printf '\nMissing packages compared with a full Floatfin image:\n'
-    local -a expected=(fish eza bat btop podman distrobox cockpit-ws \
+    local -a expected=(fish zsh eza bat btop podman distrobox cockpit-ws \
         openssh-server jq fastfetch tmux gamemode gamescope mangohud)
     if ! is_budgie; then
         expected+=(gnome-shell-extension-appindicator)
@@ -335,10 +379,12 @@ doctor() {
     if ! have brew \
         && [ ! -x /var/home/linuxbrew/.linuxbrew/bin/brew ] \
         && [ ! -x /home/linuxbrew/.linuxbrew/bin/brew ] \
-        && ! rpm -q --quiet ublue-brew 2>/dev/null; then
+        && { ! have rpm || ! rpm -q --quiet ublue-brew 2>/dev/null; }; then
         missing+=("homebrew")
     fi
-    if rpm -q --quiet ublue-brew 2>/dev/null && ! rpm -q --quiet ublue-setup-services 2>/dev/null; then
+    if have rpm \
+        && rpm -q --quiet ublue-brew 2>/dev/null \
+        && ! rpm -q --quiet ublue-setup-services 2>/dev/null; then
         missing+=("ublue-setup-services")
     fi
     if ((${#missing[@]})); then
@@ -384,6 +430,110 @@ doctor() {
     else
         printf '  checker missing (/usr/bin/float-check-extensions)\n'
         problems=$((problems + 1))
+    fi
+
+    printf '\nShell integration:\n'
+    local -a shell_files=(/etc/profile.d/floatfin-env.sh \
+        /etc/profile.d/floatfin-shell.sh /etc/profile.d/floatfin-greeting.sh \
+        /etc/zsh/floatfin.zsh /etc/fish/conf.d/floatfin.fish \
+        /usr/share/bash-completion/completions/float \
+        /usr/share/zsh/site-functions/_float \
+        /usr/share/fish/vendor_completions.d/float.fish)
+    local shell_missing=0 shell_file
+    for shell_file in "${shell_files[@]}"; do
+        if [ ! -r "$shell_file" ]; then
+            printf '  missing %s\n' "$shell_file"
+            shell_missing=1
+        fi
+    done
+    if ((shell_missing)); then
+        problems=$((problems + 1))
+    else
+        printf '  bash, zsh and fish files present\n'
+    fi
+    for unit in zsh fish; do
+        if have "$unit" && ! grep -qx "/usr/bin/$unit" /etc/shells 2>/dev/null; then
+            printf '  /usr/bin/%s is not listed in /etc/shells (float shell set would fail)\n' "$unit"
+            problems=$((problems + 1))
+        fi
+    done
+    if [ -f "$(no_aliases_file)" ]; then
+        printf '  alias layer disabled by the user\n'
+    else
+        printf '  alias layer enabled\n'
+    fi
+    if [ -r /usr/share/ublue-os/fastfetch.jsonc ] \
+        || [ -r /usr/share/ublue-os/fastfetch.json ]; then
+        printf '  fastfetch banner config present\n'
+    else
+        printf '  fastfetch banner config MISSING (float fetch will use the default layout)\n'
+        problems=$((problems + 1))
+    fi
+
+    printf '\nDesktop integration (GTK / Qt / portals / FUSE):\n'
+    if have rpm; then
+        for unit in qt6-qtwayland qt6-qtwayland-adwaita-decoration \
+            xdg-desktop-portal-gtk fuse3 fuse-overlayfs; do
+            if rpm -q --quiet "$unit" 2>/dev/null; then
+                printf '  installed: %s\n' "$unit"
+            else
+                printf '  MISSING:   %s\n' "$unit"
+                problems=$((problems + 1))
+            fi
+        done
+        if ! rpm -q --quiet fuse 2>/dev/null; then
+            printf '  FUSE 2 missing: AppImage runtimes may not start\n'
+            problems=$((problems + 1))
+        fi
+    fi
+    if [ ! -c /dev/fuse ]; then
+        printf '  /dev/fuse is missing: rootless podman and sshfs will not work\n'
+        problems=$((problems + 1))
+    fi
+    state="$(systemctl --user is-active xdg-desktop-portal.service 2>/dev/null || true)"
+    printf '  portal service: %s\n' "${state:-not started (D-Bus activates it on demand)}"
+
+    printf '\nMedia codecs:\n'
+    if have rpm && rpm -q --quiet libavcodec-freeworld 2>/dev/null; then
+        printf '  full codecs: libavcodec-freeworld + ffmpeg (RPM Fusion)\n'
+    elif ls /etc/yum.repos.d/rpmfusion-free.repo >/dev/null 2>&1; then
+        printf '  RPM Fusion is enabled but libavcodec-freeworld is MISSING\n'
+        problems=$((problems + 1))
+    else
+        printf '  inherited from the base image (this edition does not add RPM Fusion)\n'
+    fi
+
+    if is_budgie; then
+        printf '\nBudgie:\n'
+        local -a budgie_expected=(budgie-desktop budgie-desktop-view \
+            budgie-control-center gtklock)
+        local budgie_missing=()
+        if have rpm; then
+            for unit in "${budgie_expected[@]}"; do
+                rpm -q --quiet "$unit" 2>/dev/null || budgie_missing+=("$unit")
+            done
+            rpm -q --quiet qt6-qtwayland 2>/dev/null || budgie_missing+=("qt6-qtwayland")
+        fi
+        if ((${#budgie_missing[@]})); then
+            printf '  missing: %s\n' "${budgie_missing[*]}"
+            problems=$((problems + 1))
+        else
+            printf '  desktop, locker and Qt Wayland pieces present\n'
+        fi
+        unit="$(gs_value org.gnome.desktop.default-applications.terminal exec unknown)"
+        local term_ok=1
+        if [ -n "$unit" ] && [ "$unit" != unknown ]; then
+            case "$unit" in
+                /*) [ -x "$unit" ] || term_ok=0 ;;
+                *) command -v "$unit" >/dev/null 2>&1 || term_ok=0 ;;
+            esac
+        fi
+        if ((term_ok == 0)); then
+            printf '  default terminal does not exist: %s\n' "$unit"
+            problems=$((problems + 1))
+        else
+            printf '  default terminal: %s\n' "$unit"
+        fi
     fi
 
     printf '\nFailed units:\n'
@@ -619,6 +769,22 @@ sky_scheme() {
     esac
     if is_budgie; then
         gs_set org.gnome.desktop.interface gtk-theme "$(sky_budgie_theme "$mode")" || return 1
+        # Budgie's labwc bridge and Qt both read color-scheme, and the panel has
+        # its own dark switch; keep all three in step with the GTK theme.
+        if gs_has org.gnome.desktop.interface color-scheme; then
+            if [ "$mode" = dark ]; then
+                gs_set org.gnome.desktop.interface color-scheme 'prefer-dark' || true
+            else
+                gs_set org.gnome.desktop.interface color-scheme 'default' || true
+            fi
+        fi
+        if gs_has com.solus-project.budgie-panel dark-theme; then
+            if [ "$mode" = dark ]; then
+                gs_set com.solus-project.budgie-panel dark-theme true || true
+            else
+                gs_set com.solus-project.budgie-panel dark-theme false || true
+            fi
+        fi
         printf 'Theme: %s\n' "$mode"
         return 0
     fi
@@ -720,6 +886,7 @@ sky_reset() {
     done
     if is_budgie; then
         gs_reset org.gnome.desktop.interface gtk-theme || true
+        gs_reset com.solus-project.budgie-panel dark-theme || true
     fi
     printf 'Sky reset to the default look for this edition.\n'
     sky_status
@@ -989,6 +1156,595 @@ sky_menu() {
     done
 }
 
+# --- shells ---------------------------------------------------------------
+
+login_shell_path() {
+    local entry
+    entry="$(getent passwd "$(id -un)" 2>/dev/null | cut -d: -f7)"
+    printf '%s' "${entry:-${SHELL:-/bin/bash}}"
+}
+
+shell_current() {
+    basename "${SHELL:-/bin/bash}"
+}
+
+shell_status() {
+    local current login marker prompt_state aliases_state plugin
+    current="$(shell_current)"
+    login="$(login_shell_path)"
+    marker="$(no_aliases_file)"
+
+    printf '\n== Shell integration ==\n\n'
+    printf 'Current shell:   %s\n' "$current"
+    printf 'Login shell:     %s\n' "$login"
+    printf 'Available:       '
+    for plugin in bash zsh fish; do
+        if have "$plugin"; then printf '%s ' "$plugin"; fi
+    done
+    printf '\n'
+
+    if [ -f "$marker" ]; then
+        aliases_state=disabled
+    elif [ -n "${FLOATFIN_NO_ALIASES:-}" ]; then
+        aliases_state='disabled (FLOATFIN_NO_ALIASES)'
+    else
+        aliases_state=enabled
+    fi
+    printf 'Alias layer:     %s\n' "$aliases_state"
+
+    if have starship; then
+        prompt_state="starship $(starship --version 2>/dev/null | awk '{print $2}')"
+    else
+        prompt_state='built-in fallback (starship is not packaged in Fedora)'
+    fi
+    printf 'Prompt:          %s\n' "$prompt_state"
+
+    printf 'Plugins:         '
+    for plugin in zoxide atuin fzf; do
+        have "$plugin" && printf '%s ' "$plugin"
+    done
+    if have zsh && [ -r /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh ]; then
+        printf 'zsh-autosuggestions '
+    fi
+    if have zsh && [ -r /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh ]; then
+        printf 'zsh-syntax-highlighting '
+    fi
+    printf '\n'
+
+    printf 'Config files:    /etc/profile.d/floatfin-{env,shell,greeting}.sh\n'
+    printf '                 /etc/fish/conf.d/floatfin.fish, /etc/zsh/floatfin.zsh\n'
+    printf '                 /etc/starship.toml, /etc/shells\n'
+    printf '\nSwitch login shell: float shell set zsh    Aliases: float shell aliases on|off\n'
+}
+
+shell_set() {
+    local name="${1:-}" path current_login
+    if [ -z "$name" ]; then
+        printf 'Shell to use as the login shell (bash, zsh, fish): '
+        read -r name
+    fi
+    if [ -z "$name" ]; then
+        echo 'Cancelled'
+        return 0
+    fi
+    case "$name" in
+        bash|zsh|fish) ;;
+        *)
+            echo "Unknown shell: $name (choose bash, zsh or fish)" >&2
+            return 1
+            ;;
+    esac
+    if ! path="$(command -v "$name" 2>/dev/null)"; then
+        echo "$name is not installed on this image" >&2
+        return 1
+    fi
+    if ! grep -qx "$path" /etc/shells 2>/dev/null; then
+        echo "$path is missing from /etc/shells; chsh would refuse it" >&2
+        echo 'This image needs an update: float status, then reboot.' >&2
+        return 1
+    fi
+    current_login="$(login_shell_path)"
+    if [ "$current_login" = "$path" ]; then
+        echo "$name is already the login shell"
+        return 0
+    fi
+    confirm "Switch the login shell to $path?" || { echo 'Cancelled'; return 0; }
+    if ! sudo chsh -s "$path" "$(id -un)"; then
+        echo 'chsh failed; the login shell was not changed' >&2
+        return 1
+    fi
+    printf 'Login shell set to %s. It applies at the next login.\n' "$path"
+    printf 'The current terminal keeps running %s.\n' "$(shell_current)"
+}
+
+shell_aliases() {
+    local action="${1:-status}" file dir
+    file="$(no_aliases_file)"
+    dir="${file%/*}"
+    case "$action" in
+        on|enable)
+            rm -f "$file"
+            printf 'Floatfin alias layer enabled. Open a new shell to pick it up.\n'
+            ;;
+        off|disable)
+            mkdir -p "$dir" || return 1
+            : > "$file"
+            printf 'Floatfin alias layer disabled by %s.\n' "$file"
+            printf 'The tools stay installed; aliases from the base image are untouched.\n'
+            ;;
+        status|"")
+            if [ -f "$file" ] || [ -n "${FLOATFIN_NO_ALIASES:-}" ]; then
+                printf 'Alias layer: disabled\n'
+            else
+                printf 'Alias layer: enabled (eza, bat, rg, btop, dust, procs, atuin, zoxide...)\n'
+            fi
+            ;;
+        *)
+            echo 'usage: float shell aliases [on|off]' >&2
+            return 1
+            ;;
+    esac
+}
+
+shell_list() {
+    local s path
+    printf 'Login shells listed in /etc/shells:\n\n'
+    while IFS= read -r s; do
+        case "$s" in ''|'#'*) continue ;; esac
+        if [ -x "$s" ]; then state='installed'; else state='not installed'; fi
+        if [ "$s" = "$(login_shell_path)" ]; then state="$state, current login shell"; fi
+        printf '  %-24s %s\n' "$s" "$state"
+    done < /etc/shells 2>/dev/null
+}
+
+shell() {
+    case "${1:-status}" in
+        status|"") shell_status ;;
+        list|ls) shell_list ;;
+        set|switch)
+            shift || true
+            shell_set "${1:-}"
+            ;;
+        aliases|alias)
+            shift || true
+            shell_aliases "${1:-status}"
+            ;;
+        help|--help|-h)
+            cat <<'EOF'
+float shell — the login shell and the shared alias layer
+
+  float shell                   show shells, prompt, plugins and alias state
+  float shell list              login shells registered in /etc/shells
+  float shell set <shell>       make bash, zsh or fish the login shell
+  float shell aliases [on|off]  enable or disable eza/bat/rg/... short names
+
+bash stays the default on every edition. zsh and fish are installed and, with
+`float shell set`, fully supported: the same environment, aliases, starship,
+zoxide, atuin and fzf initialise in all three shells.
+EOF
+            ;;
+        *)
+            echo "Unknown shell command: $1 (try: float shell help)" >&2
+            return 1
+            ;;
+    esac
+}
+
+# --- desktop integration (GTK, Qt, portals, FUSE) -------------------------
+
+gs_value() { # gs_value <schema> <key> [fallback]
+    local value
+    value="$(unquote "$(gs_get "$1" "$2")" 2>/dev/null || true)"
+    printf '%s' "${value:-${3:-unknown}}"
+}
+
+qt_status() {
+    local qt6='not installed' deco='not installed'
+    if have rpm; then
+        rpm -q --quiet qt6-qtwayland 2>/dev/null \
+            && qt6="$(rpm -q --qf '%{VERSION}' qt6-qtwayland 2>/dev/null)"
+        if rpm -q --quiet qt6-qtwayland-adwaita-decoration 2>/dev/null; then
+            deco=installed
+        elif [ -f /usr/lib64/qt6/plugins/wayland-decoration-client/libadwaita.so ]; then
+            deco=installed
+        fi
+    fi
+    printf 'Qt 6 on Wayland:   %s\n' "$qt6"
+    printf 'Adwaita windows:   %s\n' "$deco"
+    printf '\n'
+    printf 'Qt reads the GTK font and icon theme from GSettings, so no environment\n'
+    printf 'overrides are needed. To try the optional qt6ct panel for ONE app:\n'
+    printf '  QT_QPA_PLATFORMTHEME=qt6ct <app>\n'
+    printf 'Do not export it globally: Fedora retired QGnomePlatform/Adwaita-Qt and\n'
+    printf 'the GTK side already supplies the right colours, fonts and icons.\n'
+}
+
+portal_status() {
+    local state file use
+    state="$(systemctl --user is-active xdg-desktop-portal.service 2>/dev/null || true)"
+    printf 'Portal service:    %s\n' "${state:-unknown}"
+    printf 'Backends installed:\n'
+    for file in /usr/share/xdg-desktop-portal/portals/*.portal; do
+        [ -f "$file" ] || continue
+        use="$(awk -F= '$1 == "UseIn" { sub(/^[^=]*=/, ""); print; exit }' "$file" 2>/dev/null)"
+        printf '  %-28s %s\n' "${file##*/}" "${use:-all desktops}"
+    done
+    printf '\n'
+    printf 'The GTK portal is the file-picker backend on both GNOME and Budgie\n'
+    printf '(Budgie reports XDG_CURRENT_DESKTOP=Budgie:GNOME). GNOME editions add\n'
+    printf 'xdg-desktop-portal-gnome on top; it is never installed on Budgie.\n'
+}
+
+fuse_status() {
+    local tool state
+    printf '\n== FUSE ==\n\n'
+    if [ -c /dev/fuse ]; then
+        printf 'Device:            /dev/fuse (%s)\n' \
+            "$(stat -c '%A %U:%G' /dev/fuse 2>/dev/null || echo 'present')"
+    else
+        printf 'Device:            MISSING /dev/fuse — userspace mounts cannot work\n'
+    fi
+    for tool in fusermount3 fusermount sshfs mount.fuse3; do
+        if have "$tool"; then
+            printf '%-18s %s\n' "$tool:" "$(command -v "$tool")"
+        else
+            printf '%-18s %s\n' "$tool:" 'missing (optional)'
+        fi
+    done
+    for tool in fuse-overlayfs ntfs-3g; do
+        if have "$tool"; then
+            printf '%-18s %s\n' "$tool:" "$(command -v "$tool")"
+        else
+            printf '%-18s %s\n' "$tool:" missing
+        fi
+    done
+    if grep -Eq '^[[:space:]]*user_allow_other' /etc/fuse.conf 2>/dev/null; then
+        printf 'user_allow_other:  enabled\n'
+    else
+        printf 'user_allow_other:  off (fine for sshfs; needed for allow_other mounts)\n'
+    fi
+    if have podman; then
+        state="$(podman info --format '{{.Store.GraphDriverName}}' 2>/dev/null || true)"
+        [ -n "$state" ] && printf 'Rootless storage:  %s\n' "$state"
+    fi
+    printf '\nMount an SSH host: float fuse mount user@host:/path [mountpoint]\n'
+}
+
+fuse_mount() {
+    local remote="${1:-}" mountpoint="${2:-}" host
+    if [ -z "$remote" ]; then
+        echo 'usage: float fuse mount user@host:/path [mountpoint]' >&2
+        return 1
+    fi
+    case "$remote" in
+        *:*) ;;
+        *)
+            echo "Not an sshfs remote: $remote (expected user@host:/path)" >&2
+            return 1
+            ;;
+    esac
+    if ! have sshfs; then
+        echo 'sshfs is not installed on this image.' >&2
+        return 1
+    fi
+    if [ -z "$mountpoint" ]; then
+        host="${remote%%:*}"
+        host="${host##*@}"
+        mountpoint="${HOME}/mnt/${host}"
+    fi
+    mkdir -p "$mountpoint" || return 1
+    printf 'Mounting %s at %s\n' "$remote" "$mountpoint"
+    if ! sshfs -o reconnect,ServerAliveInterval=15,ServerAliveCountMax=3,idmap=user \
+        "$remote" "$mountpoint"; then
+        echo 'Mount failed. Is the host reachable and your SSH key accepted?' >&2
+        return 1
+    fi
+    printf 'Mounted. Unmount with: float fuse unmount %s\n' "$mountpoint"
+}
+
+fuse_unmount() {
+    local mountpoint="${1:-}"
+    if [ -z "$mountpoint" ]; then
+        echo 'usage: float fuse unmount <mountpoint>' >&2
+        return 1
+    fi
+    if [ ! -d "$mountpoint" ]; then
+        echo "No such directory: $mountpoint" >&2
+        return 1
+    fi
+    if ! mountpoint -q "$mountpoint" 2>/dev/null; then
+        echo "$mountpoint is not a mountpoint" >&2
+        return 1
+    fi
+    if have fusermount3; then
+        fusermount3 -u "$mountpoint" || return 1
+    elif have fusermount; then
+        fusermount -u "$mountpoint" || return 1
+    else
+        sudo umount "$mountpoint" || return 1
+    fi
+    printf 'Unmounted %s\n' "$mountpoint"
+}
+
+fuse() {
+    case "${1:-status}" in
+        status|"") fuse_status ;;
+        mount)
+            shift || true
+            fuse_mount "${1:-}" "${2:-}"
+            ;;
+        unmount|umount)
+            shift || true
+            fuse_unmount "${1:-}"
+            ;;
+        help|--help|-h)
+            cat <<'EOF'
+float fuse — userspace filesystems
+
+  float fuse                                       show the FUSE stack
+  float fuse mount user@host:/path [mountpoint]    sshfs mount (default ~/mnt/host)
+  float fuse unmount <mountpoint>                  unmount it again
+
+FUSE powers rootless podman (fuse-overlayfs), sshfs, NTFS drives and AppImage
+runtimes. The image ships FUSE 2 and 3, fuse-overlayfs, sshfs and ntfs-3g.
+EOF
+            ;;
+        *)
+            echo "Unknown fuse command: $1 (try: float fuse help)" >&2
+            return 1
+            ;;
+    esac
+}
+
+integration_status() {
+    printf '\n== Desktop integration ==\n\n'
+    printf 'Desktop:           %s (%s)\n' "$(desktop_name)" "${XDG_SESSION_TYPE:-unknown session}"
+    if have gsettings; then
+        printf 'GTK theme:         %s\n' "$(gs_value org.gnome.desktop.interface gtk-theme)"
+        printf 'Icons:             %s\n' "$(gs_value org.gnome.desktop.interface icon-theme)"
+        printf 'Interface font:    %s\n' "$(gs_value org.gnome.desktop.interface font-name)"
+    else
+        printf 'GTK theme:         unknown (no settings session)\n'
+    fi
+    printf '\nQt / GTK:\n'
+    qt_status
+    printf '\nPortals:\n'
+    portal_status
+    fuse_status
+}
+
+integration() {
+    case "${1:-status}" in
+        status|"") integration_status ;;
+        qt|qt6) qt_status ;;
+        portals|portal) portal_status ;;
+        fuse) fuse_status ;;
+        help|--help|-h)
+            cat <<'EOF'
+float integration — why GTK and Qt apps look the same here
+
+  float integration            desktop, GTK, Qt, portals and FUSE at a glance
+  float integration qt         Qt Wayland, decorations and per-app overrides
+  float integration portals    portal service and installed backends
+  float integration fuse       FUSE devices and tools
+
+No environment variables are set globally: Qt reads the GTK font and icon
+theme from GSettings, and the Adwaita-decoration plugin gives Qt windows the
+same frame as everything else.
+EOF
+            ;;
+        *)
+            echo "Unknown integration command: $1 (try: float integration help)" >&2
+            return 1
+            ;;
+    esac
+}
+
+# --- Budgie ---------------------------------------------------------------
+
+require_budgie() {
+    if is_budgie; then
+        return 0
+    fi
+    echo 'This is not a Budgie session; float budgie controls the Budgie edition.' >&2
+    return 1
+}
+
+budgie_status() {
+    local version theme icons dark locker terminal
+    require_budgie || return 1
+    version="unknown"
+    have rpm && version="$(rpm -q --qf '%{VERSION}' budgie-desktop 2>/dev/null || echo unknown)"
+    theme="$(gs_value org.gnome.desktop.interface gtk-theme)"
+    icons="$(gs_value org.gnome.desktop.interface icon-theme)"
+    dark="$(gs_value com.solus-project.budgie-panel dark-theme unknown)"
+    if have gtklock; then locker=gtklock; else locker='MISSING'; fi
+    terminal="$(gs_value org.gnome.desktop.default-applications.terminal exec)"
+    printf '\n== Budgie ==\n\n'
+    printf 'Budgie:         %s\n' "$version"
+    printf 'Session:        %s\n' "${XDG_SESSION_TYPE:-unknown}"
+    printf 'GTK theme:      %s\n' "$theme"
+    printf 'Icon theme:     %s\n' "$icons"
+    printf 'Dark panel:     %s\n' "$dark"
+    printf 'Locker:         %s\n' "$locker"
+    printf 'Terminal:       %s\n' "$terminal"
+    if have rpm && rpm -q --quiet budgie-desktop-view 2>/dev/null; then
+        printf 'Desktop icons:  budgie-desktop-view\n'
+    fi
+    printf '\nTheme: float budgie dark|light    Icons: float budgie icons <theme>\n'
+}
+
+budgie_theme() {
+    local mode="${1:-}"
+    require_budgie || return 1
+    if [ -z "$mode" ]; then
+        budgie_status
+        return 0
+    fi
+    case "$mode" in
+        dark|light) ;;
+        *)
+            echo 'Theme must be dark or light.' >&2
+            return 1
+            ;;
+    esac
+    if ! have gsettings; then
+        echo 'gsettings is not available in this session.' >&2
+        return 1
+    fi
+    gs_set org.gnome.desktop.interface gtk-theme "$(sky_budgie_theme "$mode")" || return 1
+    if gs_has org.gnome.desktop.interface color-scheme; then
+        if [ "$mode" = dark ]; then
+            gs_set org.gnome.desktop.interface color-scheme 'prefer-dark' || true
+        else
+            gs_set org.gnome.desktop.interface color-scheme 'default' || true
+        fi
+    fi
+    if gs_has com.solus-project.budgie-panel dark-theme; then
+        if [ "$mode" = dark ]; then
+            gs_set com.solus-project.budgie-panel dark-theme true || true
+        else
+            gs_set com.solus-project.budgie-panel dark-theme false || true
+        fi
+    fi
+    printf 'Budgie theme: %s (%s)\n' "$mode" "$(sky_budgie_theme "$mode")"
+}
+
+budgie_icons() {
+    local name="${1:-}" theme
+    require_budgie || return 1
+    case "$name" in
+        papirus) theme=Papirus ;;
+        papirus-dark|dark) theme=Papirus-Dark ;;
+        papirus-light|light) theme=Papirus-Light ;;
+        adwaita) theme=Adwaita ;;
+        "") theme="$(gs_value org.gnome.desktop.interface icon-theme)" ;;
+        *)
+            echo 'Icon theme must be papirus, papirus-dark, papirus-light or adwaita.' >&2
+            return 1
+            ;;
+    esac
+    if [ ! -d "/usr/share/icons/$theme" ]; then
+        echo "Icon theme not installed: $theme" >&2
+        return 1
+    fi
+    gs_set org.gnome.desktop.interface icon-theme "$theme" || return 1
+    printf 'Icon theme: %s\n' "$theme"
+}
+
+budgie() {
+    case "${1:-status}" in
+        status|"") budgie_status ;;
+        dark|light)
+            budgie_theme "$1"
+            ;;
+        theme|scheme)
+            shift || true
+            if [ -n "${1:-}" ]; then budgie_theme "$1"; else budgie_status; fi
+            ;;
+        icons|icon)
+            shift || true
+            budgie_icons "${1:-}"
+            ;;
+        help|--help|-h)
+            cat <<'EOF'
+float budgie — the Budgie edition's desktop controls
+
+  float budgie                   version, session, theme, locker, terminal
+  float budgie dark | light      Pocillo dark/light + Budgie's dark panel
+  float budgie icons <theme>     papirus, papirus-dark, papirus-light, adwaita
+
+Budgie 10.10 is Wayland-only. Its defaults live in a gschema override, so they
+survive image updates, and every command here only writes user settings.
+EOF
+            ;;
+        *)
+            echo "Unknown budgie command: $1 (try: float budgie help)" >&2
+            return 1
+            ;;
+    esac
+}
+
+# --- updates and version --------------------------------------------------
+
+update_image() {
+    printf '\n== Floatfin update ==\n\n'
+    if have bootc; then
+        sudo bootc upgrade || return 1
+    elif have rpm-ostree; then
+        sudo rpm-ostree upgrade || return 1
+    else
+        echo 'Neither bootc nor rpm-ostree is available.' >&2
+        return 1
+    fi
+    printf '\n'
+    status_summary
+    printf '\n'
+    if confirm 'Reboot now to apply the update?'; then
+        sudo systemctl reboot
+    else
+        echo 'Reboot when ready: sudo systemctl reboot'
+    fi
+}
+
+fetch() {
+    local config="${FLOATFIN_FASTFETCH_CONFIG:-}" candidate
+    if ! have fastfetch; then
+        echo 'fastfetch is not installed on this image.' >&2
+        return 1
+    fi
+    if [ -z "$config" ] || [ ! -r "$config" ]; then
+        for candidate in /usr/share/ublue-os/fastfetch.jsonc \
+            /usr/share/ublue-os/fastfetch.json; do
+            if [ -r "$candidate" ]; then
+                config="$candidate"
+                break
+            fi
+        done
+    fi
+    if [ -n "$config" ] && [ -r "$config" ]; then
+        command fastfetch --config "$config" "${@:1}"
+    else
+        echo 'The Floatfin banner config is missing; using the default layout.' >&2
+        command fastfetch "${@:1}"
+    fi
+}
+
+version_info() {
+    printf 'Floatfin CLI %s\n' "$FLOATFIN_CLI_VERSION"
+    printf 'System:  %s\n' "$(os_field PRETTY_NAME)"
+    printf 'Image:   %s\n' "$(current_image 2>/dev/null || true)"
+    printf 'Desktop: %s\n' "$(desktop_name)"
+    printf 'Shell:   %s (login: %s)\n' "$(shell_current)" "$(login_shell_path)"
+}
+
+integration_menu() {
+    while :; do
+        printf '%s\n' \
+            '' \
+            'Shell & desktop integration:' \
+            '  1) integration status (GTK, Qt, portals, FUSE)' \
+            '  2) shell status (prompt, plugins, aliases)' \
+            '  3) switch the login shell' \
+            '  4) FUSE status' \
+            '  5) Budgie theme and icons' \
+            '  0) back'
+        printf '> '
+        read -r pick
+        case "$pick" in
+            1) integration_status ;;
+            2) shell_status ;;
+            3) shell_set '' ;;
+            4) fuse_status ;;
+            5) if is_budgie; then budgie_status; else echo '  Budgie only'; fi ;;
+            0|"") return ;;
+            *) echo '  ✗ pick 0-5' ;;
+        esac
+        printf '\nPress enter to continue: '
+        read -r _
+    done
+}
+
 menu() {
     banner
     printf '%s\n' \
@@ -1000,6 +1756,7 @@ menu() {
         "  3) System power tools     6) Gaming" \
         "" \
         "  7) Sky Shell              8) fastfetch (this machine)" \
+        "  9) Shell & desktop (Qt, GTK, FUSE, Budgie)" \
         "  q) quit" \
         ""
     printf '> '
@@ -1017,10 +1774,17 @@ case "${1:-}" in
             "  float verify [image]    cosign verification with the installed key" \
             "  float rebase [image]    switch to another image, signature enforced" \
             "  float rollback          boot the previous deployment" \
+            "  float update            stage the next image, then offer a reboot" \
             "  float doctor            degradation report vs the stock image" \
             "  float gaming            launch options and installed gaming tools" \
             "  float latency           latency/frametime/boot-time harness" \
             "  float sky [command]     Sky Shell presets, wallpapers, accent, focus" \
+            "  float shell [command]   login shell, aliases, prompt, plugins" \
+            "  float integration       GTK, Qt, portals and FUSE status" \
+            "  float fuse [command]    mount or unmount sshfs/NTFS/AppImage mounts" \
+            "  float budgie [command]  Budgie theme, icons, session status" \
+            "  float fetch             the fox fastfetch banner on demand" \
+            "  float version           CLI, image, desktop and shell versions" \
             "  float --cheatsheet      print the full reference"
         exit 0
         ;;
@@ -1028,6 +1792,25 @@ case "${1:-}" in
         cat "$CHEATSHEET"; exit 0 ;;
     status)
         status_summary; exit 0 ;;
+    update|upgrade)
+        update_image; exit $? ;;
+    version|-v|--version)
+        version_info; exit 0 ;;
+    fetch|fastfetch)
+        shift || true
+        fetch "$@"; exit $? ;;
+    shell)
+        shift || true
+        shell "$@"; exit $? ;;
+    integration|desktop)
+        shift || true
+        integration "$@"; exit $? ;;
+    fuse)
+        shift || true
+        fuse "$@"; exit $? ;;
+    budgie)
+        shift || true
+        budgie "$@"; exit $? ;;
     doctor)
         doctor; exit 0 ;;
     rollback)
@@ -1071,9 +1854,10 @@ while (( loop )); do
         5) doctor ;;
         6) gaming ;;
         7) sky_menu ;;
-        8) command -v fastfetch >/dev/null 2>&1 && fastfetch --config /usr/share/ublue-os/fastfetch.jsonc || echo "no fastfetch on this island" ;;
+        8) fetch ;;
+        9) integration_menu ;;
         q|Q|0) loop=0 ;;
-        *) echo "  ✗ not a door — try 1-8 or q" ;;
+        *) echo "  ✗ not a door — try 1-9 or q" ;;
     esac
 done
 exit 0

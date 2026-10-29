@@ -37,8 +37,10 @@ modules:
   - from-file: features/gaming.yml
   - from-file: features/steam.yml
   - from-file: features/terminal.yml
+  - from-file: features/desktop-integration.yml  # FUSE, Qt Wayland, portals
   - from-file: features/homebrew.yml  # ublue-brew + setup services from the pre-seeded COPR
   - from-file: features/wallpapers.yml
+  - from-file: features/codecs.yml  # RPM Fusion free/nonfree + full codecs
   - from-file: features/silverblue-overrides.yml
   - type: gschema-overrides  # Float defaults: Fira Code monospace + Floating Continent day/night wallpaper
     include:

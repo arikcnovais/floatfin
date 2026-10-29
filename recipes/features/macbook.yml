@@ -1,0 +1,119 @@
+# yaml-language-server: $schema=https://schema.blue-build.org/module-stage-list-v1.json
+# Apple MacBook support for 2012-2017 models, on the Budgie base.
+#
+# Wi-Fi
+#   Most 2012-2017 MacBooks use a Broadcom BCM4331/BCM4360/BCM4352 (wl) or a
+#   BCM43602/BCM4350 (brcmfmac) chip. The in-kernel driver covers the latter,
+#   but BCM4360 (the 2013-2015 15" models) needs Broadcom's out-of-tree `wl`
+#   driver. Fedora 44's
+#   RPM Fusion only ships `kmod-wl` as a metapackage that requires `akmod-wl`,
+#   and akmods do not build on an immutable image at runtime, so this feature
+#   does what ublue-os/akmods does for Universal Blue images: build the module
+#   once, during the image build, for the exact kernel in the image.
+#
+#   The generated kmod-wl-<kernel> RPM owns the module, so the compiler,
+#   kernel-devel and akmod tooling can be removed afterwards. The module is
+#   unsigned: Secure Boot must be off (or the module signed and enrolled in
+#   MOK by hand) for wl to load. See README.md, "MacBook edition".
+#
+# Suspend
+#   `mem_sleep_default=deep` uses S3 instead of s2idle, which is what actually
+#   suspends and resumes reliably on these machines. Apple's firmware also
+#   needs the apple-gmux, applespi and bcm5974 drivers, which are already in
+#   the Fedora kernel.
+#
+# Hardware helpers
+#   lm_sensors for temperatures, powertop for battery diagnostics, and
+#   thermald (already in the Budgie base) is enabled to keep the CPU from
+#   overheating in a thin chassis.
+#
+# Not supported by this edition: the FaceTime HD camera (needs the
+# out-of-tree facetimehd driver and firmware) and T2 Macs (2018+).
+modules:
+  # Remember which build-only packages were already in the base image, so the
+  # cleanup below cannot remove something the edition needs.
+  - type: script
+    snippets:
+      - |
+        set -euo pipefail
+        : > /tmp/floatfin-macbook-preinstalled
+        for pkg in gcc make kernel-devel akmods kmodtool elfutils-libelf-devel akmod-wl; do
+            if rpm -q --quiet "$pkg"; then
+                echo "$pkg" >> /tmp/floatfin-macbook-preinstalled
+            fi
+        done
+
+  - type: dnf
+    repos:
+      nonfree: rpmfusion
+    install:
+      skip-unavailable: true
+      packages:
+        - broadcom-wl       # modprobe/NetworkManager/dracut config files
+        - akmods            # build tooling used by the script below
+        - akmod-wl          # source + spec for the wl module
+        - kmodtool
+        - gcc
+        - make
+        - elfutils-libelf-devel
+        - kernel-devel
+        - lm_sensors
+        - powertop
+
+  - type: kargs
+    kargs:
+      - mem_sleep_default=deep
+
+  - type: script
+    snippets:
+      - |
+        set -euo pipefail
+
+        # Build for the kernel that is actually in this image, not for the
+        # build host's kernel. kernel-devel must match it exactly.
+        krel="$(rpm -q kernel --qf '%{VERSION}-%{RELEASE}.%{ARCH}' | sort -V | tail -1)"
+        if [ -z "$krel" ]; then
+            echo "error: no kernel package in the image" >&2
+            exit 1
+        fi
+        if ! rpm -q --quiet "kernel-devel-$krel"; then
+            echo "kernel-devel for $krel missing; installing the exact version"
+            dnf install -y "kernel-devel-$krel"
+        fi
+        if ! rpm -q --quiet "kernel-devel-$krel"; then
+            echo "error: kernel-devel-$krel is not available; cannot build wl" >&2
+            exit 1
+        fi
+
+        if ! akmods --force --kernels "$krel" --kmod wl; then
+            echo "error: akmods failed to build the wl module for $krel" >&2
+            find /var/cache/akmods/wl -name '*.log' -print -exec cat {} \; 2>/dev/null || true
+            exit 1
+        fi
+        if ! modinfo -k "$krel" wl >/dev/null 2>&1; then
+            echo "error: wl.ko was not installed for $krel" >&2
+            exit 1
+        fi
+
+        # Drop the build-only toolchain again, except anything that was already
+        # part of the base image. kmod-wl and broadcom-wl stay installed.
+        remove=()
+        for pkg in gcc make kernel-devel akmods kmodtool elfutils-libelf-devel akmod-wl; do
+            grep -qx "$pkg" /tmp/floatfin-macbook-preinstalled && continue
+            remove+=("$pkg")
+        done
+        if ((${#remove[@]})); then
+            dnf remove -y "${remove[@]}"
+        fi
+
+        # depmod runs during the removals; prove the module is still there.
+        if ! modinfo -k "$krel" wl >/dev/null 2>&1; then
+            echo "error: wl module disappeared during build-tool cleanup" >&2
+            exit 1
+        fi
+        echo "wl module built for $krel: $(modinfo -k "$krel" -F filename wl)"
+
+  - type: systemd
+    system:
+      enabled:
+        - thermald.service

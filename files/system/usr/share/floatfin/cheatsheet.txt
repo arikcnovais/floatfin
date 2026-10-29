@@ -57,6 +57,7 @@ Terminal-first, but comfy:
 The immutable core, driven from the terminal:
 
   • Full status summary ................... float status
+  • Stage the next image .................. float update
   • Health check vs the stock image ....... float doctor
   • See what you're running ............... bootc status
   • Manual upgrade ........................ sudo bootc upgrade
@@ -99,6 +100,61 @@ works on every edition and survives image updates:
   `float sky wallpaper` matches any part of a name; dynamic wallpapers say
   (dynamic). Focus mode silences notifications, turns animations off and keeps
   the dock out of the way until `float sky focus off`.
+
+
+### shell — bash, zsh and fish
+All three shells get the same environment, aliases, prompt, plugins and
+completions. bash stays the login shell until you change it.
+
+  • Shell status ......................... float shell
+  • Registered login shells .............. float shell list
+  • Change the login shell ............... float shell set zsh   (or bash / fish)
+  • Turn the alias layer off/on .......... float shell aliases off / on
+  • Prompt ............................... Starship, config /etc/starship.toml
+  • Fox system banner .................... float fetch
+                                           (same config as the login greeting)
+  • Jump around .......................... zoxide (cd remembers; zi to pick)
+  • Search history ....................... atuin (Up arrow), fzf (Ctrl-R)
+  • zsh extras ........................... autosuggestions + syntax highlighting
+  • Turn aliases off by hand ............. mkdir -p ~/.config/floatfin
+                                          touch ~/.config/floatfin/no-aliases
+  • No login banner ...................... touch ~/.config/no-show-user-motd
+
+  The aliases (ls=eza, cat=bat, grep=rg, top=btop, ps=procs, du=dust, ...)
+  only exist when the tool is installed, and only in interactive shells.
+
+
+### desktop — Qt, GTK, portals, FUSE, Budgie
+Everything is wired system-wide; no environment files to edit.
+
+  • What is integrated ................... float integration
+  • Qt details ........................... float integration qt
+  • Portal backends ...................... float integration portals
+  • FUSE status .......................... float fuse status
+  • Mount an SSH host .................... float fuse mount user@host:/path
+  • Unmount it ........................... float fuse unmount <mountpoint>
+  • Budgie session / theme / icons ....... float budgie
+  • Budgie dark or light ................. float budgie dark   /  light
+  • Budgie icon theme .................... float budgie icons papirus-dark
+
+  Qt 6 apps run on Wayland with Adwaita-style window decorations and read the
+  GTK font/icon theme from GSettings. Portals give GTK and Qt the same file
+  pickers. FUSE backs rootless podman, sshfs, NTFS drives and AppImages.
+
+
+### codecs — play everything
+Enabled on the Silverblue, Budgie and MacBook editions through RPM Fusion.
+
+  • What is installed .................... rpm -q libavcodec-freeworld ffmpeg
+  • Repos ................................. dnf repolist | grep rpmfusion
+  • Browser video ......................... H.264/H.265/AAC/MP3 via freeworld
+  • Hardware decode ....................... mesa-va-drivers-freeworld
+                                           (Intel also: libva-intel-media-driver)
+  • DVD note .............................. libdvdcss is not in RPM Fusion;
+                                           VLC/MPV play unencrypted discs only
+
+  The Bluefin and Bazzite editions inherit their codec layer from Bluefin and
+  keep negativo17 instead of RPM Fusion; the codec packages are the same idea.
 
 
 ### gaming — play, measure, tune

@@ -1,10 +1,15 @@
 # yaml-language-server: $schema=https://schema.blue-build.org/module-stage-list-v1.json
 # Native RPMs for the Budgie edition.
 #
-# Budgie Atomic already ships Dolphin, Konsole, Kate, Ark, Discover, Firefox,
-# Seahorse, OpenSSH and Podman, so this list only adds the shared Floatfin
-# tools plus a lean set of everyday apps. GNOME Shell-only pieces (gnome-tour,
-# Nautilus) are deliberately absent; the `float` wizard is the onboarding here.
+# Verified against Fedora 44's Budgie Atomic base: it already ships Budgie
+# 10.10.2 on labwc, Dolphin, Konsole, Kate, Ark, Discover, Firefox, Seahorse,
+# OpenSSH, Podman, budgie-desktop-view, budgie-control-center, gtklock,
+# xdg-desktop-portal-gtk, Papirus, Pocillo, ntfs-3g and fuse-overlayfs.
+#
+# This list adds the shared Floatfin tools plus the everyday apps the base is
+# missing. GNOME Shell-only pieces (gnome-tour, Nautilus) are deliberately
+# absent; the `float` wizard is the onboarding here, and `float budgie` covers
+# the desktop-specific settings.
 modules:
   - type: dnf
     install:
@@ -22,7 +27,8 @@ modules:
         - seahorse
         - openssh-server
         # Everyday apps. The Budgie base is intentionally minimal and does not
-        # include an image viewer, calculator, calendar or weather app.
+        # include an image viewer, calculator, calendar, weather app, PDF
+        # viewer or disk utility.
         - loupe
         - gnome-calculator
         - gnome-calendar
@@ -32,6 +38,13 @@ modules:
         - gnome-connections
         - gnome-maps
         - gnome-weather
+        - papers            # PDF viewer; the base has none (no Evince/Okular)
+        - gnome-disk-utility  # format/mount USB drives and inspect SMART
+        # GVfs backends: Dolphin can open Android phones, iPhone photos and
+        # SMB shares instead of silently showing an empty remote location.
+        - gvfs-mtp
+        - gvfs-afc
+        - gvfs-smb
   # VLC: enabled from the same negativo17 repo the gaming feature uses, so the
   # image still has a media player after the optimization pass.
   - type: dnf

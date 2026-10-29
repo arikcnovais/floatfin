@@ -1,0 +1,95 @@
+# bash completion for float(1) — installed system-wide, so every user gets it.
+# Loaded automatically by bash-completion from /usr/share/bash-completion.
+
+_float_commands="status verify rebase rollback update doctor gaming latency sky shell integration fuse budgie fetch help version"
+
+_float_sky_commands="status list set wallpaper accent dark light random focus reset help"
+_float_sky_presets="floating outset tree adventure firewatch anime"
+_float_sky_accents="blue teal green yellow orange red pink purple slate"
+_float_sky_focus="on off toggle"
+_float_shell_commands="status set list aliases"
+_float_shell_names="bash zsh fish"
+_float_integration_commands="status qt portals fuse"
+_float_fuse_commands="status mount unmount"
+_float_budgie_commands="status dark light theme icons"
+
+_float() {
+    local cur prev words cword
+    if declare -F _init_completion >/dev/null 2>&1; then
+        _init_completion || return
+    else
+        COMPREPLY=()
+        cur="${COMP_WORDS[COMP_CWORD]}"
+        prev="${COMP_WORDS[COMP_CWORD-1]}"
+        words=("${COMP_WORDS[@]}")
+        cword=$COMP_CWORD
+    fi
+
+    # The first word after `float` is always a subcommand.
+    if (( cword == 1 )); then
+        COMPREPLY=( $(compgen -W "$_float_commands" -- "$cur") )
+        return
+    fi
+
+    case "${words[1]}" in
+        sky)
+            if (( cword == 2 )); then
+                COMPREPLY=( $(compgen -W "$_float_sky_commands" -- "$cur") )
+                return
+            fi
+            case "${words[2]}" in
+                set|preset) COMPREPLY=( $(compgen -W "$_float_sky_presets" -- "$cur") ) ;;
+                accent|color|colour) COMPREPLY=( $(compgen -W "$_float_sky_accents" -- "$cur") ) ;;
+                focus|quiet) COMPREPLY=( $(compgen -W "$_float_sky_focus" -- "$cur") ) ;;
+                wallpaper|wall)
+                    local dir="${FLOATFIN_WALLPAPER_DIR:-/usr/share/backgrounds/floatfin}"
+                    if [[ -d "$dir" ]]; then
+                        local file name
+                        while IFS= read -r file; do
+                            name="${file##*/}"
+                            COMPREPLY+=( "${name%.*}" )
+                        done < <(find "$dir" -maxdepth 1 -type f \
+                            \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' \
+                               -o -iname '*.webp' -o -iname '*.svg' \) 2>/dev/null)
+                    fi
+                    ;;
+            esac
+            ;;
+        shell)
+            if (( cword == 2 )); then
+                COMPREPLY=( $(compgen -W "$_float_shell_commands" -- "$cur") )
+            elif [[ "${words[2]}" == set ]]; then
+                COMPREPLY=( $(compgen -W "$_float_shell_names" -- "$cur") )
+            elif [[ "${words[2]}" == aliases ]]; then
+                COMPREPLY=( $(compgen -W "on off" -- "$cur") )
+            fi
+            ;;
+        integration)
+            if (( cword == 2 )); then
+                COMPREPLY=( $(compgen -W "$_float_integration_commands" -- "$cur") )
+            fi
+            ;;
+        fuse)
+            if (( cword == 2 )); then
+                COMPREPLY=( $(compgen -W "$_float_fuse_commands" -- "$cur") )
+            elif [[ "${words[2]}" == unmount ]]; then
+                COMPREPLY=( $(compgen -d -- "$cur") )
+            fi
+            ;;
+        budgie)
+            if (( cword == 2 )); then
+                COMPREPLY=( $(compgen -W "$_float_budgie_commands" -- "$cur") )
+            elif [[ "${words[2]}" == icons ]]; then
+                COMPREPLY=( $(compgen -W "papirus papirus-dark papirus-light adwaita" -- "$cur") )
+            fi
+            ;;
+        rebase)
+            COMPREPLY=( $(compgen -W "gts stable latest budgie silverblue silverblue-gts" -- "$cur") )
+            ;;
+        verify|cosign)
+            COMPREPLY=( $(compgen -W "ghcr.io/arikcnovais/floatfin:latest ghcr.io/arikcnovais/floatfin:budgie" -- "$cur") )
+            ;;
+    esac
+}
+
+complete -F _float float

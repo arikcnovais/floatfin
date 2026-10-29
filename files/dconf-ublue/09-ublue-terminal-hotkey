@@ -3,5 +3,5 @@ custom-keybindings=['/org/gnome/settings-daemon/plugins/media-keys/custom-keybin
 
 [org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/custom0]
 binding='<Control><Alt>t'
-command='/usr/bin/ptyxis --new-window'
+command='/usr/bin/float-terminal'
 name='Open Terminal'
