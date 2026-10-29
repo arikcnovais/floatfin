@@ -46,3 +46,8 @@ jobs:
           maximize_build_space: true
           rechunk: true
           use_cache: true
+          # schema.blue-build.org has been timing out before the image build
+          # starts. Validate recipes separately with retries so an upstream
+          # outage cannot block image builds:
+          # .github/workflows/validate-recipes.yml
+          build_opts: "--skip-validation"

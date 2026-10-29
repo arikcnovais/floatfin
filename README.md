@@ -137,6 +137,8 @@ cosign verify --key cosign.pub ghcr.io/arikcnovais/floatfin:gts
 
 `build-image.sh` uses Podman and the [BlueBuild CLI](https://blue-build.org). If you do not have BlueBuild installed, the GitHub Actions workflows are the easiest way to build.
 
+BlueBuild downloads recipe schemas from `schema.blue-build.org` before it builds. If that host is unreachable, retry the build. For a single local build you can skip validation with `BB_SKIP_VALIDATION=1 ./build-image.sh recipes/floatfin-gts.yml`. CI validates the recipes in a separate workflow with retries, so an upstream schema outage does not block image builds.
+
 Every build finishes with `float-check-extensions`. It verifies that the enabled GNOME extensions support the GNOME version in that image. If an update would break the desktop, the build fails before the tag is published.
 
 ## Low latency (optional)

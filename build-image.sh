@@ -18,6 +18,10 @@ Examples:
   ./build-image.sh
   ./build-image.sh recipes/floatfin-latest.yml
   BUILD_DRIVER=docker ./build-image.sh recipes/floatite.yml
+
+Environment:
+  BUILD_DRIVER        Build driver to use (default: podman)
+  BB_SKIP_VALIDATION  Set to 1 to skip recipe schema validation
 EOF
     exit 0
 fi

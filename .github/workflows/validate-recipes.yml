@@ -1,0 +1,88 @@
+name: Validate Recipes
+
+on:
+  push:
+    paths:
+      - "recipes/**"
+      - "files/**"
+      - ".github/workflows/validate-recipes.yml"
+  pull_request:
+    paths:
+      - "recipes/**"
+      - "files/**"
+      - ".github/workflows/validate-recipes.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Validate recipes
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Install BlueBuild
+        shell: bash
+        env:
+          BLUEBUILD_CLI_VERSION: v0.9
+        run: |
+          set -euo pipefail
+          installer="ghcr.io/blue-build/cli:${BLUEBUILD_CLI_VERSION}-installer"
+          sudo docker create --name blue-build-installer "$installer"
+          sudo docker cp blue-build-installer:/out/bluebuild /usr/bin/bluebuild
+          sudo docker rm blue-build-installer
+          bluebuild --version
+
+      - name: Validate recipes
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          recipes=(recipes/*.yml)
+
+          if (( ${#recipes[@]} == 0 )); then
+            echo "::error::No recipes found"
+            exit 1
+          fi
+
+          for recipe in "${recipes[@]}"; do
+            echo "::group::Validating ${recipe}"
+            attempt=1
+
+            while true; do
+              if output=$(bluebuild validate --all-errors "$recipe" 2>&1); then
+                printf '%s\n' "$output"
+                break
+              fi
+
+              printf '%s\n' "$output"
+
+              if (( attempt >= 3 )); then
+                # schema.blue-build.org is flaky. Do not let an upstream
+                # outage fail the workflow, but keep real recipe errors.
+                if grep -qE 'Failed to (setup validators|get schema from URL|retrieve schema)|operation timed out|error sending request for url \(https://schema\.blue-build\.org' <<<"$output"; then
+                  echo "::warning::Could not reach schema.blue-build.org; skipping recipe validation for this run."
+                  echo "::endgroup::"
+                  exit 0
+                fi
+
+                echo "::error::Validation failed for ${recipe}"
+                exit 1
+              fi
+
+              delay=$(( attempt * 10 ))
+              echo "::warning::Validation attempt ${attempt} failed; retrying in ${delay}s."
+              sleep "$delay"
+              attempt=$(( attempt + 1 ))
+            done
+
+            echo "::endgroup::"
+          done
