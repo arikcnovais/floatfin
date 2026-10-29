@@ -1,5 +1,5 @@
 function fish_greeting
-    # Floatfin login banner: a fastfetch system summary with the otter.txt
+    # Floatfin login banner: a fastfetch system summary with the fox.txt
     # mascot (config: /usr/share/ublue-os/fastfetch.jsonc). Skipped if the
     # bash login already greeted us (UWELCOME_SHOWN is inherited) or the
     # user opted out with ~/.config/no-show-user-motd.

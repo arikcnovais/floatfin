@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Verify every extension Otter Shell enables is installed and supports the
+# Verify every extension Sky Shell enables is installed and supports the
 # GNOME Shell version of this image.
 #
 # This runs inside every image build (CI), after the extension modules have
@@ -100,11 +100,11 @@ done
 if (( errors > 0 )); then
     cat >&2 <<EOF
 
-error: Otter Shell extension compatibility check failed for GNOME Shell $SHELL_VERSION.
+error: Sky Shell extension compatibility check failed for GNOME Shell $SHELL_VERSION.
        $errors of $checked enabled extension(s) cannot load on this image.
 
 Fix one of these before moving the base image:
-  1. update the extension in recipes/features/otter-shell.yml or
+  1. update the extension in recipes/features/sky-shell.yml or
      recipes/features/gnome-ui-fixes.yml, or
   2. drop its UUID from files/system/etc/dconf/db/distro.d/10-ublue-enabled-extensions.
 

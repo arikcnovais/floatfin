@@ -19,10 +19,10 @@ modules:
   - from-file: features/fonts.yml
   - from-file: features/terminal.yml
   - from-file: features/gnome-ui-fixes.yml
-  - from-file: features/otter-shell.yml
+  - from-file: features/sky-shell.yml
   - from-file: features/wallpapers.yml
   - from-file: features/bazzite-overrides.yml
-  - type: gschema-overrides  # Float defaults: Intel One Mono interface font + tower-of-firewatch.jpg wallpaper
+  - type: gschema-overrides  # Float defaults: Intel One Mono interface font + Tree of Life day/night wallpaper
     include:
       - zz42-float.gschema.override
       - zz999-float-bazzite-wallpaper.gschema.override

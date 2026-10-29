@@ -1,19 +1,24 @@
 #!/usr/bin/bash
 set -euo pipefail
 
-# Generates a GNOME wallpaper XML that registers every image in a wallpaper
-# directory with GNOME's wallpaper picker (Settings -> Wallpaper).
+# Generates a GNOME wallpaper XML that registers every image and dynamic
+# wallpaper in a directory with GNOME's wallpaper picker
+# (Settings -> Wallpaper).
 #
 # GNOME only offers wallpapers that are listed in /usr/share/gnome-background-
 # properties/*.xml; bare image files dumped into /usr/share/backgrounds are
 # ignored. Collections that are copied in flat (Ubuntu, KDE, System76,
 # Framework...) therefore need one of these files generated per directory.
 #
+# A dynamic (time-of-day) wallpaper is a slideshow XML file. When one is found
+# in the wallpaper directory it is registered as a single entry, which GNOME
+# marks with a timer icon in the picker.
+#
 # Usage:
 #   generate-gnome-wallpaper-xml.sh <wallpaper-dir> <xml-name> [display-prefix]
 #   [output-dir]
 #
-#   wallpaper-dir  directory to scan for images (recursive)
+#   wallpaper-dir  directory to scan for images and slideshow XMLs (recursive)
 #   xml-name       base name of the generated file, e.g. "kde-wallpapers"
 #   display-prefix short label shown in front of each entry, e.g. "KDE"
 #   output-dir     where to write the .xml (default: /usr/share/gnome-background-properties)
@@ -47,6 +52,14 @@ xml_escape() {
         name="${name%.*}"
         name="${name//_/ }"
         name="${name//-/ }"
+        if [[ "${image,,}" == *.xml ]]; then
+            # A dynamic wallpaper is a slideshow XML. Register the XML itself,
+            # not the images it references, so Settings shows one timer entry.
+            if ! grep -q '<background' "$image"; then
+                continue
+            fi
+            name="$name (dynamic)"
+        fi
         if [[ -n "$display_prefix" ]]; then
             name="$display_prefix: $name"
         fi
@@ -63,7 +76,8 @@ xml_escape() {
         find "$wallpaper_dir" -type f \( \
             -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o \
             -iname '*.svg' -o -iname '*.webp' -o -iname '*.jxl' -o \
-            -iname '*.avif' -o -iname '*.gif' \) -print0 | sort -z
+            -iname '*.avif' -o -iname '*.gif' -o -iname '*.xml' \) \
+            -print0 | sort -z
     )
     printf '%s\n' '</wallpapers>'
 } > "$out"

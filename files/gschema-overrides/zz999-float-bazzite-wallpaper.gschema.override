@@ -1,6 +1,6 @@
-# Default wallpaper: the tower-at-night from the built-in floatfin collection
+# Default wallpaper: Tree of Life, a day/night dynamic wallpaper
 
 [org.gnome.desktop.background]
-picture-uri='file:///usr/share/backgrounds/floatfin/tower-of-firewatch.jpg'
-picture-uri-dark='file:///usr/share/backgrounds/floatfin/tower-of-firewatch.jpg'
+picture-uri='file:///usr/share/backgrounds/floatfin/dynamic/tree-of-life-day-night.xml'
+picture-uri-dark='file:///usr/share/backgrounds/floatfin/dynamic/tree-of-life-day-night.xml'
 picture-options='zoom'

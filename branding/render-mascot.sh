@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Regenerate the fastfetch login mascot from branding/floatfin.png.
+# Regenerate the fastfetch login mascot from branding/fox.png.
 #
 # Usage:
 #   ./branding/render-mascot.sh
@@ -11,15 +11,15 @@
 # animal fills the 48x24 cell box instead of floating in it.
 #
 # Requires ImageMagick (magick) and chafa. The generated file is committed, so
-# this only needs to run when branding/floatfin.png or the size/style changes.
+# this only needs to run when branding/fox.png or the size/style changes.
 
 set -euo pipefail
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 repo_root="$(cd "$script_dir/.." && pwd)"
 
-src="$repo_root/branding/floatfin.png"
-out="$repo_root/files/system/usr/share/ublue-os/fastfetch/otter.txt"
+src="$repo_root/branding/fox.png"
+out="$repo_root/files/system/usr/share/ublue-os/fastfetch/fox.txt"
 
 # Cell box: 48 columns x 24 rows. Keeps the art ~square (a cell is about twice
 # as tall as it is wide) while staying compact next to the fastfetch output.

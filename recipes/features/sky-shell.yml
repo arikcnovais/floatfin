@@ -1,8 +1,8 @@
 # yaml-language-server: $schema=https://schema.blue-build.org/module-stage-list-v1.json
-# Otter Shell — Floatfin's curated GNOME.
+# Sky Shell — Floatfin's curated GNOME.
 #
 # Stock GNOME is a fine starting point, but every user ends up installing the
-# same handful of extensions by hand. Otter Shell ships that curated set
+# same handful of extensions by hand. Sky Shell ships that curated set
 # enabled out of the box, system-wide, with tasteful defaults set in
 # files/system/etc/dconf/db/distro.d/ (10-ublue-enabled-extensions enables
 # them, 11-extension-settings configures them):

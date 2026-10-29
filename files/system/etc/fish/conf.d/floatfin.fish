@@ -59,7 +59,7 @@ alias update 'sudo bootc upgrade'
 alias up 'bootc status | head'
 # No `fastfetch` alias either: wrapping the binary would also capture the
 # login banner's `fastfetch --config ...` call and pass the flag twice.
-# Plain `fastfetch` still shows the stock layout; the otter banner is the
+# Plain `fastfetch` still shows the stock layout; the fox banner is the
 # greeting, and `float` has a fastfetch panel.
 
 # --- toolbox & packages ----------------------------------------------------

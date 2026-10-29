@@ -27,13 +27,16 @@ rm -f /usr/share/gnome-background-properties/*.xml
 wallpaper_xml=/usr/share/gnome-background-properties/floatfin.xml
 "$SCRIPT_DIR/generate-gnome-wallpaper-xml.sh" /usr/share/backgrounds/floatfin floatfin "Floatfin"
 
-# Fail the build if any shipped image did not make it into the picker: a
-# registration that silently misses files is worse than a failed build.
-shipped=$(find /usr/share/backgrounds/floatfin -type f \( \
+# Fail the build if any shipped image or dynamic wallpaper did not make it into
+# the picker: a registration that silently misses files is worse than a failed
+# build.
+shipped_images=$(find /usr/share/backgrounds/floatfin -type f \( \
     -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o \
     -iname '*.svg' -o -iname '*.webp' -o -iname '*.jxl' -o \
     -iname '*.avif' -o -iname '*.gif' \) | wc -l)
-registered=$(grep -c '<filename>' "$wallpaper_xml" || true)
+shipped_dynamic=$(find /usr/share/backgrounds/floatfin -type f -iname '*.xml' | wc -l)
+shipped=$((shipped_images + shipped_dynamic))
+registered=$(grep -c '<wallpaper ' "$wallpaper_xml" || true)
 if [[ "$shipped" -ne "$registered" ]]; then
     echo "error: $shipped wallpapers shipped but only $registered registered in $wallpaper_xml" >&2
     exit 1

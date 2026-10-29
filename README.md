@@ -1,94 +1,126 @@
 # floatfin &nbsp; [![bluebuild build badge](https://github.com/arikcnovais/floatfin/actions/workflows/build-daily.yml/badge.svg)](https://github.com/arikcnovais/floatfin/actions/workflows/build-daily.yml)
 
-Immutable, signed desktop images for people who do sysadmin, devops or gaming work and would rather not spend the first week configuring the machine. Built with [BlueBuild](https://blue-build.org) on [Bluefin DX](https://projectbluefin.io) and [Bazzite (GNOME)](https://bazzite.gg), so every change lives in the image instead of in a pile of post-install notes.
+<p align="center"><img src="branding/fox.png" alt="Floatfin, the fox" width="320"></p>
 
-The otter marks the terminal-first edition. The base is the usual rock-solid immutable system, but the shell, the tooling and the first-run guidance all assume you will open a terminal sooner or later. Type `float` and a small wizard takes you from a fresh install to the power tools.
+Floatfin is a Linux desktop that is ready to use from the first login. It is built on Fedora Atomic (an immutable version of Fedora), so updates replace the whole system at once instead of changing files one by one. That makes the system stable, easy to roll back, and hard to break.
 
-<p align="center"><img src="branding/floatfin.png" alt="Floatfin, the otter" width="320"></p>
+It is made for people who manage servers, write code, use the terminal, or play games, and who would rather start working than spend the first week installing tools.
 
 ## What you get
 
-**Remote administration on day one.** Cockpit answers at `https://<host>:9090`, `sshd` is socket-activated so it costs nothing idle, and the everyday diagnostic tools are already there: tmux, btop, iotop, ncdu, strace, nmap, tcpdump, rsync, mtr, smartctl.
+- **A finished desktop.** Sky Shell is Floatfin's ready-made GNOME setup. The useful extensions are already installed, enabled, and configured for every user.
+- **A terminal that is ready.** fish, Starship, Fira Code, eza, bat, btop, zoxide, and a guided `float` command are set up for you.
+- **Remote access from day one.** Cockpit, a web-based admin panel, runs at `https://<host>:9090`. SSH starts only when you need it, and the usual diagnostic tools are installed.
+- **A development workbench.** VS Code, Docker, Podman, distrobox, Homebrew, libvirt, and a set of fast Rust command-line tools are included.
+- **Gaming support.** Steam, GameMode, Gamescope, MangoHud, and the Vulkan tools are ready to go.
+- **A lean system.** Extra games, media apps, Bluetooth, remote desktop, and other background services are removed or disabled by default.
+- **Wallpapers that follow the day.** A hand-picked set includes dynamic wallpapers that shift between day and night.
 
-**A terminal that is set up already.** fish with Starship and Fira Code, aliases that map `ls`, `cat` and `top` to eza, bat and btop, zoxide for moving around, and the `float` wizard with three levels: a tour for newcomers, a workbench for containers, Homebrew, SSH and Cockpit, and system tools for bootc, cosign and audits. GNU coreutils stays installed, so your scripts and recovery shells behave the way you expect.
+## Sky Shell
 
-**Otter Shell, a GNOME that ships finished.** Dash to Dock, Clipboard History, Tiling Shell, Just Perfection, Space Bar, Alphabetical App Grid, Caffeine, Weather or Not and Accent Icons are installed system-wide and enabled for every user. Login goes straight to the desktop, animations are off, workspaces are numbered, tiled windows get a small gap, night light runs on a 21:00–07:00 schedule, and the quick-settings grid is trimmed for small screens. `Super+Shift+V` opens clipboard history. Each extension keeps its normal preferences screen, so anything you dislike can be turned off. Every image build also checks that each enabled extension supports that build's GNOME Shell, so a base bump fails the build instead of shipping a dead extension. The GNOME apps (Calendar, Clocks, Contacts, Maps, Weather, Calculator, Text Editor, Characters, seahorse) come from RPMs, not flatpaks.
+Sky Shell is the name of Floatfin's desktop. It starts with normal GNOME (the desktop environment) and adds a curated set of extensions so it feels finished:
 
-**Lean by default.** Games, media and VM extras, the polling system monitor extension, Bluetooth, remote desktop, ModemManager, ABRT and PackageKit are removed or disabled. Both Tracker and LocalSearch are masked, animations are off, and swap, cache and BBR are tuned. The stock Fedora update timers are only disabled on Universal Blue bases, where `uupd` replaces them; the Silverblue edition keeps them so it still updates itself. It idles well below a stock desktop image.
+- **Dash to Dock** puts a clean dock on the bottom edge.
+- **Blur my Shell** adds polish to the panel and overview.
+- **Clipboard History** remembers what you copy. Press `Super+Shift+V` to open it.
+- **Tiling Shell** adds window snap layouts and keyboard tiling.
+- **Just Perfection** lets you trim or restore parts of the desktop without editing settings by hand.
+- **Space Bar** shows your workspaces.
+- **Alphabetical App Grid** keeps apps in a predictable order.
+- **Caffeine**, **Weather or Not**, and **Accent Icons** add small, useful touches.
 
-**A workbench for containers and development.** VS Code, rootless Docker and podman, distrobox for other distributions' packages sharing your home directory, Homebrew for CLI tools without root, and libvirt with virt-manager for VMs. A layer of Rust replacements ships as stock Fedora RPMs: uutils coreutils, sudo-rs, procs, dust, difftastic, hexyl, delta, tealdeer, atuin, uv, plus nushell and helix. Flathub works if you want it, but nothing is preinstalled.
+The desktop also ships with sensible defaults: login goes straight to the desktop, animations are off, workspaces are numbered, tiled windows get a small gap, night light runs from 21:00 to 07:00, and the quick-settings grid is trimmed for small screens.
 
-**Gaming.** Steam, GameMode, Gamescope, Mangohud with 32-bit support, and the Vulkan tools. `gamemoderun %command%` and `MANGOHUD=1 %command%` work as Steam launch options. GOverlay and ProtonUp-Qt arrive as Flatpaks on first boot so the image stays lean, and `float gaming` explains the launch options and lists what is installed.
+Every setting can still be changed in each extension's own settings. Every image build also checks that the enabled extensions support the GNOME version in that build, so a Fedora update fails early instead of shipping a broken desktop.
+
+## Wallpapers
+
+Floatfin ships a hand-picked wallpaper set and removes the stock wallpapers. The collection includes four dynamic wallpapers that change through the day:
+
+- **Outset Islands** — day and night.
+- **Tree of Life** — light and night.
+- **Floating Continent** — light and night.
+- **Adventure Time** — sunrise and daytime.
+
+Floating Continent is the default on Floatfin and Floatfin Silverblue. Tree of Life is the default on Floatite.
+
+To choose another wallpaper, open **Settings → Appearance → Wallpaper**. Dynamic wallpapers show a small timer icon next to their name.
+
+## Choose an edition
+
+| Tag | Built on | Best for | Updates |
+| :--- | :--- | :--- | :--- |
+| `floatfin:gts` | Bluefin GTS | Work and production machines | Weekly |
+| `floatfin:stable` | Bluefin Stable | Everyday use | Weekly |
+| `floatfin:latest` | Bluefin Latest | Trying the newest features | Daily |
+| `floatite:latest` | Bazzite DX GNOME | Gaming and handhelds | Daily |
+| `floatfin:latency` | Bluefin Latest | Testing latency improvements | Daily |
+| `floatfin-silverblue:gts` | Silverblue 43 | A backup edition | Weekly |
+| `floatfin-silverblue:latest` (also `stable`) | Silverblue 44 | A backup edition | Daily |
+
+**GTS** means a slower, more tested release. **Latest** means newer features with a faster update cycle.
+
+The Silverblue editions are the backup plan. They include the same terminal tools, Sky Shell, Homebrew, distrobox, Cockpit, and SSH setup on stock Fedora Silverblue, one release behind and without a Universal Blue base.
 
 ## Install
 
-From any Fedora Atomic or Universal Blue image:
+Start from any Fedora Atomic or Universal Blue system. Replace `latest` with the tag you want:
 
 ```bash
 sudo bootc switch ghcr.io/arikcnovais/floatfin:latest --enforce-container-sigpolicy
 systemctl reboot
 ```
 
-## Images
+This changes the system image without erasing your home folder or personal files.
 
-| Tag | Base | Schedule | Use |
-| :--- | :--- | :--- | :--- |
-| `floatfin:gts` | Bluefin GTS | weekly | production / enterprise |
-| `floatfin:stable` | Bluefin Stable | weekly | daily driver |
-| `floatfin:latest` | Bluefin Latest | daily | newest features |
-| `floatite:latest` | Bazzite DX GNOME | daily | gaming / handheld |
-| `floatfin:latency` | Bluefin Latest | daily | opt-in latency evaluation |
-| `floatfin-silverblue:gts` | Silverblue 43 | weekly | backup edition |
-| `floatfin-silverblue:latest` (also `stable`) | Silverblue 44 | daily | backup edition |
+## First things to try
 
-The Silverblue editions are the backup plan. They carry the same customizations (terminal tools, the `float` wizard, Homebrew, distrobox, the dock, Cockpit and SSH sockets, the otter branding) on stock Fedora Silverblue, one release behind and without a Universal Blue base. Homebrew comes from `ublue-brew` and `ublue-setup-services` in the pre-seeded `ublue-os/packages` COPR, which the build verifies. If Bluefin ever goes away, `sudo bootc switch ghcr.io/arikcnovais/floatfin-silverblue:latest` and nothing changes for you.
-
-## Low latency (opt-in)
-
-`floatfin:latency` is the evaluation tag for input and frame latency. It is a separate image so a bad setting cannot take the default tags with it. Compared with the daily image it enables full kernel preemption (`preempt=full`), turns off `split_lock_detect` and the watchdog, prefers `amd_pstate=active` on AMD hardware, enables the `latency-performance` tuned profile, and configures zram with lz4.
-
-It has no published before/after numbers yet. Measure on the same hardware, with the same workload, using `float latency`: cyclictest for scheduling latency, `systemd-analyze` for boot time, and MangoHud frametime logs for games. The CachyOS kernel is not shipped: it needs a third-party COPR, MOK enrolment and an akmod audit before it can be a tag, and none of that is validated yet. `ananicy-cpp` and the `scx` schedulers are likewise not in Fedora 44 and are not pulled from an untrusted COPR.
+```bash
+float                           # the guided tour
+float doctor                    # check the health of the system
+float status                    # see the image, updates, and failed services
+distrobox enter fedora          # open a Fedora container that shares your home
+brew install <package>          # install command-line tools without root
+procs                           # a friendlier ps
+dust                            # a friendlier du
+tldr tar                        # short, practical examples for commands
+gamemoderun %command%           # Steam launch option for gaming
+MANGOHUD=1 %command%            # Steam launch option for a performance overlay
+```
 
 ## Live ISO
 
-Trigger the **Build Live ISOs** workflow in Actions, open the latest successful run and download the `*-live` artifact. It is kept for 7 days, and GitHub requires a free account to download workflow artifacts, so these are not public links. Boot it and choose **Install to Disk**. Secure Boot is supported.
+You can download a live ISO from the **Actions** tab on GitHub:
 
-To build an ISO locally instead:
+1. Open the **Build Live ISOs** workflow.
+2. Open the latest successful run.
+3. Download the `*-live` file from the run's artifacts.
+
+The file is kept for 7 days, and GitHub requires a free account to download workflow artifacts. Boot the ISO and choose **Install to Disk**. Secure Boot is supported.
+
+To build an ISO on your own machine:
 
 ```bash
-./download-iso.sh floatfin gts    # tag: gts, stable or latest
+./download-iso.sh floatfin gts
 ```
 
-Set `IMAGE_REPO` if you build from a different registry or owner.
+You can use `gts`, `stable`, or `latest` as the tag.
 
-## First commands
-
-```bash
-float                           # the wizard: tour, workbench, power tools
-ssh <host>                      # remote shell, socket-activated
-https://<host>:9090             # Cockpit admin web UI
-distrobox enter fedora          # a full Fedora container that shares your home
-distrobox enter ubuntu -- bash  # or any other distribution
-brew install <pkg>              # CLI tools without root
-uu ls -la                       # Rust coreutils, GNU coreutils still installed
-procs                           # ps replacement
-dust                            # du replacement
-tldr tar                        # community man pages
-float doctor                    # what is degraded vs the stock image
-float status                    # image, updates and failed units
-float gaming                    # launch options and installed gaming tools
-float latency                   # latency/boot-time harness (latency tag)
-gamemoderun %command%           # per-game CPU and I/O priority
-MANGOHUD=1 %command%            # per-game performance overlay
-```
-
-## Verify and build
+## Build and verify
 
 ```bash
-cosign verify --key cosign.pub ghcr.io/arikcnovais/floatfin:gts
 ./build-image.sh recipes/floatfin-gts.yml
+cosign verify --key cosign.pub ghcr.io/arikcnovais/floatfin:gts
 ```
 
-`build-image.sh` drives Podman through the [BlueBuild CLI](https://blue-build.org). If you do not have `bluebuild` installed, the GitHub Actions workflows are the simplest way to build.
+`build-image.sh` uses Podman and the [BlueBuild CLI](https://blue-build.org). If you do not have BlueBuild installed, the GitHub Actions workflows are the easiest way to build.
 
-Every build ends with `float-check-extensions`: it reads the enabled UUIDs, checks each installed extension's `metadata.json`, and fails with the UUID and supported versions when the image's GNOME Shell is outside that range. A GNOME bump therefore fails early, before the tag is published. Run the same check on a running system with `float doctor`.
+Every build finishes with `float-check-extensions`. It verifies that the enabled GNOME extensions support the GNOME version in that image. If an update would break the desktop, the build fails before the tag is published.
+
+## Low latency (optional)
+
+`floatfin:latency` is a separate test image for people who care about input and frame delay. It changes kernel settings to favour responsiveness, turns off some debugging features, uses the `latency-performance` power profile, and adds compressed RAM (zram with lz4) for low-memory machines.
+
+There are no published before-and-after numbers yet. Use `float latency` to test on your own hardware. It records scheduling latency with cyclictest, boot time with `systemd-analyze`, and the MangoHud setup for games.
+
+The CachyOS kernel (a custom Linux kernel), `ananicy-cpp` (automatic program priority), and the `scx` schedulers (which decide what runs next) are not included. They need packaging, Secure Boot guidance, and real measurements before they can ship.

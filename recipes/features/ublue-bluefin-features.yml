@@ -8,7 +8,7 @@ modules:
   - from-file: features/application-rpms.yml
   - from-file: features/fonts.yml
   - from-file: features/gnome-ui-fixes.yml
-  - from-file: features/otter-shell.yml
+  - from-file: features/sky-shell.yml
   - from-file: features/terminal.yml
   - from-file: features/wallpapers.yml
   - from-file: features/cockpit.yml

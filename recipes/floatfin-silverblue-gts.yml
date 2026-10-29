@@ -31,14 +31,14 @@ modules:
   - from-file: features/fonts.yml
   - from-file: features/gnome-ui-fixes-from-bluefin.yml
   - from-file: features/gnome-ui-fixes.yml
-  - from-file: features/otter-shell.yml
+  - from-file: features/sky-shell.yml
   - from-file: features/gaming.yml
   - from-file: features/steam.yml
   - from-file: features/terminal.yml
   - from-file: features/homebrew.yml  # ublue-brew + setup services from the pre-seeded COPR
   - from-file: features/wallpapers.yml
   - from-file: features/silverblue-overrides.yml
-  - type: gschema-overrides  # Float defaults: Fira Code monospace + Firewatch wallpaper
+  - type: gschema-overrides  # Float defaults: Fira Code monospace + Floating Continent day/night wallpaper
     include:
       - zz42-float.gschema.override
       - zz999-float-bluefin-wallpaper.gschema.override

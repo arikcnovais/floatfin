@@ -7,7 +7,7 @@
 # disable a unit that isn't installed, so this file only touches units that do
 # exist here.
 modules:
-  # Stock Silverblue does not ship a dock. features/otter-shell.yml installs
+  # Stock Silverblue does not ship a dock. features/sky-shell.yml installs
   # gnome-shell-extension-dash-to-dock from the Fedora repos on any base that
   # lacks it, so there is nothing to do here.
   - type: files
