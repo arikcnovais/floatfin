@@ -8,10 +8,11 @@
 # them, 11-extension-settings configures them):
 #
 #   * Blur my Shell        — frosted panel/overview polish, no extra config.
-#   * Dash to Dock          — an on-demand dock on the bottom edge. The
-#                            Bluefin/Bazzite bases already ship it; Silverblue
-#                            gets the Fedora RPM in silverblue-overrides.yml.
-#                            Enabled and configured in 10/11-ublue-* dconf.
+#   * Dash to Dock          — an on-demand dock on the bottom edge. Bluefin
+#                            ships it in the base image; bases without it
+#                            (Bazzite, Silverblue) get the Fedora RPM in the
+#                            script module at the end of this file. Enabled
+#                            and configured in 10/11-ublue-* dconf.
 #   * Clipboard History     — searchable clipboard history for copy/paste —
 #                            Super+Shift+V, with a real preferences UI.
 #   * Tiling Shell          — GNOME's hidden tiling made discoverable: Windows
@@ -44,3 +45,30 @@ modules:
       - Just Perfection
       - Space Bar
       - Alphabetical App Grid
+
+  # Dash to Dock is the one extension that is not fetched from
+  # extensions.gnome.org: it is a system extension on some bases and absent on
+  # others. Bluefin ships it as a plain directory in the base image (no RPM
+  # owns those files), Bazzite and stock Silverblue do not ship it at all.
+  # Installing the Fedora RPM over Bluefin's copy would fail the transaction
+  # check with "file ... already exists", so install it only when the UUID
+  # directory is missing, then fail the build if it is still absent — the
+  # dconf list enables it on every edition, so a missing copy is a broken
+  # shell, not a warning.
+  - type: script
+    snippets:
+      - |
+        set -euo pipefail
+        uuid=dash-to-dock@micxgx.gmail.com
+        dir=/usr/share/gnome-shell/extensions/$uuid
+        if [ ! -d "$dir" ]; then
+            echo "Dash to Dock not in base image; installing the Fedora RPM"
+            dnf install -y gnome-shell-extension-dash-to-dock
+            dnf clean all
+        else
+            echo "Dash to Dock already present in the base image"
+        fi
+        if [ ! -f "$dir/metadata.json" ]; then
+            echo "error: $uuid is enabled but not installed at $dir" >&2
+            exit 1
+        fi
