@@ -1,0 +1,48 @@
+# yaml-language-server: $schema=https://schema.blue-build.org/module-stage-list-v1.json
+# Universal Blue's enhancements that Floatfin does not already have. Everything
+# else from their stack is deliberately absent, because Floatfin ships its own
+# version and two copies of the same idea is how images rot:
+#
+#   greeting, MOTD, fastfetch   Floatfin's own (their ublue-fastfetch/umotd)
+#   update timers               rpm-ostreed-automatic.timer + flatpak-system-update
+#                               (their uupd would replace both)
+#   wallpaper handling          Floatfin's `floatfin wallpaper` (their GNOME one)
+#   theming, dock, lock         Floatfin's Sway/Waybar/wlogout/swaylock set
+#
+# What is added here, from the ublue-os/packages COPR:
+#
+#   ublue-os-udev-rules            udev rules for game controllers (8BitDo,
+#                                  DualSense, Switch Pro and friends), Sunshine
+#                                  and Framework laptops, on top of Fedora's
+#   ublue-os-libvirt-workarounds   the libvirt users, tmpfiles and boot-time
+#                                  fixup service that make VMs work reliably on
+#                                  an immutable image
+#
+# The COPR stays enabled so both packages keep updating with the rest of the
+# system; it is the only third-party repository in the image besides RPM Fusion.
+modules:
+  - type: dnf
+    repos:
+      copr:
+        - ublue-os/packages
+    install:
+      skip-unavailable: true
+      packages:
+        - ublue-os-udev-rules
+        - ublue-os-libvirt-workarounds
+
+  # The whole point of both packages is the hardware they support, so fail the
+  # build rather than ship an image that silently lost controller or VM support.
+  - type: script
+    snippets:
+      - |
+        set -euo pipefail
+        missing=0
+        for pkg in ublue-os-udev-rules ublue-os-libvirt-workarounds; do
+            if ! rpm -q --quiet "$pkg"; then
+                echo "error: Universal Blue package missing after install: $pkg" >&2
+                missing=1
+            fi
+        done
+        (( missing == 0 )) || exit 1
+        echo "Universal Blue device and libvirt enhancements installed."

@@ -32,6 +32,7 @@ modules:
         enable_unit cockpit.socket
         enable_unit rpm-ostreed-automatic.timer
         enable_unit flatpak-system-update.timer
+        enable_unit flatpak-appstream-refresh.service
         enable_unit fstrim.timer
         enable_unit bluetooth.service
 

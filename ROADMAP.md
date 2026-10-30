@@ -43,6 +43,8 @@ This page is a plan, not a promise. Fedora release dates, package availability a
 - Fonts, terminal tooling and one shared shell environment for bash, zsh and fish.
 - SSH, Cockpit, Podman/Buildah/Skopeo, Distrobox, libvirt/virt-manager, Steam, GameMode, Gamescope and MangoHud.
 - A conservative service policy that enables what Floatfin needs and disables noisy or irrelevant Fedora units, guarded by unit-existence checks.
+- Homebrew through Universal Blue's brew module: baked into the image, set up on first boot, added to `PATH` for interactive shells only, updated daily, with a Brewfile of CLI extras at `/usr/share/floatfin/homebrew/floatfin-cli.Brewfile`.
+- Universal Blue extras that were missing: `ublue-os-udev-rules` (controllers, Sunshine, Framework), `ublue-os-libvirt-workarounds` (VMs on an immutable image), and `flatpak-appstream-refresh.service` (metadata refresh that skips metered links). Their `uupd`, `ujust` and branding helpers stay out — those would replace Floatfin's own.
 
 ### Branding
 

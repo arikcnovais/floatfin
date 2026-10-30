@@ -12,5 +12,7 @@ modules:
   - from-file: features/integration.yml
   - from-file: features/virtualization.yml
   - from-file: features/gaming.yml
+  - from-file: features/universal-blue.yml
+  - from-file: features/brew.yml
   - from-file: features/cockpit.yml
   - from-file: features/overrides.yml

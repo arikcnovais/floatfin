@@ -116,6 +116,28 @@ Noto Sans, Serif, Mono and Emoji; Liberation; DejaVu; Roboto and Roboto Mono/Con
 - Cockpit at `https://<host>:9090` with machines, network, OSTree, Podman, SELinux, storage and file pages.
 - Gaming: Steam, GameMode, Gamescope, MangoHud (including 32-bit), Vulkan tools, GOverlay and ProtonUp-Qt as first-boot Flatpaks.
 
+### Homebrew
+
+Homebrew arrives the way it does on Bluefin and Bazzite: through Universal Blue's brew setup, wrapped as a BlueBuild module. A pre-built Homebrew is baked into the image under `/usr/share/homebrew`, and `brew-setup.service` copies it to `/home/linuxbrew` on first boot, so the image itself stays read-only and nothing is written to a home directory at build time. `brew-update.timer` and `brew-upgrade.timer` keep the repository and formulae current once a day.
+
+Homebrew is added to `PATH` for interactive, non-root shells only, so a formula can never shadow a system tool for scripts, systemd units or the session. nofile limits are raised (I/O-heavy formulae otherwise hit "too many open files") and Homebrew analytics are off.
+
+Formulae cannot be installed at build time, so the image carries a Brewfile of CLI extras that do not duplicate the RPM set — `age`, `dysk`, `imagemagick`, `mise`, `pandoc`, `rclone` and `yt-dlp`:
+
+```bash
+brew bundle --file /usr/share/floatfin/homebrew/floatfin-cli.Brewfile
+```
+
+### Universal Blue extras
+
+A few pieces of Universal Blue's stack that Floatfin does not already have:
+
+- `ublue-os-udev-rules` adds udev rules for game controllers (8BitDo, DualSense, Switch Pro and similar), Sunshine streaming and Framework input modules on top of Fedora's.
+- `ublue-os-libvirt-workarounds` adds the libvirt users, tmpfiles and boot-time fixup service that virtual machines need on an immutable image.
+- `flatpak-appstream-refresh.service` refreshes Flatpak remote metadata before updates and skips metered connections.
+
+The two packages come from the `ublue-os/packages` COPR, the only third-party repository here besides RPM Fusion. Left out on purpose: `uupd` (it would replace `rpm-ostreed-automatic.timer` and the Flatpak update timer), `ujust` (Floatfin has no meta-CLI), and Universal Blue's fastfetch, MOTD, wallpaper and theming helpers, which would duplicate Floatfin's own.
+
 ### Wallpapers
 
 The wallpaper collection lives in `/usr/share/backgrounds/floatfin/`. The default is `/usr/share/backgrounds/floatfin/riolus-stance-drawn-by-nullma.png`, the Riolu artwork that also supplies the project logo; Sway and swaylock both read that path.
@@ -175,7 +197,7 @@ Recipes:
 - `recipes/floatfin-stable.yml` — Fedora 44, `stable`
 - `recipes/floatfin-latest.yml` — Fedora 44, `latest`
 
-All three include `recipes/features/floatfin.yml`. The features are split by concern: `sway-desktop`, `desktop-apps`, `codecs`, `fonts`, `terminal`, `devops`, `integration`, `virtualization`, `gaming`, `cockpit`, `system-files` and `overrides`.
+All three include `recipes/features/floatfin.yml`. The features are split by concern: `sway-desktop`, `desktop-apps`, `codecs`, `fonts`, `terminal`, `devops`, `integration`, `virtualization`, `gaming`, `universal-blue`, `brew`, `cockpit`, `system-files` and `overrides`.
 
 Verify a signed image:
 
@@ -199,7 +221,7 @@ files/system/             Files copied into the image at /
   etc/gtk-3.0, gtk-4.0/   System GTK defaults
   etc/profile.d/          Shell environment, aliases and login card
   usr/libexec/floatfin/    Dock launcher and Waybar toggle
-  usr/share/floatfin/      Fastfetch, keybind cheatsheet, dock/drawer assets
+  usr/share/floatfin/      Fastfetch, keybind cheatsheet, dock/drawer assets, Brewfile
   usr/bin/floatfin         Wallpaper CLI
   usr/share/backgrounds/  Wallpapers, default is riolus-stance-drawn-by-nullma.png
 installer/                Live ISO payload build and Anaconda hooks
@@ -208,7 +230,7 @@ website/                  Static project page
 
 ## Design notes
 
-- **Fedora first.** Floatfin depends only on Fedora Sway Atomic, Fedora repositories and RPM Fusion. It does not rebase on Bluefin, Bazzite, Silverblue or Budgie.
+- **Fedora first.** Floatfin depends only on Fedora Sway Atomic, Fedora repositories, RPM Fusion and the `ublue-os/packages` COPR (two device and virtualization packages). It does not rebase on Bluefin, Bazzite, Silverblue or Budgie.
 - **No custom meta-CLI.** System operations use `bootc`, `rpm-ostree`, `systemctl` and `swaymsg`. The only command Floatfin adds is `floatfin wallpaper`, which wraps `swaymsg output '*' bg` and remembers the choice; the previous Floatfin `float` meta-command and its shell switcher stay gone.
 - **Config over patching.** Sway is extended with drop-ins and `layered-include`; Fedora's package stays intact.
 - **One palette.** Navy `#0f172a` and `#1e293b`, sky blue `#38bdf8`, success `#34d399`, urgency `#f87171`.
