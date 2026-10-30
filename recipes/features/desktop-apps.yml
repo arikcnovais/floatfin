@@ -1,0 +1,46 @@
+# yaml-language-server: $schema=https://schema.blue-build.org/module-stage-list-v1.json
+# GTK 3 applications, deliberately chosen so the desktop has one consistent
+# look instead of a mix of GTK 3, GTK 4 and Qt. Everything here is a native
+# Fedora RPM: no Flatpak download is needed before the desktop is usable.
+modules:
+  - type: dnf
+    install:
+      skip-unavailable: true
+      packages:
+        # Browser
+        - firefox
+        # Files, editing and archives
+        - nemo
+        - nemo-extensions
+        - pluma
+        - engrampa
+        - eom
+        - atril
+        - seahorse
+        # Utilities
+        - galculator
+        - gparted
+        - gnome-disk-utility
+        - simple-scan
+        - yad
+        - lxappearance
+        # Media
+        - celluloid
+        - mpv
+        - transmission-gtk
+        # Network and Bluetooth front-ends
+        - nm-connection-editor
+        - blueman
+        # Virtual filesystem support (trash, network shares, phones, cameras)
+        - gvfs
+        - gvfs-fuse
+        - gvfs-mtp
+        - gvfs-smb
+        - gvfs-afc
+        - gvfs-gphoto2
+        # Desktop file and MIME handling
+        - desktop-file-utils
+        - shared-mime-info
+        - xdg-utils
+        - xdg-user-dirs
+        - xdg-user-dirs-gtk

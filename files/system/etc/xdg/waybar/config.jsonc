@@ -1,0 +1,102 @@
+{
+  "layer": "top",
+  "position": "top",
+  "height": 38,
+  "spacing": 6,
+  "margin-top": 6,
+  "margin-left": 10,
+  "margin-right": 10,
+  "modules-left": ["sway/workspaces", "sway/mode"],
+  "modules-center": ["sway/window"],
+  "modules-right": ["tray", "pulseaudio", "network", "bluetooth", "cpu", "memory", "temperature", "battery", "clock", "custom/power"],
+  "sway/workspaces": {
+    "disable-scroll": false,
+    "all-outputs": true,
+    "format": "{name}",
+    "tooltip": false
+  },
+  "sway/mode": {
+    "format": "  {}",
+    "tooltip": false
+  },
+  "sway/window": {
+    "format": "{title}",
+    "max-length": 64,
+    "tooltip": false
+  },
+  "tray": {
+    "icon-size": 18,
+    "spacing": 10
+  },
+  "pulseaudio": {
+    "format": "{icon} {volume}%",
+    "format-muted": "{icon} muted",
+    "format-icons": {
+      "default": ["\uf026", "\uf027", "\uf028"]
+    },
+    "scroll-step": 5,
+    "on-click": "pavucontrol",
+    "tooltip-format": "{desc} — {volume}%"
+  },
+  "network": {
+    "format-wifi": "\uf1eb  {essid}",
+    "format-ethernet": "\uf6ff  {ifname}",
+    "format-disconnected": "\uf127  offline",
+    "tooltip-format": "{ifname}: {ipaddr}/{cidr}\n{essid}",
+    "on-click": "nm-connection-editor"
+  },
+  "bluetooth": {
+    "format": "\uf293  {status}",
+    "format-disabled": "\uf293  off",
+    "format-connected": "\uf293  {device_alias}",
+    "tooltip-format": "{controller_alias}\n{num_connections} connected",
+    "on-click": "blueman-manager"
+  },
+  "cpu": {
+    "format": "\uf2db  {usage}%",
+    "interval": 2,
+    "tooltip": false
+  },
+  "memory": {
+    "format": "\uf538  {used:0.1f}G",
+    "interval": 4,
+    "tooltip": false
+  },
+  "temperature": {
+    "format": "\uf2c9  {temperatureC}°C",
+    "critical-threshold": 80,
+    "tooltip": false
+  },
+  "battery": {
+    "format": "{icon} {capacity}%",
+    "format-charging": "\uf0e7 {capacity}%",
+    "format-plugged": "\uf1e6 {capacity}%",
+    "format-icons": ["\uf244", "\uf243", "\uf242", "\uf241", "\uf240"],
+    "states": {
+      "warning": 30,
+      "critical": 15
+    },
+    "tooltip": false
+  },
+  "clock": {
+    "format": "\uf017  {:%a %d %b  %H:%M}",
+    "tooltip-format": "<tt>{calendar}</tt>",
+    "calendar": {
+      "mode": "month",
+      "mode-mon-col": 3,
+      "weeks-pos": "right",
+      "on-scroll": 1,
+      "format": {
+        "months": "<span color='#38bdf8'><b>{}</b></span>",
+        "days": "<span color='#f8fafc'>{}</span>",
+        "weekdays": "<span color='#94a3b8'><b>{}</b></span>",
+        "today": "<span color='#0f172a' background='#38bdf8'><b>{}</b></span>"
+      }
+    }
+  },
+  "custom/power": {
+    "format": "\uf011",
+    "tooltip": false,
+    "on-click": "wlogout -b 5 -c 0 -r 0 -m 0 --protocol layer-shell"
+  }
+}

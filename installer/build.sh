@@ -1,6 +1,6 @@
 #!/usr/bin/bash
-# Adapted from https://github.com/ublue-os/bazzite/blob/main/installer/build.sh
-# Ref: https://github.com/ondrejbudai/bootc-isos/blob/3b3a185e4a57947f57baf53d2be5aee469274f98/bazzite/src/build.sh
+# Build the Floatfin live ISO inside a bootc payload container.
+# Adapted from https://github.com/ondrejbudai/bootc-isos
 
 set -exo pipefail
 
@@ -22,7 +22,7 @@ mount -o remount,rw /proc/sys
 # container can't reach the host's container storage (Containerfile mounts can
 # only reference the build context), and a bind mount wouldn't persist into the
 # committed image anyway — so this always pulls into the payload's own storage,
-# exactly like titanoboa's bazzite example.
+# exactly like the titanoboa example.
 podman pull "$INSTALL_IMAGE_PAYLOAD"
 
 # The payload image is pre-loaded into container storage so Anaconda can
@@ -56,23 +56,18 @@ for f in "/usr/lib/modules/${kernel}/vmlinuz" "/usr/lib/modules/${kernel}/initra
     [[ -f "$f" ]] || { echo "error: required kernel file missing: $f" >&2; exit 1; }
 done
 
-# Install livesys-scripts and configure the live session from the image's own
-# session entry. Guessing from the image name broke Budgie and the Budgie-based
-# MacBook edition: both are neither "-gnome" nor KDE and must use livesys-budgie.
+# Install livesys-scripts and run the live session as Sway. Floatfin only ships
+# one desktop, but keep the detection so a future rename cannot silently pick
+# the wrong livesys configuration.
 dnf install -y livesys-scripts
 session_file="$(find /usr/share/wayland-sessions /usr/share/xsessions \
     -maxdepth 1 -type f -not -name '*gamescope*.desktop' -name '*.desktop' \
     -printf '%f\n' -quit 2>/dev/null || true)"
 case "$session_file" in
-    budgie*) livesys_session=budgie ;;
-    cosmic*) livesys_session=cosmic ;;
-    gnome*)  livesys_session=gnome ;;
-    plasma*) livesys_session=kde ;;
     sway*)   livesys_session=sway ;;
-    xfce*)   livesys_session=xfce ;;
     *)
-        livesys_session=gnome
-        echo "warning: could not identify the desktop session (${session_file:-none}); using gnome" >&2
+        livesys_session=sway
+        echo "warning: unexpected desktop session (${session_file:-none}); using sway" >&2
         ;;
 esac
 sed -i "s/^livesys_session=.*/livesys_session=${livesys_session}/" /etc/sysconfig/livesys

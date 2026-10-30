@@ -1,0 +1,69 @@
+Floatfin — Sway keybindings
+==========================
+
+Modifier: Super (the Windows / Command key), written as Mod below.
+
+Applications
+------------
+  Mod + Return         Terminal (foot)
+  Mod + d              Application launcher (wofi)
+  Mod + Shift + d      Application grid (nwg-drawer)
+  Mod + e              Files (Nemo)
+  Mod + b              Browser (Firefox)
+  Mod + t              Text editor (Pluma)
+  Mod + n              Notification centre
+  Mod + v              Clipboard history
+  Mod + p              Power menu (wlogout)
+
+Windows
+-------
+  Mod + h / j / k / l        Focus left / down / up / right
+  Mod + arrows               Focus left / down / up / right
+  Mod + Shift + h / j / k / l   Move window
+  Mod + Shift + arrows          Move window
+  Mod + Shift + b            Split horizontally
+  Mod + Shift + v            Split vertically
+  Mod + Ctrl + e             Toggle split layout
+  Mod + s                    Stacking layout
+  Mod + w                    Tabbed layout
+  Mod + f                    Fullscreen
+  Mod + Shift + Space        Toggle floating
+  Mod + Space                Toggle focus between tiled and floating
+  Mod + a                    Focus parent container
+  Mod + r                    Enter resize mode (arrows to resize, Esc to leave)
+  Mod + Shift + q            Close window
+
+Workspaces
+----------
+  Mod + 1 … 0                Switch to workspace 1 … 10
+  Mod + Shift + 1 … 0        Move window to workspace 1 … 10
+  Mod + Tab                  Previous workspace
+  Mod + Ctrl + Left / Right  Previous / next workspace
+  Mod + Ctrl + Up / Down     Focus output above / below
+  Mod + Ctrl + Shift + arrows  Move window to another output
+  Mod + Shift + minus        Move window to scratchpad
+  Mod + minus                Show scratchpad
+
+Layout
+------
+  Mod + Shift + g            Remove gaps
+  Mod + Ctrl + g             Restore gaps
+
+Screenshots
+-----------
+  Print                      Save the active output to Pictures
+  Shift + Print              Save the active window
+  Ctrl + Print               Select an area and save it
+  Mod + Shift + s            Select an area and copy it to the clipboard
+
+Session
+-------
+  Mod + Escape               Lock the screen
+  Mod + Shift + c            Reload the Sway configuration
+  Mod + Shift + r            Restart Sway in place
+  Mod + Shift + e            Exit Floatfin (with confirmation)
+  Mod + Shift + w            Show or hide the status bar
+  Mod + Shift + /            Show this cheat sheet
+
+Media and hardware keys are handled by Fedora's Sway defaults: volume,
+microphone mute, brightness and player controls work out of the box.

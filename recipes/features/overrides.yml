@@ -1,0 +1,52 @@
+# yaml-language-server: $schema=https://schema.blue-build.org/module-stage-list-v1.json
+# Final image policy: enable the services Floatfin expects, switch off the ones
+# that only slow boot, then stamp the OS identity and trim leftover Fedora
+# background jobs. Every systemd action is guarded so the three Fedora channels
+# keep building even if a unit is renamed upstream.
+modules:
+  - type: script
+    snippets:
+      - |
+        set -euo pipefail
+
+        unit_exists() {
+            [[ -e "/usr/lib/systemd/system/$1" || -e "/etc/systemd/system/$1" ]] \
+                || [[ -e "/usr/lib/systemd/user/$1" || -e "/etc/systemd/user/$1" ]]
+        }
+
+        enable_unit() {
+            if unit_exists "$1"; then
+                systemctl enable "$1" >/dev/null 2>&1 || true
+            fi
+        }
+
+        disable_unit() {
+            if unit_exists "$1"; then
+                systemctl disable "$1" >/dev/null 2>&1 || true
+            fi
+        }
+
+        # Remote admin, containers, Cockpit, automatic image and Flatpak updates
+        enable_unit sshd.socket
+        enable_unit podman.socket
+        enable_unit cockpit.socket
+        enable_unit rpm-ostreed-automatic.timer
+        enable_unit flatpak-system-update.timer
+        enable_unit fstrim.timer
+        enable_unit bluetooth.service
+
+        # Nothing in Floatfin waits for the network during boot
+        disable_unit NetworkManager-wait-online.service
+        disable_unit tailscaled.service
+        disable_unit docker.service
+        disable_unit docker.socket
+
+        systemctl set-default graphical.target >/dev/null 2>&1 || true
+        echo "Floatfin service policy applied."
+
+  - type: script
+    scripts:
+      - set-os-release.sh
+      - clean-base-motd.sh
+      - render-fastfetch-logo.sh
+      - optimize-sway.sh

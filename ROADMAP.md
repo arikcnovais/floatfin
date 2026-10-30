@@ -1,117 +1,100 @@
 # Roadmap
 
-This page explains what is finished, what is being worked on, and what is still open. It is a plan, not a promise: the order can change when a base image, a package, or a test result forces a different choice.
+Floatfin is a small layer on Fedora Sway Atomic. The plan is deliberately narrow: keep the base current, keep the desktop coherent, and avoid inventing a second package manager, a custom CLI or a parallel desktop stack.
 
-## How changes are approved
+This page is a plan, not a promise. Fedora release dates, package availability and real-hardware testing can change the order.
 
-- **Keep the image light.** A new package must replace something, be needed by a feature in the README, or already be installed but unused.
-- **Only ship working builds.** Every edition must build. A service is enabled only after the package that owns it is installed.
-- **Measure before claiming an improvement.** Speed and memory changes need numbers from real hardware, not guesses.
+## Principles
 
-## What is done
+- **Fedora is the base.** Every channel is built from `quay.io/fedora-ostree-desktops/sway-atomic` and Fedora repositories. RPM Fusion is the only third-party repository, and only for codecs, Steam and hardware video decode.
+- **Three channels, one desktop.** `gts`, `stable` and `latest` differ only in the Fedora version. A feature that works on one channel should work on all three.
+- **No custom meta-command.** System work belongs to `bootc`, `rpm-ostree`, `systemctl`, `swaymsg` and the desktop applications themselves. `floatfin wallpaper` is the one exception: a thin wrapper over `swaymsg output '*' bg`.
+- **Configure, do not fork.** Sway, Waybar, nwg-dock and the rest are stock Fedora packages, extended through `/etc` drop-ins and XDG configuration.
+- **Measure before claiming.** Performance or memory improvements need numbers from real hardware.
 
-### Sky Shell
+## Done
 
-- Weather or Not is enabled. It was already installed, so this adds no extra download.
-- The calendar shows week numbers.
-- Night light runs from 21:00 to 07:00.
-- Just Perfection hides the airplane-mode and backlight tiles so the quick-settings grid fits small screens. Both tiles can be restored from Just Perfection's preferences.
-- Every build checks that the enabled GNOME extensions support the GNOME version in that image. If one does not, the build fails with the extension name and the versions it supports. The same check runs on a live system through `float doctor`.
-- `float sky` turns the desktop into a small terminal control panel: curated presets, any shipped wallpaper, accent color, light/dark, a random look, a focus mode, and a reset to the default. It only writes user settings, so it works on every edition and survives image updates.
+### Channels and builds
 
-### System and updates
+- Retired the Budgie, Floatite, Silverblue, MacBook and latency editions, and every recipe, feature, script and asset that belonged only to them.
+- Three recipes now share one feature set:
+  - `floatfin-gts.yml` → Fedora 43, weekly.
+  - `floatfin-stable.yml` → Fedora 44, daily.
+  - `floatfin-latest.yml` → Fedora 44, daily.
+- `set-os-release.sh` derives the channel from the Fedora version, so moving a channel to a new Fedora release needs no recipe rewrite.
+- Image signing, cosign verification, the daily/weekly workflows and the three-ISO matrix are wired up.
 
-- Silverblue keeps Fedora's automatic update timers. On Universal Blue images, `uupd` handles updates instead.
-- Bazzite gets the same desktop defaults and admin sockets as the other editions.
-- `Ctrl+Alt+T` opens a terminal on every edition.
-- Homebrew (a package manager for command-line tools) is available on the Silverblue edition through the pre-seeded `ublue-os/packages` COPR (a Fedora package repository).
+### Sway desktop
 
-### Everyday tools
+- Eight drop-ins in `/etc/sway/config.d/` cover variables, input, window rules, look, keybindings, autostart, the bar and idle/lock.
+- The keymap is smaller and more memorable than Fedora's default: home-row focus and movement, consistent workspace binds, explicit split and layout keys, a resize mode, scratchpad, clipboard history, screenshots and a power menu.
+- Waybar has workspaces, window title, tray, audio, network, Bluetooth, CPU, memory, temperature, battery, calendar and power.
+- nwg-dock is pinned and themed on first login; nwg-drawer uses a Floatfin stylesheet and opens Nemo or the current window manager.
+- SwayNotificationCenter, wlogout, swaylock, swayidle, cliphist, grim/slurp/grimshot, PolicyKit and GNOME Keyring are part of the session.
+- The full keybinding list ships at `/usr/share/floatfin/keybinds.txt` and opens with `Super + Shift + /`.
 
-- `float` now includes the actions people need after installation: `status`, `update`, `verify`, `rebase`, and `rollback`.
-- `float doctor` reports what differs from the stock image: disabled services, missing packages, signing keys, update timers, extension compatibility, shell files, Qt/Wayland, portals, FUSE, Budgie packages, and failed units.
-- bash, zsh and fish share one integration layer: the same environment, guarded aliases, Starship prompt, zoxide, atuin, fzf and `float` completions. zsh and fish are installed on every edition and registered in `/etc/shells`; `float shell set` switches the login shell.
-- `float shell aliases on|off` turns the eza/bat/rg/... short names off per user without removing the tools.
+### Applications and integration
 
-### Desktop integration
+- GTK 3 application set: Nemo, Pluma, Engrampa, Atril, Eye of MATE, Galculator, GParted, GNOME Disk Utility, Simple Scan, Seahorse, LXAppearance, Yad, Pavucontrol, Blueman, NetworkManager connection editor, Transmission GTK and Celluloid.
+- Adwaita GTK 3 theme, Papirus Dark icons, Noto Sans, matching GTK 3 and GTK 4 settings, and `lxappearance` for per-user changes.
+- Qt 6 on Wayland with the Adwaita decoration plugin, and portals for file dialogs, screenshots and screencasting.
+- FUSE 2 and 3, `fuse-overlayfs`, `sshfs` and NTFS-3G.
+- RPM Fusion codecs with a build-time check that fails if a required codec package is missing.
+- Fonts, terminal tooling and one shared shell environment for bash, zsh and fish.
+- SSH, Cockpit, Podman/Buildah/Skopeo, Distrobox, libvirt/virt-manager, Steam, GameMode, Gamescope and MangoHud.
+- A conservative service policy that enables what Floatfin needs and disables noisy or irrelevant Fedora units, guarded by unit-existence checks.
 
-- Qt 6 apps run natively on Wayland, with Adwaita-style window decorations from `qt6-qtwayland-adwaita-decoration`; Qt reads the GTK font and icon theme from GSettings instead of a global platform-theme override.
-- `xdg-desktop-portal-gtk` provides the file picker on Budgie; the GNOME editions keep the GNOME portal.
-- FUSE 2 and 3, fuse-overlayfs, sshfs, NTFS-3G and AppImage runtimes are installed on every edition. `float fuse mount` wraps sshfs with reconnect and keepalive options.
-- `float integration` reports GTK, Qt, portals and FUSE; `float fuse` and `float budgie` cover the rest.
-- `float-terminal` is the default terminal launcher on every edition (Ptyxis on GNOME, Konsole on Budgie), so Ctrl+Alt+T cannot point at a missing binary.
+### Branding
 
-### Budgie
+- `/usr/share/backgrounds/floatfin/riolus-stance-drawn-by-nullma.png` is the default wallpaper used by Sway and swaylock, and is the Riolu artwork used for the project logo.
+- The Plymouth watermark, fastfetch card, OS identity, installer labels and website all use the Floatfin name.
+- `branding/floatfin.png` is the single logo source, copied into `/usr/share/pixmaps/floatfin.png` and the Plymouth spinner watermark.
+- `floatfin wallpaper` lists, sets, cycles, randomises and restores the shipped wallpapers, and survives login.
+- The installer builds `Floatfin-Live`, `Floatfin-Latest-Live` and `Floatfin-GTS-Live` ISOs.
 
-- Budgie 10.10 on labwc is the base. The edition adds Qt Wayland (Konsole, Dolphin, Kate, Ark and Discover are Qt apps), `gtklock` (Fedora retired budgie-screensaver), `budgie-desktop-view`, a PDF viewer, Disks, and GVfs MTP/AFC/SMB backends for phones and network shares.
-- Budgie's dark panel and the terminal default are set in the gschema override; `float budgie dark|light` and `float budgie icons` only write user settings.
-- Fedora's automatic update timer stays enabled on Budgie and Silverblue because neither base ships `uupd`.
+## Next
 
-### Codecs
+### Validate on real hardware
 
-- The Silverblue, Budgie and MacBook editions enable RPM Fusion free and nonfree and install `libavcodec-freeworld`, `gstreamer1-plugins-bad-freeworld`, `gstreamer1-plugins-ugly`, `gstreamer1-plugin-openh264`, `ffmpeg`, `mesa-va-drivers-freeworld` and `libva-intel-media-driver`.
-- Installing the freeworld packages replaces Fedora's `ffmpeg-free`/`libavcodec-free` stubs in the same transaction; the build fails if the codec packages are missing afterwards.
-- `libdvdcss` is not distributed by RPM Fusion and is not shipped; DVDs must be unencrypted for playback.
+- Boot each live ISO in UEFI mode, install to disk, and confirm the installed system reaches Sway, Waybar and the dock.
+- Test hybrid graphics, external displays, HiDPI scaling, touchpads, suspend/resume and Bluetooth audio.
+- Confirm that `bootc switch`, `bootc upgrade` and `bootc rollback` preserve `/etc` and home, and that the previous deployment remains bootable.
+- Check the installer with plain partitions, LVM and Btrfs, and with an existing Windows dual-boot.
 
-### MacBook edition
+### Desktop polish
 
-- `floatfin:macbook` is built on the Budgie edition. It builds Broadcom's `wl` module from RPM Fusion's `akmod-wl` during the image build, for the exact kernel in the image, and removes the compiler/kernel-devel/akmod toolchain afterwards.
-- `mem_sleep_default=deep` gives these machines working S3 suspend; `thermald` is enabled and `lm_sensors`/`powertop` are installed.
-- Covers the BCM4331/BCM4360/BCM4352 cards that need `wl`; the newer BCM43602/BCM4350 are handled by the in-kernel `brcmfmac` driver. The module is unsigned, so Secure Boot must be off or the module signed and enrolled in MOK.
+- Add a first-login “welcome” action that points at the cheat sheet and the wallpaper directory without becoming a wizard. A static `.desktop` file or a one-line notification is enough.
+- Decide whether the dock should autohide by default on small screens, and expose the choice through `~/.config/nwg-dock/`.
+- Review `nwg-dock` pin IDs against every installed desktop file, and keep the pinned list aligned with the GTK application set.
+- Add a Sway `mode` overlay for resize and a visible indicator in Waybar.
+- Give the lock screen and power menu a final pass with the new wallpaper art.
+- Add per-output scale examples to the documentation for 1080p, 1440p and 4K displays.
 
-### Gaming
+### Branding
 
-- GOverlay is installed as a Flatpak (a packaging format for desktop apps) on first boot for building MangoHud configurations.
-- ProtonUp-Qt is installed as a Flatpak on first boot for Proton and Wine GE builds.
-- `gamemode`, `gamescope`, and 32-bit `mangohud` stay in sync with the Fedora release, and `float gaming` explains the Steam launch options.
-- Lutris and Bottles were reviewed. Both are available as Flatpaks but are not preinstalled, because they are large, change often, and duplicate Steam's Proton management.
+- Add a proper social preview image and favicon derived from `branding/floatfin.png`.
+- Replace the generated SVG marks still used by the website with the logo.
 
-### Optional latency image
+### Packaging
 
-- `floatfin:latency` includes a `latency-performance` tuned profile.
-- It also uses these kernel arguments for testing: `preempt=full`, `split_lock_detect=off`, `nowatchdog`, and `amd_pstate=active`.
-- zram with lz4 (compressed RAM that acts like extra memory) is configured for low-memory machines.
-- `float latency` records scheduling latency with cyclictest, boot time with `systemd-analyze`, and the MangoHud setup for games. Results are saved to `~/float-latency-<timestamp>.log`.
+- Audit every feature for packages that exist on Fedora 43 and 44. `skip-unavailable` keeps the older channel building, but silently dropped packages should be documented or replaced.
+- Re-check RPM Fusion package names after each Fedora release, especially `libavcodec-freeworld`, `mesa-va-drivers-freeworld` and `steam`.
+- Confirm that `libva-intel-media-driver` is the right choice for current Intel GPUs and document the AMD equivalent.
+- Evaluate `xdg-desktop-portal-gnome` against `-gtk` and `-wlr` for screen sharing in Firefox and Chromium.
 
-## What is next
+### Fedora 45 and beyond
 
-### Sky Shell
-
-- Review the extension set on every GNOME release and remove anything GNOME now does natively. For example, if GNOME gains built-in clipboard history, Clipboard History can go.
-- Sky Shell, wallpaper, font, and branding updates should arrive with the next scheduled build. Users should not need to do anything.
-
-### Lower latency
-
-- Evaluate the CachyOS kernel (an alternative kernel tuned for speed) from the `bieszczaders/kernel-cachyos` COPR. It must install with `kernel-install` and survive updates and rollbacks.
-- Ship the CachyOS kernel only in the separate `floatfin:latency` tag first, so a bad boot cannot affect the main images.
-- Document Secure Boot. COPR kernels are not signed by Fedora, so users would need to enrol a MOK key (a key they trust in Secure Boot) or turn Secure Boot off.
-- Audit kernel modules and 32-bit graphics libraries before promoting a new kernel.
-- Try `scx_lavd` for gaming and `scx_bpfland` for desktop use from `scx-scheds`. These are schedulers: they decide which program runs next. Apply them per session, not to the default image.
-- Evaluate `ananicy-cpp`, which adjusts program priority automatically. It is not packaged in Fedora 44, and no third-party scheduler repository has been added.
-
-### Gaming tools
-
-- Evaluate LACT for GPU clocks, fans, and power limits.
-- Evaluate Protontricks for per-game Windows dependency fixes.
-- Evaluate Faugus Launcher and Heroic as Flatpaks.
-
-### Fedora 45
-
-This work is blocked for now. As of 28 October 2026, the Bluefin, Bazzite, and Silverblue bases still build on Fedora 44, so there is nothing to move to yet.
-
-- Move `floatfin-latest` to the Fedora 45 Bluefin builds, `floatite` to the matching Bazzite release, and Silverblue to 45. GTS stays one release behind.
-- Re-check every enabled extension against GNOME 51 on extensions.gnome.org before the move.
-- Re-check package names that have changed before, including `cockpit-ws`, `mangohud.i686`, the `negativo17` gaming packages, and the `ublue-*` COPR packages.
-- Rebuild the live ISO, boot it, and test Secure Boot, the installer, the Plymouth watermark, and the wallpaper picker.
-- Re-run the signing flow and confirm `cosign verify --key cosign.pub` against a freshly built image.
+- Move `stable` and `latest` to Fedora 45 only after the base has settled, then move `gts` to 44. The channel names stay the same; the base versions move.
+- Re-check package renames, systemd unit names and Sway defaults before each move.
+- Rebuild and boot every ISO after the move, then re-run `cosign verify` against a freshly published image.
 
 ## Known gaps
 
-- The MacBook edition's `wl` module is unsigned. Secure Boot must be turned off (or the module signed and enrolled with MOK) before Wi-Fi works.
-- The MacBook FaceTime HD camera needs the out-of-tree `facetimehd` driver and is not supported. T2 Macs (2018 and newer) are out of scope.
-- The Universal Blue Onyx and silverblue-main images still track Fedora 41, so the Budgie and Silverblue editions stay on the Fedora Atomic quay.io bases for Fedora 44. Revisit when Universal Blue publishes a 44-based Budgie image.
-- RPM Fusion codecs on the Silverblue and Budgie editions switch the non-free repo away from negativo17. The VLC and gaming packages installed earlier in the build stay in the image, but the two repo families are not mixed afterwards.
-- The latency tag has no published before-and-after measurements yet. The test tool ships, but the numbers must come from the same hardware running both images.
-- The CachyOS kernel, `ananicy-cpp`, and the `scx` schedulers are not shipped. They need packaging, Secure Boot guidance, and measurements first.
-- Nothing checks that an enabled system service actually exists before the build enables it. A small pre-flight check would catch that earlier.
-- ISO downloads expire after 7 days, so the download page depends on a recent successful build.
+- The wallpapers ship as supplied; artwork credits belong with the images.
+- The desktop has not yet been tested on physical hardware across all three channels.
+- The live ISO inherits the titanoboa installer. Secure Boot enrollment of a custom key is not part of Floatfin, because the image does not build out-of-tree kernel modules; Fedora's signed kernel and shim are used as-is.
+- `download-iso.sh` depends on the archived `build-container-installer` image. The supported release path is the titanoboa workflow.
+- Encrypted DVDs are not supported (`libdvdcss` is not distributed by RPM Fusion).
+- Sway uses static wallpapers. The dynamic day/night XML files ship for compatibility but are not driven by the Sway session.
+- The website download card depends on GitHub Actions artifacts, which expire after seven days.
+- There is no automated test that boots an image. Build and syntax validation run in CI; runtime testing is manual.

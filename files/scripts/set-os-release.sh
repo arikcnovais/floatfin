@@ -1,26 +1,22 @@
 #!/usr/bin/bash
 set -euo pipefail
 
-# Rewrites /usr/lib/os-release so the OS identifies itself as Floatfin
-# everywhere: Settings -> About, the live-ISO installer branding, CPE_NAME,
-# DEFAULT_HOSTNAME and so on. The output follows the same structure Universal
-# Blue's Bluefin uses.
+# Rewrites /usr/lib/os-release so Floatfin identifies itself everywhere:
+# Settings/About equivalents, the live installer, fastfetch, Cockpit,
+# DEFAULT_HOSTNAME and the boot experience.
 #
-# The flavor is detected from the base image's own os-release ID, so this file
-# keeps working through base-image and Fedora version bumps with no edits:
+# The Fedora release is preserved from the base image, so this file keeps
+# working when a channel moves to a newer Fedora. The channel name is inferred
+# from VERSION_ID:
 #
-#   base ID is bluefin  -> "Floatfin"
-#   base ID is bazzite  -> "Floatite"
-#   anything else       -> "Floatfin"
+#   43 -> gts
+#   44 -> stable
+#   45 -> latest
 #
-# Fields that describe the underlying OS (VERSION_ID, VERSION_CODENAME,
-# VARIANT, SUPPORT_END, ...) are preserved from the base image, which keeps
-# the file correct when the recipes move between Fedora releases.
-#
-# Overridable via the environment: IMAGE_NAME, IMAGE_ID, IMAGE_HOSTNAME,
-# IMAGE_HOME_URL, IMAGE_DOCUMENTATION_URL, IMAGE_SUPPORT_URL,
-# IMAGE_BUG_REPORT_URL, RELEASE_TYPE. OUT_OS_RELEASE and BASE_OS_RELEASE are
-# also overridable for testing / cross-compiling.
+# Overridable via the environment for testing or for an out-of-tree build:
+# IMAGE_NAME, IMAGE_ID, IMAGE_HOSTNAME, RELEASE_TYPE, IMAGE_HOME_URL,
+# IMAGE_DOCUMENTATION_URL, IMAGE_SUPPORT_URL, IMAGE_BUG_REPORT_URL,
+# OUT_OS_RELEASE and BASE_OS_RELEASE.
 
 BASE_OS_RELEASE="${BASE_OS_RELEASE:-/etc/os-release}"
 OUT_OS_RELEASE="${OUT_OS_RELEASE:-/usr/lib/os-release}"
@@ -31,45 +27,35 @@ get_kv() {
     return 0
 }
 
-BASE_ID="$(get_kv ID)"
-BASE_ID="${BASE_ID:-fedora}"
 BASE_ID_LIKE="$(get_kv ID_LIKE)"
 BASE_VERSION_ID="$(get_kv VERSION_ID)"
 BASE_VERSION_CODENAME="$(get_kv VERSION_CODENAME)"
-BASE_VARIANT="$(get_kv VARIANT)"
-BASE_VARIANT_ID="$(get_kv VARIANT_ID)"
 BASE_SUPPORT_END="$(get_kv SUPPORT_END)"
 
-case "$BASE_ID" in
-    bluefin*)
-        IMAGE_NAME="${IMAGE_NAME:-Floatfin}"
-        IMAGE_ID="${IMAGE_ID:-floatfin}"
-        IMAGE_HOSTNAME="${IMAGE_HOSTNAME:-floatfin}"
-        ;;
-    bazzite*)
-        IMAGE_NAME="${IMAGE_NAME:-Floatite}"
-        IMAGE_ID="${IMAGE_ID:-floatite}"
-        IMAGE_HOSTNAME="${IMAGE_HOSTNAME:-floatite}"
-        ;;
-    *)
-        IMAGE_NAME="${IMAGE_NAME:-Floatfin}"
-        IMAGE_ID="${IMAGE_ID:-floatfin}"
-        IMAGE_HOSTNAME="${IMAGE_HOSTNAME:-floatfin}"
-        ;;
-esac
+IMAGE_NAME="${IMAGE_NAME:-Floatfin}"
+IMAGE_ID="${IMAGE_ID:-floatfin}"
+IMAGE_HOSTNAME="${IMAGE_HOSTNAME:-floatfin}"
 
-RELEASE_TYPE="${RELEASE_TYPE:-stable}"
+if [[ -z "${RELEASE_TYPE:-}" ]]; then
+    case "$BASE_VERSION_ID" in
+        43) RELEASE_TYPE=gts ;;
+        44) RELEASE_TYPE=stable ;;
+        45) RELEASE_TYPE=latest ;;
+        *)  RELEASE_TYPE=stable ;;
+    esac
+fi
+
 IMAGE_HOME_URL="${IMAGE_HOME_URL:-https://github.com/arikcnovais/floatfin}"
 IMAGE_DOCUMENTATION_URL="${IMAGE_DOCUMENTATION_URL:-https://github.com/arikcnovais/floatfin#readme}"
 IMAGE_SUPPORT_URL="${IMAGE_SUPPORT_URL:-https://github.com/arikcnovais/floatfin/issues}"
 IMAGE_BUG_REPORT_URL="${IMAGE_BUG_REPORT_URL:-https://github.com/arikcnovais/floatfin/issues}"
 
-# Bluefin-style build stamp: <channel>-<v>.YYYYMMDD.1
-VERSION="$RELEASE_TYPE-$BASE_VERSION_ID.$(date -u +%Y%m%d).1"
+# Floatfin build stamp: <channel>-<fedora>.YYYYMMDD.1
+VERSION="${RELEASE_TYPE}-${BASE_VERSION_ID}.$(date -u +%Y%m%d).1"
 
 {
     printf 'NAME="%s"\n' "$IMAGE_NAME"
-    printf 'VERSION="%s (%s)"\n' "$VERSION" "${BASE_VARIANT:-Silverblue}"
+    printf 'VERSION="%s (%s)"\n' "$VERSION" "$RELEASE_TYPE"
     printf 'RELEASE_TYPE=%s\n' "$RELEASE_TYPE"
     printf 'ID=%s\n' "$IMAGE_ID"
     printf 'ID_LIKE="%s"\n' "${BASE_ID_LIKE:-fedora}"
@@ -77,9 +63,9 @@ VERSION="$RELEASE_TYPE-$BASE_VERSION_ID.$(date -u +%Y%m%d).1"
     if [[ -n "$BASE_VERSION_CODENAME" ]]; then
         printf 'VERSION_CODENAME="%s"\n' "$BASE_VERSION_CODENAME"
     fi
-    printf 'PRETTY_NAME="%s (Version: %s)"\n' "$IMAGE_NAME" "$VERSION"
-    printf 'ANSI_COLOR="0;38;2;60;110;180"\n'
-    printf 'LOGO=fedora-logo-icon\n'
+    printf 'PRETTY_NAME="%s"\n' "$IMAGE_NAME"
+    printf 'ANSI_COLOR="0;38;2;56;189;248"\n'
+    printf 'LOGO=floatfin\n'
     printf 'CPE_NAME="cpe:/o:%s:%s:%s"\n' "$IMAGE_ID" "$IMAGE_ID" "$BASE_VERSION_ID"
     printf 'DEFAULT_HOSTNAME="%s"\n' "$IMAGE_HOSTNAME"
     printf 'HOME_URL="%s"\n' "$IMAGE_HOME_URL"
@@ -89,8 +75,10 @@ VERSION="$RELEASE_TYPE-$BASE_VERSION_ID.$(date -u +%Y%m%d).1"
     if [[ -n "$BASE_SUPPORT_END" ]]; then
         printf 'SUPPORT_END=%s\n' "$BASE_SUPPORT_END"
     fi
-    printf 'VARIANT="%s"\n' "${BASE_VARIANT:-Silverblue}"
-    printf 'VARIANT_ID="%s"\n' "${BASE_VARIANT_ID:-silverblue}"
+    printf 'VARIANT="%s"\n' "$IMAGE_NAME"
+    printf 'VARIANT_ID="%s"\n' "$IMAGE_ID"
 } > "$OUT_OS_RELEASE"
 
-echo "Wrote $OUT_OS_RELEASE: $IMAGE_NAME ($IMAGE_ID), Fedora-like $BASE_VERSION_ID"
+printf 'Floatfin release %s (%s)\n' "$BASE_VERSION_ID" "$RELEASE_TYPE" > /etc/system-release
+
+echo "Wrote $OUT_OS_RELEASE: $IMAGE_NAME ($IMAGE_ID), channel $RELEASE_TYPE, Fedora $BASE_VERSION_ID"

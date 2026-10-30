@@ -23,18 +23,16 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # Main edition, based on Bluefin DX.
+          # All three Floatfin channels, one ISO each.
           - name: floatfin
             tag: stable
             label: Floatfin-Live
-          # Experimental Budgie edition (Fedora Budgie Atomic base).
           - name: floatfin
-            tag: budgie
-            label: Floatfin-Budgie-Live
-          # Budgie-based MacBook 2012-2017 edition.
+            tag: latest
+            label: Floatfin-Latest-Live
           - name: floatfin
-            tag: macbook
-            label: Floatfin-MacBook-Live
+            tag: gts
+            label: Floatfin-GTS-Live
     steps:
       - name: Free Disk Space (Ubuntu)
         uses: jlumbroso/free-disk-space@54081f138730dfa15788a46383842cd2f914a1be # v1.3.1
@@ -67,9 +65,9 @@ jobs:
       - name: Build Container Image
         run: |
           IMAGE="ghcr.io/${{ steps.repo_owner_case.outputs.lowercase }}/${{ matrix.name }}:${{ matrix.tag }}"
-          # Keep a cache per tag: the three floatfin rows run in parallel and
+          # Keep a cache per tag: the three Floatfin rows run in parallel and
           # must not overwrite each other's build cache.
-          CACHE_REPO="ghcr.io/${{ steps.repo_owner_case.outputs.lowercase }}/floatfin-iso-cache-${{ matrix.name }}-${{ matrix.tag }}"
+          CACHE_REPO="ghcr.io/${{ steps.repo_owner_case.outputs.lowercase }}/floatfin-iso-cache-${{ matrix.tag }}"
           echo "${{ github.token }}" | sudo podman login ghcr.io -u "${{ github.actor }}" --password-stdin
           # note: buildah's cache flags take a bare repository reference (no
           # tag/digest and no BuildKit "type=registry,ref=...,mode=max" syntax),

@@ -1,8 +1,0 @@
-[org/gnome/shell]
-# Sky Shell: the curated Floatfin extension set. Installed system-wide by
-# recipes/features/sky-shell.yml and configured in 11-extension-settings.
-# AppIndicator, Caffeine and Dash to Dock are system extensions here:
-# AppIndicator ships in the base image (gnome-shell-extension-appindicator on
-# Silverblue). Dash to Dock ships in the Bluefin base and is installed from
-# the Fedora RPM on the bases that lack it (sky-shell.yml).
-enabled-extensions=['appindicatorsupport@rgcjonas.gmail.com', 'caffeine@patapon.info', 'accent-directories@taiwbi.com', 'blur-my-shell@aunetx', 'dash-to-dock@micxgx.gmail.com', 'clipboard-history@alexsaveau.dev', 'tilingshell@ferrarodomenico.com', 'just-perfection-desktop@just-perfection', 'space-bar@luchrioh', 'AlphabeticalAppGrid@stuarthayhurst', 'weatherornot@somepaulo.github.io']

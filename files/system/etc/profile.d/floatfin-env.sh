@@ -1,18 +1,13 @@
 # shellcheck shell=sh
 # Floatfin environment — shared by bash and zsh, login and non-login shells.
 #
-# Fedora sources /etc/profile.d/*.sh from /etc/profile (login shells) and from
-# /etc/bashrc and /etc/zshrc (interactive shells), so one file covers all four
-# cases. Plain POSIX sh syntax only: /etc/zshrc sources this file with
-# `emulate -L ksh`, and sh login shells read it too.
-#
-# This file sets environment only. Aliases, prompts and shell plugins live in
-# /etc/profile.d/floatfin-shell.sh (bash/zsh) and
-# /etc/fish/conf.d/floatfin.fish (fish).
+# Environment only. Aliases and shell-specific initialisation live in
+# /etc/profile.d/floatfin-shell.sh (bash/zsh), /etc/zsh/floatfin.zsh and
+# /etc/fish/conf.d/floatfin.fish.
 #
 # Opt-outs, all per-user:
-#   ~/.config/floatfin/no-aliases   skip the alias layer
-#   ~/.config/no-show-user-motd     skip the login greeting
+#   ~/.config/floatfin/no-greeting   skip the login card
+#   ~/.config/floatfin/no-aliases    skip the alias layer
 
 if [ -n "${FLOATFIN_ENV_LOADED-}" ]; then
     :
@@ -20,76 +15,31 @@ else
     FLOATFIN_ENV_LOADED=1
     export FLOATFIN_ENV_LOADED
 
-    # --- PATH: user-owned tool directories ---------------------------------
-    # Homebrew, pip --user, cargo and friends all land in the home directory on
-    # an atomic system. ~/.local/bin first, so a user override always wins.
-    _floatfin_path_prepend() {
-        case ":${PATH}:" in
-            *":$1:"*) ;;
-            *) PATH="$1:${PATH}" ;;
-        esac
-    }
-    for _floatfin_dir in "${HOME}/.local/bin" "${HOME}/bin"; do
-        [ -d "$_floatfin_dir" ] && _floatfin_path_prepend "$_floatfin_dir"
-    done
+    # User-owned tool directories come first so a local install wins over the
+    # system copy. This is the normal pattern on an immutable system.
+    case ":${PATH}:" in
+        *":${HOME}/.local/bin:"*) ;;
+        *) PATH="${HOME}/.local/bin:${PATH}" ;;
+    esac
+    export PATH
 
-    # --- Homebrew ----------------------------------------------------------
-    # Bluefin and Floatite ship it; the Silverblue and Budgie editions install
-    # it through ublue-brew. brew's own shellenv is the supported way to get
-    # HOMEBREW_PREFIX, MANPATH and INFOPATH right, and setting the prefix
-    # marker keeps this from running twice in nested shells.
-    if [ -z "${HOMEBREW_PREFIX-}" ]; then
-        for _floatfin_brew in /home/linuxbrew/.linuxbrew/bin/brew /opt/homebrew/bin/brew; do
-            if [ -x "$_floatfin_brew" ]; then
-                eval "$("$_floatfin_brew" shellenv)"
-                break
-            fi
-        done
+    # Editors and pagers that exist on a stock Floatfin image.
+    if command -v nano >/dev/null 2>&1; then
+        EDITOR="${EDITOR:-nano}"
+        VISUAL="${VISUAL:-$EDITOR}"
+        export EDITOR VISUAL
     fi
+    PAGER="${PAGER:-less}"
+    LESS="${LESS:--R}"
+    export PAGER LESS
 
-    # --- Login banner ------------------------------------------------------
-    # One config path for bash, zsh, fish and `float fetch`. The JSONC file is
-    # what Floatfin ships; the JSON fallback covers a base image (or an older
-    # Floatfin) that only has the plain file.
-    if [ -z "${FLOATFIN_FASTFETCH_CONFIG-}" ]; then
-        if [ -r /usr/share/ublue-os/fastfetch.jsonc ]; then
-            FLOATFIN_FASTFETCH_CONFIG=/usr/share/ublue-os/fastfetch.jsonc
-        elif [ -r /usr/share/ublue-os/fastfetch.json ]; then
-            FLOATFIN_FASTFETCH_CONFIG=/usr/share/ublue-os/fastfetch.json
-        fi
-        [ -n "${FLOATFIN_FASTFETCH_CONFIG-}" ] && export FLOATFIN_FASTFETCH_CONFIG
-    fi
+    # Modern CLI defaults.
+    BAT_THEME="${BAT_THEME:-ansi}"
+    EZA_ICON_SPACING="${EZA_ICON_SPACING:-2}"
+    FZF_DEFAULT_OPTS="${FZF_DEFAULT_OPTS:---height 40% --layout=reverse --border=rounded --info=inline}"
+    export BAT_THEME EZA_ICON_SPACING FZF_DEFAULT_OPTS
 
-    # --- Prompt configuration ----------------------------------------------
-    # Starship is not packaged in Fedora, so only point it at the image config
-    # when it exists and the user has not written their own.
-    if [ -z "${STARSHIP_CONFIG-}" ] && [ -r /etc/starship.toml ] \
-        && [ ! -f "${XDG_CONFIG_HOME:-${HOME}/.config}/starship.toml" ]; then
-        STARSHIP_CONFIG=/etc/starship.toml
-        export STARSHIP_CONFIG
-    fi
-
-    # --- Small, unsurprising defaults --------------------------------------
-    if [ -z "${EDITOR-}" ]; then
-        if command -v hx >/dev/null 2>&1; then
-            EDITOR=hx
-        elif command -v vi >/dev/null 2>&1; then
-            EDITOR='vi'
-        fi
-        [ -n "${EDITOR-}" ] && export EDITOR
-    fi
-    if [ -z "${VISUAL-}" ] && [ -n "${EDITOR-}" ]; then
-        VISUAL="$EDITOR"
-        export VISUAL
-    fi
-
-    # fzf is installed in devops.yml. These options make it a bordered,
-    # bottom-up picker instead of a full-screen list.
-    if [ -z "${FZF_DEFAULT_OPTS-}" ] && command -v fzf >/dev/null 2>&1; then
-        FZF_DEFAULT_OPTS='--height=60% --layout=reverse --border --info=inline'
-        export FZF_DEFAULT_OPTS
-    fi
-
-    unset _floatfin_dir _floatfin_brew
-    unset -f _floatfin_path_prepend 2>/dev/null || true
+    # Keep man pages readable in any terminal.
+    MANPAGER="${MANPAGER:-less -R}"
+    export MANPAGER
 fi

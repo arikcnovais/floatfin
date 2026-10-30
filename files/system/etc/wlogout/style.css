@@ -1,0 +1,44 @@
+/*
+ * Floatfin wlogout theme.
+ * A full-screen dimmed layer with five large, calm buttons.
+ */
+
+window {
+    background-color: rgba(2, 6, 23, 0.78);
+    font-family: "Noto Sans", sans-serif;
+    font-size: 14px;
+}
+
+button {
+    background: rgba(15, 23, 42, 0.94);
+    border: 1px solid rgba(56, 189, 248, 0.22);
+    border-radius: 20px;
+    color: #e2e8f0;
+    margin: 12px;
+    padding: 18px 28px;
+    min-width: 150px;
+    min-height: 150px;
+    transition: all 160ms ease;
+}
+
+button:hover {
+    background: rgba(30, 41, 59, 0.98);
+    border-color: #38bdf8;
+    color: #f8fafc;
+    box-shadow: 0 10px 30px rgba(56, 189, 248, 0.18);
+}
+
+button:focus {
+    border-color: #38bdf8;
+    outline: none;
+}
+
+label {
+    color: #cbd5e1;
+    font-size: 15px;
+    margin-top: 8px;
+}
+
+image {
+    color: #38bdf8;
+}

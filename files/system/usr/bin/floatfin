@@ -1,0 +1,173 @@
+#!/usr/bin/bash
+# floatfin — the small Floatfin command.
+#
+# It manages wallpapers and nothing else. System work stays with bootc,
+# rpm-ostree, systemctl and swaymsg; this is not a second package manager.
+#
+#   floatfin wallpaper list        every wallpaper shipped in the image
+#   floatfin wallpaper current     the wallpaper in use
+#   floatfin wallpaper set <name>  set one by name or path
+#   floatfin wallpaper next        move to the next wallpaper
+#   floatfin wallpaper random      pick one at random
+#   floatfin wallpaper default     go back to the shipped default
+#                                 (riolus-stance-drawn-by-nullma.png)
+#   floatfin wallpaper restore     reapply the saved choice (used on login)
+
+set -euo pipefail
+
+WALLPAPER_DIR="${FLOATFIN_WALLPAPER_DIR:-/usr/share/backgrounds/floatfin}"
+DEFAULT_WALLPAPER="$WALLPAPER_DIR/riolus-stance-drawn-by-nullma.png"
+CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/floatfin"
+STATE_FILE="$CONFIG_DIR/wallpaper"
+FILL="${FLOATFIN_WALLPAPER_FILL:-fill}"
+
+die() {
+    printf 'floatfin: %s\n' "$*" >&2
+    exit 1
+}
+
+usage() {
+    cat <<'EOF'
+Usage: floatfin <command> [arguments]
+
+Commands:
+  wallpaper list        List the available wallpapers
+  wallpaper current     Print the wallpaper in use
+  wallpaper set <name>  Set a wallpaper by file name or path
+  wallpaper next        Switch to the next wallpaper
+  wallpaper random      Switch to a random wallpaper
+  wallpaper default     Restore the shipped default wallpaper
+  wallpaper restore     Reapply the saved wallpaper
+  version               Print the Floatfin release
+  help                  Show this help
+
+Wallpapers live in /usr/share/backgrounds/floatfin.
+EOF
+}
+
+wallpapers() {
+    find "$WALLPAPER_DIR" -maxdepth 1 -type f \
+        \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \) \
+        -printf '%f\n' | sort
+}
+
+resolve() {
+    local name="$1" ext
+
+    [[ -f "$name" ]] && { realpath "$name"; return; }
+    [[ -f "$WALLPAPER_DIR/$name" ]] && { realpath "$WALLPAPER_DIR/$name"; return; }
+
+    for ext in jpg jpeg png webp; do
+        if [[ -f "$WALLPAPER_DIR/$name.$ext" ]]; then
+            realpath "$WALLPAPER_DIR/$name.$ext"
+            return
+        fi
+    done
+
+    die "no wallpaper named '$name' (try: floatfin wallpaper list)"
+}
+
+apply() {
+    local file="$1"
+
+    [[ -f "$file" ]] || die "wallpaper not found: $file"
+
+    if [[ -n "${SWAYSOCK:-}" ]] && command -v swaymsg >/dev/null 2>&1; then
+        swaymsg -q output '*' bg "$file" "$FILL" || die "swaymsg could not set $file"
+    else
+        printf 'floatfin: not in a Sway session (saved only)\n' >&2
+    fi
+
+    mkdir -p "$CONFIG_DIR"
+    printf '%s\n' "$file" >"$STATE_FILE"
+}
+
+current() {
+    local file=""
+    [[ -f "$STATE_FILE" ]] && file="$(<"$STATE_FILE")"
+    printf '%s\n' "${file:-$DEFAULT_WALLPAPER}"
+}
+
+set_wallpaper() {
+    local file
+
+    [[ $# -ge 1 ]] || die "usage: floatfin wallpaper set <name|path>"
+    file="$(resolve "$1")"
+    apply "$file"
+}
+
+next_wallpaper() {
+    local -a files
+    local current_file index=0 i
+
+    mapfile -t files < <(wallpapers)
+    [[ ${#files[@]} -gt 0 ]] || die "no wallpapers in $WALLPAPER_DIR"
+
+    current_file="$(current)"
+    for i in "${!files[@]}"; do
+        if [[ "$WALLPAPER_DIR/${files[$i]}" == "$current_file" ]]; then
+            index=$i
+        fi
+    done
+
+    index=$(((index + 1) % ${#files[@]}))
+    apply "$WALLPAPER_DIR/${files[$index]}"
+}
+
+random_wallpaper() {
+    local -a files
+    local count
+
+    mapfile -t files < <(wallpapers)
+    count=${#files[@]}
+    [[ $count -gt 0 ]] || die "no wallpapers in $WALLPAPER_DIR"
+
+    apply "$WALLPAPER_DIR/${files[$((RANDOM % count))]}"
+}
+
+restore_wallpaper() {
+    local file
+
+    file="$(current)"
+    [[ -f "$file" ]] || file="$DEFAULT_WALLPAPER"
+    [[ -f "$file" ]] || return 0
+    apply "$file"
+}
+
+version() {
+    local pretty="Floatfin"
+    if [[ -r /etc/os-release ]]; then
+        # shellcheck disable=SC1091
+        pretty="$(. /etc/os-release && printf '%s' "${PRETTY_NAME:-Floatfin}")"
+    fi
+    printf '%s\n' "$pretty"
+}
+
+wallpaper() {
+    [[ $# -ge 1 ]] || { usage; exit 1; }
+
+    case "$1" in
+        list) wallpapers ;;
+        current) current ;;
+        set) shift; set_wallpaper "$@" ;;
+        next) next_wallpaper ;;
+        random) random_wallpaper ;;
+        default) apply "$DEFAULT_WALLPAPER" ;;
+        restore) restore_wallpaper ;;
+        help | -h | --help) usage ;;
+        *) die "unknown wallpaper command '$1' (try: floatfin help)" ;;
+    esac
+}
+
+main() {
+    [[ $# -ge 1 ]] || { usage; exit 1; }
+
+    case "$1" in
+        wallpaper | wall) shift; wallpaper "$@" ;;
+        version | -V | --version) version ;;
+        help | -h | --help) usage ;;
+        *) die "unknown command '$1' (try: floatfin help)" ;;
+    esac
+}
+
+main "$@"

@@ -1,0 +1,41 @@
+# Floatfin lock screen.
+#
+# Users can override every value in $XDG_CONFIG_HOME/swaylock/config.
+
+image=/usr/share/backgrounds/floatfin/riolus-stance-drawn-by-nullma.png
+scaling=fill
+color=0f172a
+
+font=Noto Sans
+indicator
+indicator-radius=130
+indicator-thickness=6
+show-failed-attempts
+clock
+timestamps
+fade-in=0.3
+
+inside-color=0f172ae6
+inside-clear-color=0f172ae6
+inside-ver-color=0f172ae6
+inside-wrong-color=0f172ae6
+inside-selection-color=1e293be6
+
+ring-color=38bdf8
+ring-clear-color=94a3b8
+ring-ver-color=38bdf8
+ring-wrong-color=f87171
+
+key-hl-color=38bdf8
+bs-hl-color=f87171
+separator-color=334155
+line-color=00000000
+
+text-color=f8fafc
+text-clear-color=f8fafc
+text-ver-color=f8fafc
+text-wrong-color=f8fafc
+
+line-ver-color=38bdf8
+line-wrong-color=f87171
+line-clear-color=94a3b8

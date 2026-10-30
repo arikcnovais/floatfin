@@ -1,58 +1,45 @@
 # yaml-language-server: $schema=https://schema.blue-build.org/module-stage-list-v1.json
-# Terminal-first comfort layer: the same integration for bash, zsh and fish
-# (starship prompt, eza / bat / rg / zoxide / atuin, system shortcuts), Fira
-# Code terminal font, and the `float` wizard + cheatsheet that walks beginners
-# -> intermediates -> power users.
+# Terminal comfort layer shared by bash, zsh and fish: modern replacements for
+# the usual Unix tools, a fast prompt, history search and the Floatfin greeting.
 #
-# The shell files ship via system-files.yml (files/system -> /) and all three
-# shells source the same shared pieces, so an alias or environment fix lands
-# in every shell at once:
+# The shell files ship through system-files.yml and all three shells source the
+# same pieces:
 #
-#   /etc/profile.d/floatfin-env.sh      environment (bash + zsh, login + non-login)
-#   /etc/profile.d/floatfin-shell.sh    aliases for bash + zsh, bash tool init
-#   /etc/profile.d/floatfin-greeting.sh the one-time fastfetch welcome
-#   /etc/zsh/floatfin.zsh               zsh prompt, completion and plugins
-#   /etc/fish/conf.d/floatfin.fish      the fish equivalent of the above
-#
-# zsh is installed on every edition (Bluefin ships it; stock Silverblue and
-# Budgie Atomic do not), together with its autosuggestion and syntax
-# highlighting plugins. bash stays the login shell; `float shell set` switches
-# it deliberately. All packages are stock Fedora, skip-unavailable keeps the
-# multi-channel matrix building.
+#   /etc/profile.d/floatfin-env.sh       environment (bash + zsh)
+#   /etc/profile.d/floatfin-shell.sh     aliases and tool initialisation
+#   /etc/profile.d/floatfin-greeting.sh  the one-time fastfetch card
+#   /etc/zsh/floatfin.zsh                zsh prompt, completion and plugins
+#   /etc/fish/conf.d/floatfin.fish       the fish equivalent
 modules:
   - type: dnf
     install:
       skip-unavailable: true
       packages:
-        - fish
         - zsh
+        - fish
         - zsh-autosuggestions
         - zsh-syntax-highlighting
-        # Loads /usr/share/bash-completion/completions/float (and every other
-        # package completion) in bash. Not present on the minimal bases.
         - bash-completion
-        - zoxide
-        - fira-code-fonts
-        # The login banner dependency is owned here, not by the app lists, so
-        # Silverblue and Budgie get the fox fastfetch card even if those lists
-        # change. The config and mascot ship via system-files.yml.
         - fastfetch
-        # Starship is not packaged in Fedora. Bluefin/Floatite ship it in the
-        # base image; on the Silverblue edition fish falls back to a clean
-        # prompt (install starship from upstream if you want the full one).
-        #
-        # --- Rust reimplementations / modern CLI, all from Fedora ----------
-        # uutils ships the `uutils-coreutils` multicall binary plus `uu_*`
-        # symlinks; it does not replace GNU coreutils, so scripts stay safe.
-        - uutils-coreutils
-        # sudo-rs installs sudo-rs/su-rs/visudo-rs alongside sudo.
-        - sudo-rs
-        # Drop-in-ish replacements: ps, du, diff, hexdump.
+        - fira-code-fonts
+        # Navigation and history
+        - zoxide
+        - fzf
+        - atuin
+        # File and text tools
+        - eza
+        - bat
+        - ripgrep
+        - fd-find
+        - btop
+        - chafa
+        - duf
         - procs
         - du-dust
         - difftastic
         - hexyl
-        # Git/terminal quality of life.
+        - pv
+        # Git and developer conveniences
         - git-delta
         - tealdeer
         - just
@@ -60,20 +47,19 @@ modules:
         - tokei
         - gitui
         - onefetch
-        - atuin
         - glow
-        # Rust-based language tooling.
+        # Editors and modern shells
+        - helix
+        - nushell
+        # Python tooling
         - uv
         - ruff
-        # Modern Rust shell + editor.
-        - nushell
-        - helix
+        # Rust replacements that do not replace GNU coreutils
+        - uutils-coreutils
 
-  # Fedora's /etc/zshrc sources /etc/profile.d/*.sh inside `emulate -L ksh`,
-  # which breaks zsh plugins, setopt and the history options. The zsh init
-  # therefore lives in /etc/zsh/floatfin.zsh and is sourced directly from the
-  # top level of /etc/zshrc. Appending keeps the distro's own pathmunge and
-  # profile.d handling intact.
+  # Fedora sources /etc/profile.d/*.sh inside `emulate -L ksh`, which breaks
+  # zsh options and plugins. Keep the zsh initialisation in its own file and
+  # source it from the top level of /etc/zshrc.
   - type: script
     snippets:
       - |

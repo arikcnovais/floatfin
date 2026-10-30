@@ -1,14 +1,14 @@
 name: Weekly Image Builds
 on:
   schedule:
-    - cron: "1 3 * * TUE" # Build 2h 1m after Bluefin's weekly builds
+    - cron: "1 3 * * TUE" # build the gts channel weekly, after Fedora's compose
   push:
     paths-ignore: # don't rebuild if only stuff the workflow doesn't run has changed
       - "**.md"
       - "/*.sh"
       - "installer/**"
       - "website/**"
-      
+
   pull_request:
   workflow_dispatch: # allow manually triggering builds
 
@@ -28,14 +28,10 @@ jobs:
       fail-fast: false # stop GH from cancelling all matrix builds if one fails
       matrix:
         recipe:
-          # !! Add your recipes here 
-          - floatfin-stable.yml
+          # gts (Fedora 43) is updated once a week so it stays deliberately calm.
           - floatfin-gts.yml
-          - floatfin-silverblue-gts.yml
-          - floatfin-budgie.yml  # experimental Budgie tag, planned future primary
-          - floatfin-macbook.yml  # Budgie-based, MacBook 2012-2017 hardware (wl wifi)
     steps:
-       # the build is fully handled by the reusable github action
+      # the build is fully handled by the reusable github action
       - name: Build Custom Image
         uses: blue-build/github-action@v1.13
         with:

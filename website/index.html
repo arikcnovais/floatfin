@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>floatfin, a terminal-first Fedora Atomic desktop</title>
-  <meta name="description" content="Floatfin: immutable, signed, terminal-first Fedora Atomic desktop images on Silverblue, Bluefin, Bazzite and Budgie, with a MacBook edition. Sky Shell or Budgie, bash/zsh/fish integration, Qt and GTK in step, FUSE, RPM Fusion codecs, distrobox, Homebrew and Cockpit baked in.">
+  <title>Floatfin — a polished Fedora Sway Atomic desktop</title>
+  <meta name="description" content="Floatfin is an immutable Fedora Sway Atomic desktop with a finished Waybar, nwg-dock, application grid, GTK 3 apps, full codecs, a modern terminal environment, Cockpit, virtualization and gaming tools. Three channels: stable, latest and gts.">
   <meta name="color-scheme" content="light dark">
-  <meta name="theme-color" content="#17b2d4">
-  <link rel="icon" type="image/png" href="assets/img/fox.png">
+  <meta name="theme-color" content="#0f172a">
+  <link rel="icon" type="image/svg+xml" href="assets/img/floatfin-logo.svg">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'">
   <link rel="stylesheet" href="assets/styles.css">
   <script defer src="assets/app.js"></script>
@@ -17,18 +17,18 @@
 
   <header class="site-header">
     <div class="header-inner">
-      <a class="brand" href="#top" aria-label="floatfin home">
-        <img class="brand-mark" src="assets/img/fox.png" alt="" width="44" height="44">
+      <a class="brand" href="#top" aria-label="Floatfin home">
+        <img class="brand-mark" src="assets/img/floatfin-logo.svg" alt="" width="44" height="44">
         <span>
-          <span class="brand-name">float<em>fin</em></span>
-          <span class="brand-tagline">terminal-first Fedora Atomic</span>
+          <span class="brand-name">Floatfin</span>
+          <span class="brand-tagline">immutable Fedora Sway</span>
         </span>
       </a>
       <nav class="site-nav" aria-label="Primary">
         <a href="#features">Features</a>
+        <a href="#desktop">Desktop</a>
         <a href="#wallpapers">Wallpapers</a>
-        <a href="#details">Details</a>
-        <a href="#editions">Editions</a>
+        <a href="#channels">Channels</a>
         <a href="#download">Download</a>
         <a href="https://github.com/arikcnovais/floatfin" target="_blank" rel="noopener noreferrer">Source</a>
         <button id="theme-toggle" class="icon-btn" type="button" aria-label="Toggle day and night">
@@ -44,29 +44,28 @@
     <section class="hero">
       <div class="hero-inner">
         <div class="hero-copy">
-          <p class="eyebrow reveal">a fox on an immutable base</p>
+          <p class="eyebrow reveal">immutable · Sway · Fedora Atomic</p>
           <h1 class="reveal">Floatfin<span class="dot">.</span></h1>
           <p class="lede reveal">
-            A signed, bootable-container desktop for sysadmin, devops and gaming work.
-            Built on <a href="https://projectbluefin.io" target="_blank" rel="noopener noreferrer">Bluefin DX</a>,
-            <a href="https://bazzite.gg" target="_blank" rel="noopener noreferrer">Bazzite</a> and
-            <a href="https://silverblue.fedoraproject.org/" target="_blank" rel="noopener noreferrer">Fedora Atomic</a>,
-            with the shell, the terminal and the admin tools already set up.
+            A finished Sway desktop on an immutable Fedora base. Waybar, a dock, an
+            application grid, notifications, clipboard history, screenshots, a lock
+            screen and GTK 3 applications are configured before you log in. Updates
+            replace the whole image, and the previous deployment stays bootable.
           </p>
           <div class="hero-actions reveal">
             <a class="btn btn-primary" href="#download">Get the live ISO</a>
-            <a class="btn btn-ghost" href="#editions">Pick an edition</a>
+            <a class="btn btn-ghost" href="#desktop">See the desktop</a>
             <a class="btn btn-ghost" href="https://github.com/arikcnovais/floatfin" target="_blank" rel="noopener noreferrer">Browse the source</a>
           </div>
           <ul class="chips reveal" aria-label="Highlights">
-            <li>Sky Shell or Budgie</li>
-            <li>Immutable and signed</li>
-            <li>bash · zsh · fish</li>
+            <li>Fedora Sway Atomic</li>
+            <li>3 channels</li>
+            <li>GTK 3 applications</li>
             <li>Full codecs</li>
           </ul>
         </div>
         <figure class="hero-art reveal">
-          <img src="assets/img/fox.png" alt="Floatfin, the fox" width="512" height="512">
+          <img src="assets/img/floatfin-logo.svg" alt="The Floatfin V mark" width="512" height="512">
         </figure>
       </div>
     </section>
@@ -75,49 +74,105 @@
     <section class="band" id="features">
       <div class="wrap">
         <p class="eyebrow reveal">what you get</p>
-        <h2 class="section-title reveal">Set up before you log in.</h2>
+        <h2 class="section-title reveal">A Sway session that feels finished.</h2>
+        <p class="lede reveal">
+          Floatfin keeps Fedora's Sway package and layers its own configuration into
+          <code>/etc/sway/config.d/</code>. Fedora can keep improving the base; your
+          desktop keeps its bindings, theme and session services.
+        </p>
         <div class="cards reveal">
           <article class="card">
-            <h3>Remote admin on day one</h3>
-            <p>Cockpit answers at <code>https://&lt;host&gt;:9090</code> and sshd is socket-activated. The diagnostic tools you reach for are already there: tmux, btop, iotop, ncdu, strace, nmap, tcpdump, rsync, mtr.</p>
+            <h3>Keyboard-first, not keyboard-only</h3>
+            <p>A smaller, more memorable keymap: home-row focus and movement, arrows when you want them, explicit split and layout keys, a resize mode, scratchpad and consistent workspace binds. The full list is one keypress away.</p>
           </article>
           <article class="card">
-            <h3>A terminal that is ready</h3>
-            <p>bash, zsh and fish with the same environment, aliases, Starship prompt, zoxide, atuin, fzf and <code>float</code> completions. eza, bat and btop replace the old commands, and <code>float shell</code> switches the login shell.</p>
+            <h3>Waybar, dock and drawer</h3>
+            <p>Waybar shows workspaces, the focused window, tray, audio, network, Bluetooth, CPU, memory, temperature, battery, a calendar and a power button. nwg-dock sits at the bottom and nwg-drawer gives you the full application grid.</p>
           </article>
           <article class="card">
-            <h3>Qt and GTK in step</h3>
-            <p>Qt 6 apps run natively on Wayland with Adwaita-style frames, use the same fonts and Papirus/Adwaita icons as GTK apps, and share the desktop's file-picker portal. No theme environment variables to maintain.</p>
+            <h3>Notifications, clipboard, screenshots</h3>
+            <p>SwayNotificationCenter, cliphist, grim, slurp and grimshot are wired into the session. Copy something, press <kbd>Super</kbd>+<kbd>v</kbd>, and paste it back. Take an area screenshot and it is already on the clipboard.</p>
+          </article>
+          <article class="card">
+            <h3>GTK 3 applications</h3>
+            <p>Nemo, Pluma, Engrampa, Atril, Eye of MATE, Galculator, GParted, Simple Scan, Seahorse, LXAppearance, Transmission GTK and Celluloid are installed as native RPMs, not downloaded on first boot.</p>
           </article>
           <article class="card">
             <h3>Codecs that work</h3>
-            <p>RPM Fusion codecs on the Silverblue, Budgie and MacBook editions: H.264 and H.265 in the browser, AAC/MP3 in GStreamer, hardware decode, and the full <code>ffmpeg</code>.</p>
+            <p>RPM Fusion supplies H.264 and H.265 decode, AAC and MP3 in GStreamer, hardware video decode and the real <code>ffmpeg</code>. The build fails if a required codec package goes missing.</p>
           </article>
           <article class="card">
-            <h3>FUSE built in</h3>
-            <p>Rootless containers, sshfs, NTFS drives and AppImage runtimes work out of the box. <code>float fuse mount user@host:/path</code> mounts a remote directory with sane keepalives.</p>
+            <h3>A terminal that is ready</h3>
+            <p>bash, zsh and fish share one environment, with zoxide, fzf, atuin, eza, bat, ripgrep, btop, helix, uv, ruff and a hand-written prompt. One fastfetch card per boot, no Starship dependency.</p>
           </article>
           <article class="card">
-            <h3>Sky Shell</h3>
-            <p>Blur my Shell, Clipboard History, Tiling Shell, Just Perfection, Space Bar, Alphabetical App Grid, Caffeine and Weather or Not enabled for every user, with sane defaults. Each one can be turned off.</p>
+            <h3>Admin without a desktop app</h3>
+            <p>Cockpit answers at <code>https://&lt;host&gt;:9090</code> with machines, network, OSTree, Podman, SELinux, storage and file pages. SSH is socket-activated and the usual diagnostics are installed.</p>
           </article>
           <article class="card">
-            <h3>Sky Shell, from the terminal</h3>
-            <p><code>float sky</code> switches curated looks, wallpapers, accent colors and light or dark mode in one step. It understands the dynamic wallpapers, and <code>float sky focus on</code> silences notifications and gets the dock out of the way.</p>
+            <h3>Containers, VMs and games</h3>
+            <p>Podman, Buildah, Skopeo and Distrobox; libvirt with virt-manager; Steam, GameMode, Gamescope and MangoHud including 32-bit support. All from Fedora and RPM Fusion.</p>
           </article>
           <article class="card">
-            <h3>Lean defaults</h3>
-            <p>Games, media extras, the polling system monitor, Bluetooth, ModemManager and ABRT are removed or disabled. Tracker and LocalSearch are masked. It idles well below stock.</p>
-          </article>
-          <article class="card">
-            <h3>A dev workbench</h3>
-            <p>VS Code, rootless Docker and podman, distrobox, Homebrew, libvirt with virt-manager, and a Rust CLI layer including uutils coreutils, sudo-rs, procs, dust, difftastic, atuin and uv.</p>
-          </article>
-          <article class="card">
-            <h3>Gaming ready</h3>
-            <p>Steam, GameMode, Gamescope, Mangohud with 32-bit support and the Vulkan tools. <code>gamemoderun %command%</code> and <code>MANGOHUD=1 %command%</code> work as launch options.</p>
+            <h3>Immutable and reversible</h3>
+            <p>Updates replace the OS image instead of drifting package by package. The previous deployment stays in the boot menu, so a bad update is one reboot away from being undone.</p>
           </article>
         </div>
+      </div>
+    </section>
+
+    <!-- DESKTOP -->
+    <section class="band" id="desktop">
+      <div class="wrap">
+        <p class="eyebrow reveal">the desktop</p>
+        <h2 class="section-title reveal">Super is the modifier.</h2>
+        <div class="grid-2 reveal">
+          <article class="panel">
+            <h3 class="panel-title">Everyday keys</h3>
+            <ul class="plain">
+              <li><kbd>Super</kbd>+<kbd>Return</kbd> terminal · <kbd>Super</kbd>+<kbd>d</kbd> launcher</li>
+              <li><kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>d</kbd> application grid</li>
+              <li><kbd>Super</kbd>+<kbd>e</kbd> files · <kbd>Super</kbd>+<kbd>b</kbd> browser · <kbd>Super</kbd>+<kbd>t</kbd> editor</li>
+              <li><kbd>Super</kbd>+<kbd>n</kbd> notification centre · <kbd>Super</kbd>+<kbd>v</kbd> clipboard</li>
+              <li><kbd>Super</kbd>+<kbd>p</kbd> power menu · <kbd>Super</kbd>+<kbd>Escape</kbd> lock</li>
+              <li><kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>/</kbd> the full cheat sheet</li>
+            </ul>
+          </article>
+          <article class="panel">
+            <h3 class="panel-title">Windows and workspaces</h3>
+            <ul class="plain">
+              <li><kbd>Super</kbd>+<kbd>h</kbd>/<kbd>j</kbd>/<kbd>k</kbd>/<kbd>l</kbd> or arrows move focus</li>
+              <li>Add <kbd>Shift</kbd> to move the window instead</li>
+              <li><kbd>Super</kbd>+<kbd>1</kbd>…<kbd>0</kbd> switch workspace</li>
+              <li><kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>1</kbd>…<kbd>0</kbd> move a window there</li>
+              <li><kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>g</kbd> remove gaps · <kbd>Super</kbd>+<kbd>Ctrl</kbd>+<kbd>g</kbd> restore</li>
+              <li><kbd>Print</kbd> save · <kbd>Shift</kbd>+<kbd>Print</kbd> window · <kbd>Ctrl</kbd>+<kbd>Print</kbd> area</li>
+            </ul>
+          </article>
+          <article class="panel">
+            <h3 class="panel-title">In the session</h3>
+            <ul class="plain">
+              <li>Waybar, nwg-dock and nwg-drawer</li>
+              <li>SwayNotificationCenter and cliphist</li>
+              <li>swaylock, swayidle and wlogout</li>
+              <li>gnome-keyring, PolicyKit, NetworkManager and Blueman</li>
+              <li>PipeWire and WirePlumber</li>
+              <li>Dynamic wallpaper XMLs are installed for compatibility</li>
+            </ul>
+          </article>
+          <article class="panel">
+            <h3 class="panel-title">Under the desktop</h3>
+            <ul class="plain">
+              <li>FUSE 2 and 3, fuse-overlayfs, sshfs and NTFS-3G</li>
+              <li>xdg-desktop-portal-wlr and -gtk</li>
+              <li>Qt 6 on Wayland with Adwaita decorations</li>
+              <li>Adwaita GTK 3 theme and Papirus Dark icons</li>
+              <li>Noto, Liberation, DejaVu, Roboto and coding fonts</li>
+              <li>RPM Fusion codecs and hardware video decode</li>
+            </ul>
+          </article>
+        </div>
+        <p class="hint reveal">User overrides live in <code>~/.config/sway/config.d/</code> and survive image updates.</p>
       </div>
     </section>
 
@@ -125,11 +180,11 @@
     <section class="band" id="wallpapers">
       <div class="wrap">
         <p class="eyebrow reveal">on the desktop</p>
-        <h2 class="section-title reveal">A wallpaper set that is actually curated.</h2>
+        <h2 class="section-title reveal">Riolu, everywhere you look.</h2>
         <p class="lede reveal">
-          Every stock wallpaper is removed at build time and the picker points at this hand-picked
-          collection. Four of the twenty-two images, at the resolution they ship in. The full set
-          also includes four dynamic wallpapers that change between day and night:
+          Floatfin ships with a hand-picked wallpaper set and a Riolu default,
+          <code>riolus-stance-drawn-by-nullma.png</code>, used by both Sway and swaylock.
+          Swap it with <code>floatfin wallpaper set &lt;name&gt;</code> and the choice survives a reboot.
         </p>
         <div class="gallery reveal">
           <figure>
@@ -149,87 +204,38 @@
             <figcaption>Outset Island</figcaption>
           </figure>
         </div>
-        <p class="hint reveal">Settings, then Appearance, then Wallpaper. Dynamic wallpapers are marked with a timer icon. The full set ships in the image.</p>
+        <p class="hint reveal">
+          Change it with <code>floatfin wallpaper set &lt;name&gt;</code>, cycle with
+          <code>floatfin wallpaper next</code>, or add an <code>output * bg …</code> line
+          to your own Sway config.
+        </p>
       </div>
     </section>
 
-    <!-- DETAILS / INFO -->
-    <section class="band" id="details">
+    <!-- CHANNELS -->
+    <section class="band" id="channels">
       <div class="wrap">
-        <p class="eyebrow reveal">the short version</p>
-        <h2 class="section-title reveal">Details worth knowing.</h2>
-        <div class="info-grid reveal">
-          <article class="panel">
-            <h3>Requirements</h3>
-            <ul class="plain">
-              <li>64-bit x86 PC or virtual machine</li>
-              <li>UEFI boot, with Secure Boot supported</li>
-              <li>4 GB of RAM or more, 8 GB is comfortable</li>
-              <li>20 GB of disk space</li>
-            </ul>
-          </article>
-          <article class="panel">
-            <h3>Updates and rollback</h3>
-            <ul class="plain">
-              <li>Images rebuilt daily or weekly, depending on the tag</li>
-              <li><code>sudo bootc upgrade</code> applies the next image</li>
-              <li>The previous deployment stays bootable, pick it in the boot menu</li>
-              <li>No package drift: what you test is what you run</li>
-            </ul>
-          </article>
-          <article class="panel">
-            <h3>Keyboard</h3>
-            <ul class="plain">
-              <li><kbd>Super</kbd> opens the overview</li>
-              <li><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd> opens a terminal</li>
-              <li><kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd> opens clipboard history</li>
-              <li><kbd>Super</kbd>+<kbd>Left</kbd> or <kbd>Right</kbd> tiles a window</li>
-            </ul>
-          </article>
-          <article class="panel">
-            <h3>First five minutes</h3>
-            <ul class="plain">
-              <li><code>float</code> for the guided tour</li>
-              <li><code>float sky set adventure</code> for a new look</li>
-              <li><code>distrobox enter fedora</code> for another distribution</li>
-              <li><code>brew install &lt;pkg&gt;</code> without root</li>
-              <li><code>cosign verify --key cosign.pub</code> to check the image</li>
-            </ul>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <!-- EDITIONS -->
-    <section class="band" id="editions">
-      <div class="wrap">
-        <p class="eyebrow reveal">editions</p>
-        <h2 class="section-title reveal">Four bases, one desktop.</h2>
+        <p class="eyebrow reveal">channels</p>
+        <h2 class="section-title reveal">Three channels. One desktop.</h2>
+        <p class="lede reveal">
+          Every channel is built from Fedora Sway Atomic and includes the same features.
+          Only the Fedora version and update cadence change.
+        </p>
         <div class="editions">
           <article class="edition reveal">
-            <h3 class="edition-name">Floatfin <span class="muted">for Bluefin DX</span></h3>
-            <p>The main edition. Developer image, dev tools included: Starship, rootless Docker, distrobox, Homebrew, the Rust CLI layer and the <code>float</code> wizard.</p>
-            <p class="taglist"><span class="tag">latest · daily</span><span class="tag">stable · weekly</span><span class="tag">gts · weekly</span></p>
+            <h3 class="edition-name">stable <span class="muted">Fedora 44</span></h3>
+            <p>The recommended channel. Daily image builds, current Fedora packages, and the full Floatfin desktop.</p>
+            <p class="taglist"><span class="tag">daily</span><span class="tag">recommended</span></p>
           </article>
           <article class="edition reveal">
-            <h3 class="edition-name">Floatite <span class="muted">for Bazzite DX</span></h3>
-            <p>Bazzite DX GNOME with developer mode, Steam no longer autostarting at login, and the same curated shell and tooling.</p>
-            <p class="taglist"><span class="tag">latest · daily</span></p>
+            <h3 class="edition-name">latest <span class="muted">Fedora 44</span></h3>
+            <p>Always the newest build of the Fedora 44 base, with the same desktop and daily updates.</p>
+            <p class="taglist"><span class="tag">daily</span><span class="tag">newest</span></p>
           </article>
           <article class="edition reveal">
-            <h3 class="edition-name">Floatfin <span class="muted">for Silverblue</span></h3>
-            <p>The backup edition. Same customizations and RPM Fusion codecs on stock Fedora Silverblue, one release behind and without a Universal Blue base. If Bluefin ever disappears, rebase here.</p>
-            <p class="taglist"><span class="tag">43 · weekly</span><span class="tag">44 · daily</span></p>
-          </article>
-          <article class="edition reveal">
-            <h3 class="edition-name">Floatfin <span class="muted">for Budgie</span></h3>
-            <p>Experimental, and the planned primary desktop. Budgie 10.10 on Wayland with Qt apps, the GTK portal, desktop icons, the gtklock locker and full codecs. <code>float budgie</code> controls the theme and icons.</p>
-            <p class="taglist"><span class="tag">budgie · weekly</span></p>
-          </article>
-          <article class="edition reveal">
-            <h3 class="edition-name">Floatfin <span class="muted">for MacBook</span></h3>
-            <p>The Budgie edition for 2012-2017 MacBooks: Broadcom <code>wl</code> Wi-Fi built for the image kernel, working S3 suspend and thermal tooling. Secure Boot must be off for the unsigned module.</p>
-            <p class="taglist"><span class="tag">macbook · weekly</span></p>
+            <h3 class="edition-name">gts <span class="muted">Fedora 43</span></h3>
+            <p>One release behind, rebuilt once a week. For machines you do not want to think about.</p>
+            <p class="taglist"><span class="tag">weekly</span><span class="tag">conservative</span></p>
           </article>
         </div>
       </div>
@@ -243,8 +249,9 @@
         <p class="lede reveal">
           The card below points at the most recent successful
           <a href="https://github.com/arikcnovais/floatfin/actions/workflows/build-iso.yml" target="_blank" rel="noopener noreferrer">Build Live ISOs</a>
-          run. Open the run, download the <code>*-live</code> artifact, and write the ISO to a USB stick.
-          A free GitHub account is required for artifacts, and they are kept for 7 days.
+          run. Open the run, download the artifact for your channel, and write the ISO
+          to a USB stick. A free GitHub account is required for artifacts, and they
+          are kept for 7 days.
         </p>
 
         <div class="iso-card reveal" id="iso-card" aria-live="polite">
@@ -257,9 +264,9 @@
         </div>
 
         <ol class="steps reveal">
-          <li><strong>Download the artifact</strong>, check the checksum with <code>sha256sum -c *.iso-CHECKSUM</code>.</li>
+          <li><strong>Download the artifact</strong> and check it with <code>sha256sum -c *.iso-CHECKSUM</code>.</li>
           <li><strong>Write it to a USB stick</strong> with <a href="https://www.ventoy.net" target="_blank" rel="noopener noreferrer">Ventoy</a>, <a href="https://rufus.ie" target="_blank" rel="noopener noreferrer">Rufus</a> or <a href="https://etcher.balena.io" target="_blank" rel="noopener noreferrer">balenaEtcher</a>.</li>
-          <li><strong>Boot it</strong> and pick <strong>Install to Disk</strong>. Secure Boot works.</li>
+          <li><strong>Boot it</strong> and choose <strong>Launch Floatfin Installer</strong>.</li>
           <li><strong>Or try a VM first</strong> with GNOME Boxes, QEMU/KVM or UTM. Nothing touches your real disk.</li>
         </ol>
       </div>
@@ -270,10 +277,17 @@
       <div class="wrap">
         <p class="eyebrow reveal">already on Linux?</p>
         <h2 class="section-title reveal">Rebase, don't reinstall.</h2>
-        <p class="lede reveal">On any Fedora Atomic or Universal Blue system, switching is one command. The previous deployment stays in the boot menu.</p>
-        <pre class="code reveal">sudo bootc switch ghcr.io/arikcnovais/floatfin:latest --enforce-container-sigpolicy
+        <p class="lede reveal">
+          On any Fedora Atomic or bootc system, switching is one command. The previous
+          deployment stays in the boot menu.
+        </p>
+        <pre class="code reveal">sudo bootc switch ghcr.io/arikcnovais/floatfin:stable
 systemctl reboot</pre>
-        <p class="lede reveal mt">Already running Floatfin? <code>float</code> for the wizard, <code>brew install &lt;pkg&gt;</code> for CLI tools, and Cockpit at <code>https://&lt;host&gt;:9090</code>.</p>
+        <p class="lede reveal mt">
+          Replace <code>stable</code> with <code>gts</code> or <code>latest</code>.
+          Verify a published image with
+          <code>cosign verify --key cosign.pub ghcr.io/arikcnovais/floatfin:stable</code>.
+        </p>
       </div>
     </section>
 
@@ -292,7 +306,11 @@ systemctl reboot</pre>
           </article>
           <article class="panel reveal">
             <h3 class="panel-title">About this page</h3>
-            <p class="hint">No tracking, no cookies, no frameworks. The download card is filled client-side from the GitHub Actions API, and the background is one of the wallpapers that ship in the image.</p>
+            <p class="hint">
+              No tracking, no cookies, no frameworks. The download card is filled
+              client-side from the GitHub Actions API, and the background is one of
+              the wallpapers that ship in the image.
+            </p>
           </article>
         </div>
       </div>
@@ -303,13 +321,11 @@ systemctl reboot</pre>
     <div class="wrap">
       <div class="footer-cols">
         <div>
-          <h4>Editions</h4>
+          <h4>Channels</h4>
           <ul>
-            <li><a href="#editions">Floatfin for Bluefin</a></li>
-            <li><a href="#editions">Floatite for Bazzite</a></li>
-            <li><a href="#editions">Floatfin for Silverblue</a></li>
-            <li><a href="#editions">Floatfin for Budgie</a></li>
-            <li><a href="#editions">Floatfin for MacBook</a></li>
+            <li><a href="#channels">stable · Fedora 44</a></li>
+            <li><a href="#channels">latest · Fedora 44</a></li>
+            <li><a href="#channels">gts · Fedora 43</a></li>
           </ul>
         </div>
         <div>
@@ -331,15 +347,15 @@ systemctl reboot</pre>
         <div>
           <h4>Thanks</h4>
           <ul>
-            <li><a href="https://projectbluefin.io" target="_blank" rel="noopener noreferrer">Bluefin</a></li>
-            <li><a href="https://bazzite.gg" target="_blank" rel="noopener noreferrer">Bazzite</a></li>
-            <li><a href="https://docs.ublue.io" target="_blank" rel="noopener noreferrer">Universal Blue</a></li>
             <li><a href="https://fedoraproject.org" target="_blank" rel="noopener noreferrer">Fedora Project</a></li>
+            <li><a href="https://swaywm.org" target="_blank" rel="noopener noreferrer">Sway</a></li>
+            <li><a href="https://github.com/nwg-piotr" target="_blank" rel="noopener noreferrer">nwg-shell</a></li>
+            <li><a href="https://github.com/Alexays/Waybar" target="_blank" rel="noopener noreferrer">Waybar</a></li>
           </ul>
         </div>
       </div>
       <div class="footer-bottom">
-        <span>An unofficial personal project, not affiliated with Universal Blue or the Fedora Project.</span>
+        <span>An unofficial personal project, not affiliated with the Fedora Project.</span>
         <a href="#top">back to top</a>
       </div>
     </div>

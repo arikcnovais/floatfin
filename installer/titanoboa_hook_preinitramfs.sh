@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Adapted from https://github.com/ublue-os/bazzite/blob/main/installer/titanoboa_hook_preinitramfs.sh
+# Swap the payload kernel for a vanilla Fedora kernel before building the live
+# initramfs. Adapted from the titanoboa bootc ISO example.
 set -exo pipefail
 
 # Swap kernel with vanilla and rebuild initramfs.

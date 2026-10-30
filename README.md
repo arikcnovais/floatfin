@@ -1,198 +1,220 @@
-# floatfin &nbsp; [![bluebuild build badge](https://github.com/arikcnovais/floatfin/actions/workflows/build-daily.yml/badge.svg)](https://github.com/arikcnovais/floatfin/actions/workflows/build-daily.yml)
+# Floatfin
 
-<p align="center"><img src="branding/fox.png" alt="Floatfin, the fox" width="320"></p>
+**A polished, immutable Fedora Sway desktop.**
 
-Floatfin is a Linux desktop that is ready to use from the first login. It is built on Fedora Atomic (an immutable version of Fedora), so updates replace the whole system at once instead of changing files one by one. That makes the system stable, easy to roll back, and hard to break.
+Floatfin is a small, opinionated layer on top of [Fedora Sway Atomic](https://fedoraproject.org/atomic-desktops/sway/). It keeps Fedora's bootc-based, image-updated system model and replaces the stock Sway session with a finished desktop: a configured Waybar, a dock and application grid, working media keys, clipboard history, notifications, screenshots, a lock screen, a power menu, GTK 3 applications, full codecs, and a terminal that is useful on first login.
 
-It is made for people who manage servers, write code, use the terminal, or play games, and who would rather start working than spend the first week installing tools.
+There is no setup wizard. A small `floatfin` command changes wallpapers; everything else is already configured or one ordinary Sway command away.
 
-## What you get
+- **Immutable and reversible.** Updates replace the whole OS image. The previous deployment stays in the boot menu.
+- **Sway, not a GNOME imitation.** Tiling, keyboard-driven, and light on resources, with a curated set of native Wayland tools.
+- **One identity.** The same navy and sky-blue palette runs through the window borders, Waybar, dock, drawer, lock screen, GTK theme and boot splash.
+- **Ready to use.** Browser, files, editor, archives, PDF and image viewers, calculator, disk tools, scanner, password manager, media player, torrent client and network/Bluetooth front-ends are installed as RPMs.
+- **Ready to work.** Codecs, fonts, containers, virtualization, Cockpit, SSH, developer tooling and a modern shell environment are part of the image.
 
-- **A finished desktop.** Sky Shell is Floatfin's ready-made GNOME setup. The useful extensions are already installed, enabled, and configured for every user.
-- **A desktop you can change from the terminal.** `float sky` switches curated looks, wallpapers, accent colors, light or dark mode, and a focus mode that silences notifications.
-- **A terminal that is ready.** bash, zsh and fish get the same environment, aliases, Starship prompt, zoxide, atuin, fzf, completions for `float`, the fox fastfetch login banner, and Fira Code. `float shell` switches the login shell when you want to; `float fetch` replays the banner.
-- **GTK and Qt in step.** Qt 6 apps run natively on Wayland with Adwaita-style window decorations, read the same fonts and icon theme as GTK apps, and use the desktop's portal for file dialogs.
-- **FUSE built in.** FUSE 2 and 3, fuse-overlayfs, sshfs, NTFS support and AppImage runtimes are included. `float fuse mount user@host:/path` mounts a remote directory.
-- **Remote access from day one.** Cockpit, a web-based admin panel, runs at `https://<host>:9090`. SSH starts only when you need it, and the usual diagnostic tools are installed.
-- **A development workbench.** VS Code, Docker, Podman, distrobox, Homebrew, libvirt, and a set of fast Rust command-line tools are included.
-- **Gaming support.** Steam, GameMode, Gamescope, MangoHud, and the Vulkan tools are ready to go.
-- **Media that plays.** The Silverblue, Budgie and MacBook editions enable RPM Fusion and install the full codec set: H.264/H.265, AAC, MP3, hardware video decode and the real `ffmpeg`.
-- **A lean system.** Extra games, media apps, Bluetooth, remote desktop, and other background services are removed or disabled by default.
-- **Wallpapers that follow the day.** A hand-picked set includes dynamic wallpapers that shift between day and night.
-- **A MacBook edition.** The Budgie desktop with the Broadcom `wl` Wi-Fi module built for the image kernel, S3 suspend and thermal support for 2012-2017 MacBooks.
+## Channels
 
-## Sky Shell
+Floatfin tracks Fedora Sway Atomic directly. There are three channels and no editions.
 
-Sky Shell is the name of Floatfin's desktop. It starts with normal GNOME (the desktop environment) and adds a curated set of extensions so it feels finished:
+| Channel | Fedora | Image | Updates | Best for |
+| :--- | :--- | :--- | :--- | :--- |
+| `gts` | 43 | `ghcr.io/arikcnovais/floatfin:gts` | Weekly | Machines you do not want to think about |
+| `stable` | 44 | `ghcr.io/arikcnovais/floatfin:stable` | Daily | Everyday use (recommended) |
+| `latest` | 44 | `ghcr.io/arikcnovais/floatfin:latest` | Daily | Always the newest build of the Fedora 44 base |
 
-- **Dash to Dock** puts a clean dock on the bottom edge.
-- **Blur my Shell** adds polish to the panel and overview.
-- **Clipboard History** remembers what you copy. Press `Super+Shift+V` to open it.
-- **Tiling Shell** adds window snap layouts and keyboard tiling.
-- **Just Perfection** lets you trim or restore parts of the desktop without editing settings by hand.
-- **Space Bar** shows your workspaces.
-- **Alphabetical App Grid** keeps apps in a predictable order.
-- **Caffeine**, **Weather or Not**, and **Accent Icons** add small, useful touches.
+`gts` means "good to stay": one Fedora release behind, rebuilt once a week. All three channels ship the same desktop and feature set; only the Fedora base differs. If a package has not landed in an older Fedora release yet, that channel skips it instead of failing the build.
 
-The desktop also ships with sensible defaults: login goes straight to the desktop, animations are off, workspaces are numbered, tiled windows get a small gap, night light runs from 21:00 to 07:00, and the quick-settings grid is trimmed for small screens.
+## The desktop
 
-Every setting can still be changed in each extension's own settings. Every image build also checks that the enabled extensions support the GNOME version in that build, so a Fedora update fails early instead of shipping a broken desktop.
+Floatfin does not patch Fedora's Sway package. It layers drop-ins into `/etc/sway/config.d/`, which Fedora's `layered-include` loads after its own defaults, so a Fedora update can improve the base without erasing Floatfin's configuration. User overrides in `~/.config/sway/config.d/` still win.
 
-### Sky Shell from the terminal
+### Sway
 
-`float sky` is a small control panel for the desktop. It knows the wallpapers that Floatfin ships, so it can change the whole look in one step:
+- **Super** is the modifier.
+- **Super + Return** opens `foot`, **Super + d** opens `wofi`, **Super + Shift + d** opens the `nwg-drawer` application grid.
+- **Super + e** opens Nemo, **Super + b** opens Firefox, **Super + t** opens Pluma.
+- **Super + n** opens the notification centre, **Super + v** opens clipboard history, **Super + p** opens the power menu.
+- **Super + h/j/k/l** or the arrow keys move focus; add **Shift** to move a window.
+- **Super + 1…0** switches workspace, **Super + Shift + 1…0** moves a window there.
+- **Super + Shift + g** removes gaps, **Super + Ctrl + g** restores them.
+- **Super + Escape** locks the screen, **Super + Shift + e** exits with confirmation.
+- **Print** saves a screenshot, **Shift + Print** saves the active window, **Ctrl + Print** selects an area, **Super + Shift + s** copies an area to the clipboard.
+- **Super + Shift + /** opens the full cheat sheet from inside the session.
+
+Window borders, gaps, fonts and colours are set in `30-floatfin-look.conf`. Small utilities (volume, network, Bluetooth, disk, scanner, password manager, calculator, theme editor) float in the centre of the screen; Firefox opens on workspace 2 and Nemo on workspace 3.
+
+### The rest of the shell
+
+- **Waybar** across the top: workspaces, focused window, system tray, volume, network, Bluetooth, CPU, memory, temperature, battery, a calendar clock and a power button.
+- **nwg-dock** at the bottom, with pinned Firefox, terminal, files, editor, archives, PDF viewer, calculator, disks and media player. Pins and CSS are seeded from `/usr/share/floatfin/nwg-dock/` on first login.
+- **nwg-drawer** as the full application grid, with search, categories, file manager and window-manager integration.
+- **SwayNotificationCenter** for notifications and the control centre.
+- **wlogout** for lock, logout, suspend, reboot and shutdown.
+- **swaylock** with the Floatfin wallpaper and palette; **swayidle** locks after five minutes, blanks the display after ten, and locks before suspend.
+- **cliphist** keeps clipboard history for text and images.
+- **grim**, **slurp** and **grimshot** handle screenshots.
+- **PolicyKit**, **GNOME Keyring** and the XDG autostart target are wired into the session, so authentication, secrets, the network applet and Bluetooth work without manual setup.
+
+### Applications
+
+Everything below is a native RPM, chosen mostly from the GTK 3 family so the desktop has one consistent look:
+
+- **Internet:** Firefox, Transmission GTK, Blueman, NetworkManager connection editor.
+- **Files and documents:** Nemo with extensions, Pluma, Engrampa, Atril, Eye of MATE, GNOME Disk Utility, GParted, Simple Scan, Seahorse.
+- **Utilities:** Galculator, LXAppearance, Yad, Pavucontrol.
+- **Media:** Celluloid, MPV.
+
+GVfs backends for MTP, AFC, SMB, FUSE and cameras are included, so phones, network shares and removable media appear in Nemo. Desktop files, MIME data and XDG user directories are refreshed as part of the image.
+
+### GTK and Qt
+
+GTK 3 applications use `adw-gtk3-dark` with Papirus Dark icons and Noto Sans. The same settings are written to `/etc/gtk-3.0/settings.ini` and `/etc/gtk-4.0/settings.ini`, and `lxappearance` is installed for per-user changes.
+
+Qt 6 applications run natively on Wayland through `qt6-qtwayland` and use the Adwaita decoration plugin, so their window frames do not look out of place. `QT_QPA_PLATFORM=wayland` is set for the session. There is no global `QT_QPA_PLATFORMTHEME` override.
+
+### Terminal
+
+`foot` is the default terminal. bash, zsh and fish share one environment:
+
+- A hand-written prompt, history settings, completion and zsh plugins (autosuggestions and syntax highlighting).
+- `zoxide`, `fzf`, `atuin`, `eza`, `bat`, `ripgrep`, `fd`, `btop`, `procs`, `dust`, `duf`, `difftastic`, `hexyl`, `pv`, `git-delta`, `tealdeer`, `just`, `hyperfine`, `tokei`, `gitui`, `onefetch`, `glow`, `helix`, `nushell`, `uv`, `ruff` and `uutils-coreutils`.
+- Aliases for the modern tools, with two opt-outs:
+  - `~/.config/floatfin/no-aliases` keeps the tools but drops the short names.
+  - `~/.config/floatfin/no-greeting` skips the fastfetch login card.
+- One fastfetch card per boot, showing the Floatfin logo, OS, kernel, hardware, network and shell.
+
+There is no Starship dependency and no shell-switching CLI. Use `chsh -s /usr/bin/zsh` or `chsh -s /usr/bin/fish`; both shells are already listed in `/etc/shells`.
+
+## Under the hood
+
+### Media and codecs
+
+RPM Fusion free and nonfree are enabled. The image installs `libavcodec-freeworld`, `gstreamer1-plugins-bad-freeworld`, `gstreamer1-plugins-ugly`, `gstreamer1-plugin-openh264`, the real `ffmpeg`, `mesa-va-drivers-freeworld` and `libva-intel-media-driver`. H.264/H.265, AAC, MP3 and hardware video decode work in Firefox, Celluloid, MPV and the GStreamer stack.
+
+`libdvdcss` is not distributed by RPM Fusion and is not shipped; encrypted DVDs are out of scope.
+
+### Fonts
+
+Noto Sans, Serif, Mono and Emoji; Liberation; DejaVu; Roboto and Roboto Mono/Condensed; Carlito and Caladea; Adwaita; Cascadia Code NF; JetBrains Mono; Intel One Mono; Fira Code; Font Awesome; OpenSymbol; Charis and Andika.
+
+### Integration
+
+- FUSE 2 and 3, `fuse-overlayfs`, `sshfs` and NTFS-3G.
+- `xdg-desktop-portal-wlr` for screenshots and screencasting, `xdg-desktop-portal-gtk` for file pickers.
+- PipeWire and WirePlumber for audio; Pavucontrol for routing.
+- NetworkManager, the network applet and Blueman.
+- `gnome-keyring` for secrets and `lxqt-policykit` for authentication prompts.
+
+### Admin and development
+
+- SSH server (socket-activated), `ansible-core`, `gh`, `git`, `git-lfs`, `jq`, `yq`, `ShellCheck`.
+- Diagnostics: `btop`, `htop`, `iotop-c`, `iperf3`, `lsof`, `mtr`, `ncdu`, `nmap`, `socat`, `strace`, `sysstat`, `tcpdump`, `tmux`, `tree`, `whois`.
+- Storage health: `smartmontools`; archives: `rsync`, `zip`, `unzip`, 7-Zip.
+- Containers: Podman, Buildah, Skopeo, `podman-compose` and Distrobox.
+- Web development: Node.js, npm, `python3-pip`.
+- Virtualization: libvirt, virt-manager, QEMU/KVM, OVMF and `swtpm`.
+- Cockpit at `https://<host>:9090` with machines, network, OSTree, Podman, SELinux, storage and file pages.
+- Gaming: Steam, GameMode, Gamescope, MangoHud (including 32-bit), Vulkan tools, GOverlay and ProtonUp-Qt as first-boot Flatpaks.
+
+### Wallpapers
+
+The wallpaper collection lives in `/usr/share/backgrounds/floatfin/`. The default is `/usr/share/backgrounds/floatfin/riolus-stance-drawn-by-nullma.png`, the Riolu artwork that also supplies the project logo; Sway and swaylock both read that path.
+
+`floatfin wallpaper` changes it without editing any config:
 
 ```bash
-float sky                    # wallpaper, accent, theme, dock, focus mode
-float sky list               # curated presets
-float sky set adventure      # wallpaper + accent + light/dark together
-float sky wallpaper tree     # any shipped wallpaper, dynamic ones included
-float sky accent purple      # GNOME accent color
-float sky dark               # or float sky light
-float sky random             # random wallpaper with a matching accent
-float sky focus on           # silence notifications, keep the dock out of the way
-float sky reset              # back to this edition's default look
+floatfin wallpaper list        # everything shipped in the image
+floatfin wallpaper next        # next wallpaper
+floatfin wallpaper random      # surprise me
+floatfin wallpaper set riolus-stance-drawn-by-nullma.png
+floatfin wallpaper default     # back to riolus-stance-drawn-by-nullma.png
 ```
 
-Presets are `floating` (the default), `outset`, `tree`, `adventure`, `firewatch`, and `anime`. The command only writes user settings, so it works on every edition and is not undone by an image update.
+Changes are saved in `~/.config/floatfin/wallpaper` and reapplied on login, so a choice survives a reboot. The command only drives `swaymsg output '*' bg …`; there is no daemon and no second package manager.
 
-### The rest of the `float` command
+### Service policy
 
-The same wizard also covers the parts people usually work out from a forum post:
-
-```bash
-float shell                    # current/login shell, prompt, plugins, aliases
-float shell set zsh            # make bash, zsh or fish the login shell
-float shell aliases off        # keep the tools, drop the short names (on to restore)
-float integration              # GTK, Qt, portals and FUSE at a glance
-float fuse mount user@host:/srv ~/mnt/host
-float budgie dark              # Budgie theme, icons and session status
-float update                   # stage the next image, then offer a reboot
-float version                  # CLI, image, desktop and shell
-```
-
-`float doctor` now also checks the shell layer, Qt Wayland, the portal service, FUSE, and the Budgie desktop packages.
-
-## Desktop integration
-
-Fedora retired QGnomePlatform and Adwaita-Qt, so Floatfin does not force a Qt theme through environment variables. Instead:
-
-- Qt 6 apps use the Wayland platform natively, and `qt6-qtwayland-adwaita-decoration` gives their windows the same frame as GTK apps.
-- Qt reads the GTK font, icon theme and colour scheme from GSettings, so Papirus icons and Pocillo (Budgie) or Adwaita (GNOME) carry over without extra configuration.
-- `xdg-desktop-portal-gtk` is the file-picker backend on Budgie, and the GNOME editions add `xdg-desktop-portal-gnome` on top.
-- FUSE 2 and 3, fuse-overlayfs, sshfs, NTFS-3G and AppImage runtimes are installed on every edition. `float fuse status` shows what works.
-
-`float integration qt` explains the optional per-application `QT_QPA_PLATFORMTHEME=qt6ct` experiment if you want it; it is deliberately not set globally.
-
-## Wallpapers
-
-Floatfin ships a hand-picked wallpaper set and removes the stock wallpapers. The collection includes four dynamic wallpapers that change through the day:
-
-- **Outset Islands** — day and night.
-- **Tree of Life** — light and night.
-- **Floating Continent** — light and night.
-- **Adventure Time** — sunrise and daytime.
-
-Floating Continent is the default on Floatfin and Floatfin Silverblue. Tree of Life is the default on Floatite.
-
-The default look pairs Floating Continent with a purple accent. Floatite pairs Tree of Life with a green accent. `float sky reset` returns to the default for the edition you are running.
-
-To choose another wallpaper, open **Settings → Appearance → Wallpaper**. Dynamic wallpapers show a small timer icon next to their name. On the Budgie edition the picker lists the static images only, because Budgie would render a dynamic XML as a black screen.
-
-## Choose an edition
-
-| Tag | Built on | Best for | Updates |
-| :--- | :--- | :--- | :--- |
-| `floatfin:gts` | Bluefin GTS | Work and production machines | Weekly |
-| `floatfin:stable` | Bluefin Stable | Everyday use | Weekly |
-| `floatfin:latest` | Bluefin Latest | Trying the newest features | Daily |
-| `floatite:latest` | Bazzite DX GNOME | Gaming and handhelds | Daily |
-| `floatfin:latency` | Bluefin Latest | Testing latency improvements | Daily |
-| `floatfin-silverblue:gts` | Silverblue 43 | A backup edition | Weekly |
-| `floatfin-silverblue:latest` (also `stable`) | Silverblue 44 | A backup edition | Daily |
-| `floatfin:budgie` | Budgie Atomic 44 | Experimental Budgie edition | Weekly |
-| `floatfin:macbook` | Budgie Atomic 44 | MacBook 2012-2017 | Weekly |
-
-**GTS** means a slower, more tested release. **Latest** means newer features with a faster update cycle.
-
-The Silverblue editions are the backup plan. They include the same terminal tools, shell integration, Sky Shell, Homebrew, distrobox, Cockpit, SSH setup and RPM Fusion codecs on stock Fedora Silverblue, one release behind and without a Universal Blue base.
-
-The Budgie edition is experimental and is planned to become the primary desktop later. It keeps Floatfin's branding, terminal tooling, optimization pass, wallpapers and `float` command, but it does not include Sky Shell or the GNOME Shell extensions: Budgie is its own desktop. Budgie 10.10 is Wayland-only, so the edition adds Qt Wayland support for Konsole/Dolphin/Kate, the GTK portal for file pickers, `budgie-desktop-view` icons, the `gtklock` screen locker, and RPM Fusion codecs. Because Budgie cannot render GNOME's slideshow wallpapers, it ships the static half of each dynamic pair, and `float sky` picks that image automatically.
-
-### MacBook edition
-
-`floatfin:macbook` is the Budgie edition with hardware support for Apple MacBooks from 2012 to 2017. It builds Broadcom's out-of-tree `wl` Wi-Fi driver for the exact kernel in the image (covering the BCM4331/BCM4360/BCM4352 cards; the newer BCM43602/BCM4350 are handled by the in-kernel brcmfmac driver), uses S3 suspend (`mem_sleep_default=deep`), and enables thermal and sensor tooling.
-
-The `wl` module is not signed by Fedora. With Secure Boot enabled the module will not load; turn Secure Boot off in the Mac's firmware, or sign the module and enrol the key with MOK yourself. The FaceTime HD camera (out-of-tree `facetimehd`) and T2 Macs (2018 and newer) are not supported by this edition.
+The image enables SSH, Podman, Cockpit, automatic image updates, Flatpak system updates, `fstrim` and Bluetooth. It disables `NetworkManager-wait-online`, Docker, Tailscale and Fedora services that add no value on an immutable desktop (ABRT, `cups-browsed`, DNF metadata refresh, `rhsmcertd`, `switcheroo-control`, `tuned`). Every unit is checked before it is enabled or disabled, so a renamed unit cannot break a build.
 
 ## Install
 
-Start from any Fedora Atomic or Universal Blue system. Replace `latest` with the tag you want:
+From an existing Fedora Atomic or bootc system:
 
 ```bash
-sudo bootc switch ghcr.io/arikcnovais/floatfin:latest --enforce-container-sigpolicy
+sudo bootc switch ghcr.io/arikcnovais/floatfin:stable
 systemctl reboot
 ```
 
-This changes the system image without erasing your home folder or personal files.
+Replace `stable` with `gts` or `latest` if you prefer. Your home directory and personal files are untouched. The previous deployment remains available in the boot menu, so `sudo bootc rollback` (or picking it at boot) takes you back.
 
-## First things to try
+### Live ISO
 
-```bash
-float                           # the guided tour
-float doctor                    # check the health of the system
-float status                    # see the image, updates, and failed services
-float sky                       # Sky Shell: wallpaper, accent, focus mode
-float fetch                     # the fox fastfetch banner (same config as login)
-float shell                     # shells, prompt, plugins and aliases
-float integration               # GTK, Qt, portals and FUSE
-float fuse status               # userspace filesystems and rootless containers
-distrobox enter fedora          # open a Fedora container that shares your home
-brew install <package>          # install command-line tools without root
-procs                           # a friendlier ps
-dust                            # a friendlier du
-tldr tar                        # short, practical examples for commands
-gamemoderun %command%           # Steam launch option for gaming
-MANGOHUD=1 %command%            # Steam launch option for a performance overlay
-```
+The **Build Live ISOs** GitHub Actions workflow produces three ISOs, one per channel: `floatfin-stable-live-amd64.iso`, `floatfin-latest-live-amd64.iso` and `floatfin-gts-live-amd64.iso`, each with a SHA-256 checksum. Download the artifact from the latest successful run, verify it, and write it to a USB stick with Ventoy, Rufus or balenaEtcher.
 
-## Live ISO
+The installer is Fedora's Anaconda live installer. It installs the Floatfin container image with `ostreecontainer`, keeps automatic partitioning simple by default, and offers the usual storage, user and network spokes.
 
-You can download a live ISO from the **Actions** tab on GitHub:
-
-1. Open the **Build Live ISOs** workflow.
-2. Open the latest successful run.
-3. Download the `*-live` file from the run's artifacts.
-
-The workflow builds three live ISOs from the published images: the Bluefin-based `floatfin:stable`, the Budgie edition (`floatfin:budgie`), and the MacBook edition (`floatfin:macbook`). Download the artifact matching the edition you want.
-
-The file is kept for 7 days, and GitHub requires a free account to download workflow artifacts. Boot the ISO and choose **Install to Disk**. Secure Boot is supported on the GNOME and Budgie editions; the MacBook edition installs an unsigned `wl` module, so Secure Boot must be off after installation. The MacBook live ISO itself has no Broadcom Wi-Fi (the live kernel differs from the installed image), so install over wired/USB networking and reboot into the installed system for Wi-Fi.
-
-To build an ISO on your own machine:
+To build an ISO locally from a published image:
 
 ```bash
-./download-iso.sh floatfin gts
+./download-iso.sh stable
 ```
 
-You can use `gts`, `stable`, or `latest` as the tag. Rebase to `ghcr.io/arikcnovais/floatfin:macbook` for the MacBook edition.
+This uses `build-container-installer`. The supported release path is the titanoboa workflow in `.github/workflows/build-iso.yml`.
 
-## Build and verify
+## Build
 
 ```bash
-./build-image.sh recipes/floatfin-gts.yml
-cosign verify --key cosign.pub ghcr.io/arikcnovais/floatfin:gts
+./build-image.sh recipes/floatfin-stable.yml
 ```
 
-`build-image.sh` uses Podman and the [BlueBuild CLI](https://blue-build.org). If you do not have BlueBuild installed, the GitHub Actions workflows are the easiest way to build.
+The default is `recipes/floatfin-gts.yml`. `build-image.sh` uses Podman and the [BlueBuild CLI](https://blue-build.org); it does not need `sudo` when your user can run rootless Podman. Set `BUILD_DRIVER=docker` to use Docker instead.
 
-BlueBuild downloads recipe schemas from `schema.blue-build.org` before it builds. If that host is unreachable, retry the build. For a single local build you can skip validation with `BB_SKIP_VALIDATION=1 ./build-image.sh recipes/floatfin-gts.yml`. CI validates the recipes in a separate workflow with retries, so an upstream schema outage does not block image builds.
+Recipes:
 
-Every build finishes with `float-check-extensions`. It verifies that the enabled GNOME extensions support the GNOME version in that image. If an update would break the desktop, the build fails before the tag is published.
+- `recipes/floatfin-gts.yml` — Fedora 43, `gts`
+- `recipes/floatfin-stable.yml` — Fedora 44, `stable`
+- `recipes/floatfin-latest.yml` — Fedora 44, `latest`
 
-## Low latency (optional)
+All three include `recipes/features/floatfin.yml`. The features are split by concern: `sway-desktop`, `desktop-apps`, `codecs`, `fonts`, `terminal`, `devops`, `integration`, `virtualization`, `gaming`, `cockpit`, `system-files` and `overrides`.
 
-`floatfin:latency` is a separate test image for people who care about input and frame delay. It changes kernel settings to favour responsiveness, turns off some debugging features, uses the `latency-performance` power profile, and adds compressed RAM (zram with lz4) for low-memory machines.
+Verify a signed image:
 
-There are no published before-and-after numbers yet. Use `float latency` to test on your own hardware. It records scheduling latency with cyclictest, boot time with `systemd-analyze`, and the MangoHud setup for games.
+```bash
+cosign verify --key cosign.pub ghcr.io/arikcnovais/floatfin:stable
+```
 
-The CachyOS kernel (a custom Linux kernel), `ananicy-cpp` (automatic program priority), and the `scx` schedulers (which decide what runs next) are not included. They need packaging, Secure Boot guidance, and real measurements before they can ship.
+CI validates every recipe in `.github/workflows/validate-recipes.yml`. Because `schema.blue-build.org` is occasionally unreachable, the image workflows skip schema validation and rely on that separate job; a schema outage does not block a build.
+
+## Project layout
+
+```text
+recipes/                  BlueBuild recipes, one per channel
+recipes/features/         Feature modules shared by all channels
+files/scripts/            Build-time scripts (identity, cleanup, service policy)
+files/system/             Files copied into the image at /
+  etc/sway/config.d/      Floatfin Sway drop-ins
+  etc/xdg/waybar/         Waybar layout and theme
+  etc/xdg/swaylock/       Lock screen theme
+  etc/wlogout/            Power menu layout and theme
+  etc/gtk-3.0, gtk-4.0/   System GTK defaults
+  etc/profile.d/          Shell environment, aliases and login card
+  usr/libexec/floatfin/    Dock launcher and Waybar toggle
+  usr/share/floatfin/      Fastfetch, keybind cheatsheet, dock/drawer assets
+  usr/bin/floatfin         Wallpaper CLI
+  usr/share/backgrounds/  Wallpapers, default is riolus-stance-drawn-by-nullma.png
+installer/                Live ISO payload build and Anaconda hooks
+website/                  Static project page
+```
+
+## Design notes
+
+- **Fedora first.** Floatfin depends only on Fedora Sway Atomic, Fedora repositories and RPM Fusion. It does not rebase on Bluefin, Bazzite, Silverblue or Budgie.
+- **No custom meta-CLI.** System operations use `bootc`, `rpm-ostree`, `systemctl` and `swaymsg`. The only command Floatfin adds is `floatfin wallpaper`, which wraps `swaymsg output '*' bg` and remembers the choice; the previous Floatfin `float` meta-command and its shell switcher stay gone.
+- **Config over patching.** Sway is extended with drop-ins and `layered-include`; Fedora's package stays intact.
+- **One palette.** Navy `#0f172a` and `#1e293b`, sky blue `#38bdf8`, success `#34d399`, urgency `#f87171`.
+
+## Credits
+
+Floatfin stands on the work of the Fedora Project, the Fedora Sway SIG, the Sway and wlroots communities, nwg-piotr's nwg-shell tools, Alexays' Waybar, and the BlueBuild project. The live ISO build follows the titanoboa and Universal Blue installer approach.
+
+Floatfin is an unofficial personal project. It is not affiliated with or endorsed by the Fedora Project.

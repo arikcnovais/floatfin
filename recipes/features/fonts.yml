@@ -1,21 +1,29 @@
 # yaml-language-server: $schema=https://schema.blue-build.org/module-stage-list-v1.json
+# A compact, high-quality font set. Noto covers most scripts and emoji,
+# Liberation keeps document metrics compatible with Microsoft Office, and the
+# monospace families give the terminal and Waybar clean, wide glyph coverage.
 modules:
   - type: dnf
     install:
+      skip-unavailable: true
       packages:
-        - google-roboto-mono-fonts
+        - google-noto-sans-fonts
+        - google-noto-serif-fonts
+        - google-noto-sans-mono-fonts
+        - google-noto-emoji-fonts
+        - liberation-fonts-all
+        - dejavu-sans-fonts
         - google-roboto-fonts
+        - google-roboto-mono-fonts
         - google-roboto-condensed-fonts
         - google-crosextra-caladea-fonts
-        - google-crosextra-carlito-fonts
-        - liberation-fonts
-        - sil-charis-fonts
-        - sil-charis-compact-fonts
-        - sil-andika-fonts
-        - sil-andika-compact-fonts
-        - cascadia-code-nf-fonts
-        - cascadia-code-pl-fonts
-        - fontawesome-fonts
-        - libreoffice-opensymbol-fonts
-        - intel-one-mono-fonts
+        - google-carlito-fonts
         - adwaita-fonts-all
+        - cascadia-code-nf-fonts
+        - jetbrains-mono-fonts
+        - intel-one-mono-fonts
+        - fira-code-fonts
+        - fontawesome-fonts-all
+        - libreoffice-opensymbol-fonts
+        - sil-charis-fonts
+        - sil-andika-fonts

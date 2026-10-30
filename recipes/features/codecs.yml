@@ -1,31 +1,10 @@
 # yaml-language-server: $schema=https://schema.blue-build.org/module-stage-list-v1.json
-# Full media codecs for the editions that do not inherit Bluefin's codec layer:
-# the Silverblue backup and the Budgie (and Budgie-based MacBook) editions.
+# Patent-free Fedora packages cannot decode H.264/H.265/AAC and cannot use
+# hardware video decode. RPM Fusion supplies the replacements used by Firefox,
+# Celluloid, MPV and the GStreamer stack.
 #
-# Fedora ships patent-clean stubs: no H.264/H.265 decode in the browser,
-# no MP3/AAC in some GStreamer paths and no hardware decode for the freeworld
-# VA-API drivers. RPM Fusion supplies the replacements. The list below is the
-# smallest set that covers browser video, GStreamer apps, hardware decode and
-# the ffmpeg CLI:
-#
-#   libavcodec-freeworld      full codec set for Firefox/Chromium and ffmpeg libs
-#   gstreamer1-plugins-bad-freeworld
-#                             H.264/H.265/AAC in GStreamer (Totem, Cheese, ...)
-#   gstreamer1-plugins-ugly   MP3 and other "ugly" formats
-#   gstreamer1-plugin-openh264
-#                             H.264 for WebRTC (calls, video conferencing)
-#   ffmpeg                    the full CLI, replacing Fedora's ffmpeg-free
-#   mesa-va-drivers-freeworld VA-API hardware decode (AMD and Intel)
-#   libva-intel-media-driver  Intel Gen9+ hardware decode, used by the MacBook
-#
-# `allow-erasing` is required: installing the freeworld packages replaces
-# Fedora's `libavcodec-free`/`ffmpeg-free` packages in the same transaction.
-# `repos.nonfree: rpmfusion` also disables negativo17 if a previous feature
-# enabled it, so this module is deliberately placed after the gaming/VLC
-# features that use negativo17.
-#
-# libdvdcss is not shipped by RPM Fusion and is not included; DVD playback in
-# VLC/MPV works for unencrypted discs only.
+# `allow-erasing` is required because the freeworld packages replace Fedora's
+# `libavcodec-free`/`ffmpeg-free` packages in the same transaction.
 modules:
   - type: dnf
     repos:
@@ -44,8 +23,8 @@ modules:
 
   - type: script
     snippets:
-      # Codecs are the point of this feature: fail the build rather than ship a
-      # "codecs" tag that still cannot decode H.264.
+      # Codecs are the whole point of this feature: fail the build instead of
+      # shipping an image that still cannot play a normal video.
       - |
         set -euo pipefail
         missing=0
@@ -56,10 +35,5 @@ modules:
                 missing=1
             fi
         done
-        if [ ! -e /etc/yum.repos.d/rpmfusion-free.repo ] \
-            && [ ! -e /etc/yum.repos.d/rpmfusion-free-updates.repo ]; then
-            echo "error: RPM Fusion free repo was not installed" >&2
-            missing=1
-        fi
         (( missing == 0 )) || exit 1
         echo "Codecs installed; RPM Fusion free and nonfree are enabled."

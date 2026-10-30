@@ -1,0 +1,16 @@
+# yaml-language-server: $schema=https://schema.blue-build.org/module-stage-list-v1.json
+# Every Floatfin channel is built from the same feature set. The only thing
+# that changes between stable, latest and gts is the Fedora base version.
+modules:
+  - from-file: features/system-files.yml
+  - from-file: features/sway-desktop.yml
+  - from-file: features/desktop-apps.yml
+  - from-file: features/codecs.yml
+  - from-file: features/fonts.yml
+  - from-file: features/terminal.yml
+  - from-file: features/devops.yml
+  - from-file: features/integration.yml
+  - from-file: features/virtualization.yml
+  - from-file: features/gaming.yml
+  - from-file: features/cockpit.yml
+  - from-file: features/overrides.yml

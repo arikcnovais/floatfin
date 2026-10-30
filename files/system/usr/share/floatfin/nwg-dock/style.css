@@ -1,0 +1,45 @@
+/*
+ * Floatfin nwg-dock theme.
+ * The dock is a floating glass shelf: transparent window, rounded buttons,
+ * a sky-blue running indicator and a soft hover lift.
+ */
+
+window {
+    background: transparent;
+    border: none;
+}
+
+box {
+    background: rgba(15, 23, 42, 0.88);
+    border: 1px solid rgba(56, 189, 248, 0.20);
+    border-radius: 18px;
+    padding: 6px 10px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+button {
+    background: transparent;
+    border: none;
+    border-radius: 12px;
+    padding: 5px;
+    margin: 0 2px;
+    transition: all 150ms ease;
+}
+
+button:hover {
+    background: rgba(56, 189, 248, 0.16);
+}
+
+button:active {
+    background: rgba(56, 189, 248, 0.28);
+}
+
+image {
+    background: transparent;
+}
+
+label {
+    color: #e2e8f0;
+    font-family: "Cascadia Code NF", "Noto Sans", sans-serif;
+    font-size: 11px;
+}

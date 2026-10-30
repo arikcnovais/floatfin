@@ -1,0 +1,11 @@
+#!/usr/bin/bash
+set -euo pipefail
+
+# Toggle the Waybar visibility. Waybar handles SIGUSR1 by hiding/showing itself,
+# and is restarted if it is not running at all.
+
+if pgrep -x waybar >/dev/null 2>&1; then
+    pkill -SIGUSR1 waybar
+else
+    waybar >/dev/null 2>&1 &
+fi

@@ -1,0 +1,49 @@
+# yaml-language-server: $schema=https://schema.blue-build.org/module-stage-list-v1.json
+# The Sway desktop itself. Fedora Sway Atomic already ships the compositor and
+# a sane baseline; this layer adds the pieces Floatfin's configuration expects
+# so every keybinding, bar module and autostart entry works on all channels.
+modules:
+  - type: dnf
+    install:
+      skip-unavailable: true
+      packages:
+        # Compositor, session and Fedora's layered Sway defaults
+        - sway
+        - sway-config-fedora
+        - sway-systemd
+        - xorg-x11-server-Xwayland
+        # Bar, launcher, dock, notifications and session UI
+        - waybar
+        - foot
+        - wofi
+        - nwg-dock
+        - nwg-drawer
+        - SwayNotificationCenter
+        - wlogout
+        - swaylock
+        - swayidle
+        - swaybg
+        - brightnessctl
+        - playerctl
+        # Screenshots and clipboard history
+        - grim
+        - slurp
+        - grimshot
+        - wl-clipboard
+        - cliphist
+        # Desktop plumbing the session autostarts
+        - lxqt-policykit
+        - gnome-keyring
+        - gnome-keyring-pam
+        - libsecret
+        # Sound, network and Bluetooth applets
+        - pipewire
+        - wireplumber
+        - pipewire-pulseaudio
+        - pavucontrol
+        - network-manager-applet
+        - blueman
+        # Fonts used by Sway, Waybar and the lock screen
+        - google-noto-sans-fonts
+        - google-noto-sans-mono-fonts
+        - cascadia-code-nf-fonts

@@ -1,76 +1,61 @@
-# shellcheck shell=bash
-# Floatfin zsh interactive init.
+# Floatfin zsh integration.
 #
-# This file is sourced at the top level of /etc/zshrc (the stanza is appended
-# by recipes/features/terminal.yml). It cannot live in the profile.d loop:
-# Fedora's /etc/zshrc sources every profile.d file inside `emulate -L ksh`,
-# which makes zsh plugins and `setopt` misbehave. Environment and aliases come
-# from /etc/profile.d/floatfin-env.sh and floatfin-shell.sh; everything zsh
-# needs native options for happens here.
-#
-# Opt out of the alias layer with `float shell aliases off`.
+# Sourced from the top level of /etc/zshrc, outside Fedora's `emulate -L ksh`
+# profile.d loop, so options and plugins behave normally.
 
-case "$-" in
-    *i*) ;;
-    *) return 0 2>/dev/null || true ;;
-esac
+[[ -o interactive ]] || return 0
 
-if [ -z "${ZSH_VERSION-}" ]; then
-    return 0 2>/dev/null || true
-fi
+# History
+HISTFILE="${HISTFILE:-$HOME/.zsh_history}"
+HISTSIZE=100000
+SAVEHIST=100000
+setopt append_history
+setopt extended_history
+setopt hist_expire_dups_first
+setopt hist_ignore_dups
+setopt hist_ignore_space
+setopt hist_verify
+setopt share_history
+setopt autocd
+setopt extendedglob
+setopt interactive_comments
+setopt prompt_subst
 
-if [ "${_FLOATFIN_ZSH_LOADED-}" = 1 ]; then
-    return 0 2>/dev/null || true
-fi
-_FLOATFIN_ZSH_LOADED=1
+bindkey -e
 
-# Start from native zsh regardless of what sourced us.
-emulate zsh
+# Completion
+autoload -Uz compinit
+compinit -i
 
-# --- history ---------------------------------------------------------------
-HISTSIZE=50000
-SAVEHIST=50000
-setopt hist_ignore_dups hist_ignore_space share_history
+zstyle ':completion:*' menu select
+zstyle ':completion:*' matcher-list 'm:{a-zA-Z}={A-Za-z}'
+zstyle ':completion:*' list-colors "${(s.:.)LS_COLORS}"
 
-# --- completion ------------------------------------------------------------
-# Fedora's /etc/zshrc only provides pathmunge; without compinit the _float
-# completion in site-functions (and every package completion) never loads.
-if ! (( $+functions[compdef] )); then
-    autoload -Uz compinit
-    compinit -C
-fi
+# Prompt: user@host, directory, git branch, exit status.
+autoload -Uz vcs_info
+precmd() { vcs_info }
+zstyle ':vcs_info:git:*' formats ' %F{magenta}%b%f'
+setopt PROMPT_SUBST
 
-# --- suggestions and highlighting -----------------------------------------
+PROMPT='%F{cyan}%n%f@%F{blue}%m%f %F{yellow}%~%f${vcs_info_msg_0_} %F{green}❯%f '
+RPROMPT='%(?..%F{red}%?%f)'
+
+# Plugins
 if [ -r /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh ]; then
     . /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh
+    ZSH_AUTOSUGGEST_HIGHLIGHT_STYLE='fg=#64748b'
 fi
 if [ -r /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh ]; then
     . /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
 fi
 
-# --- git diff pager --------------------------------------------------------
-if command -v delta >/dev/null 2>&1; then
-    GIT_PAGER='delta'
-    export GIT_PAGER
+# Tool initialisation
+if command -v zoxide >/dev/null 2>&1; then
+    eval "$(zoxide init zsh)"
 fi
-
-# --- prompt ----------------------------------------------------------------
-if command -v starship >/dev/null 2>&1 && [ -z "${STARSHIP_SHELL-}" ]; then
-    eval "$(starship init zsh)"
+if command -v atuin >/dev/null 2>&1; then
+    eval "$(atuin init zsh --disable-up-arrow)"
 fi
-
-# --- zoxide: `cd` learns the directories you actually visit ----------------
-# Skip if the base image's zsh config already initialised it.
-if command -v zoxide >/dev/null 2>&1 && ! command -v __zoxide_z >/dev/null 2>&1; then
-    eval "$(zoxide init zsh --cmd cd)"
-fi
-
-# --- atuin: searchable, synced-if-you-want-it history ----------------------
-if command -v atuin >/dev/null 2>&1 && ! command -v _atuin_search >/dev/null 2>&1; then
-    eval "$(atuin init zsh)"
-fi
-
-# --- fzf: Ctrl-R history, Ctrl-T files, Alt-C directories -----------------
-if command -v fzf >/dev/null 2>&1 && fzf --zsh >/dev/null 2>&1; then
-    eval "$(fzf --zsh)"
+if [ -r /usr/share/fzf/shell/key-bindings.zsh ]; then
+    . /usr/share/fzf/shell/key-bindings.zsh
 fi

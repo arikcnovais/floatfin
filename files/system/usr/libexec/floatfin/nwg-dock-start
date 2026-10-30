@@ -1,0 +1,38 @@
+#!/usr/bin/bash
+set -euo pipefail
+
+# Start nwg-dock with Floatfin's seeded pin list and styling.
+#
+# nwg-dock persists pinned application IDs in
+# $XDG_CACHE_HOME/nwg-dock-pinned and reads its stylesheet from
+# $XDG_CONFIG_HOME/nwg-dock/style.css. Both locations are per-user and are not
+# created by the package, so seed them from /usr/share/floatfin/nwg-dock on the
+# first login and then leave the user's changes alone.
+
+cache_dir="${XDG_CACHE_HOME:-$HOME/.cache}"
+config_dir="${XDG_CONFIG_HOME:-$HOME/.config}/nwg-dock"
+seed_dir="/usr/share/floatfin/nwg-dock"
+
+mkdir -p "$cache_dir" "$config_dir"
+
+if [[ ! -f "$cache_dir/nwg-dock-pinned" ]]; then
+    cp "$seed_dir/pinned" "$cache_dir/nwg-dock-pinned"
+fi
+
+if [[ ! -f "$config_dir/style.css" ]]; then
+    cp "$seed_dir/style.css" "$config_dir/style.css"
+fi
+
+# Never stack a second dock on reload.
+if pgrep -xu "$USER" nwg-dock >/dev/null 2>&1; then
+    exit 0
+fi
+
+exec nwg-dock \
+    -p bottom \
+    -a center \
+    -i 44 \
+    -d \
+    -l overlay \
+    -mb 10 \
+    -s style.css

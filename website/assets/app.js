@@ -1,4 +1,4 @@
-/* floatfin — website behavior
+/* Floatfin — website behavior
    Fetch the latest successful "Build Live ISOs" workflow artifact from the
    GitHub Actions API and power the download card with it, plus recent commits.
    No secrets, no frameworks; all text goes in via textContent.

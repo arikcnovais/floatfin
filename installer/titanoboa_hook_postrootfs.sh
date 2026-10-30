@@ -1,5 +1,9 @@
 #!/usr/bin/env bash
-# Adapted from https://github.com/ublue-os/bazzite/blob/main/installer/titanoboa_hook_postrootfs.sh
+# Adapted from the titanoboa / Universal Blue live ISO examples.
+#
+# Prepares the Floatfin payload to boot as a live installer: adds Anaconda,
+# installs the Floatfin container through ostreecontainer, and trims services
+# that should not run from the live session.
 
 set -exo pipefail
 
@@ -18,43 +22,35 @@ mkdir -p /var/lib/rpm-state # Needed for Anaconda Web UI
 # anaconda.conf), so automatic partitioning creates standard partitions.
 # Users can still choose LVM, Btrfs, or a custom layout in the storage spoke.
 mkdir -p /etc/anaconda/conf.d
-cat >/etc/anaconda/conf.d/99-ublue-partitioning.conf <<EOF
+cat >/etc/anaconda/conf.d/99-floatfin-partitioning.conf <<EOF
 [Storage]
 default_scheme = PLAIN
 EOF
 
-# Utilities for displaying a dialog prompting users to review secure boot documentation
+# Utilities for displaying the BitLocker warning dialog
 dnf install -qy --setopt=install_weak_deps=0 qrencode yad
 
 # Variables
-imageref="${PAYLOAD_IMAGEREF:-$(podman images --format '{{ index .Names 0 }}\n' 'ublue*' | head -1)}"
+imageref="${PAYLOAD_IMAGEREF:-$(podman images --format '{{ index .Names 0 }}\n' 'floatfin*' | head -1)}"
 imageref="${imageref##*://}"
 imageref="${imageref%%:*}"
 imagetag="${PAYLOAD_IMAGETAG:-$(podman images --format '{{ .Tag }}\n' "$imageref" | head -1)}"
 imagetag="${imagetag##*:}"
-sbkey='https://github.com/ublue-os/akmods/raw/main/certs/public_key.der'
-SECUREBOOT_KEY="/usr/share/ublue-os/sb_pubkey.der"
-SECUREBOOT_DOC_URL="https://docs.bazzite.gg/sb"
-SECUREBOOT_DOC_URL_QR="/usr/share/ublue-os/secure_boot_qr.png"
 
 # Anaconda profile
 : ${VARIANT_ID:=$ID}
 
 if [[ -n "${VERSION_CODENAME:-}" ]]; then
-    echo "floatfin release $VERSION_ID ($VERSION_CODENAME)" >/etc/system-release
+    echo "Floatfin release $VERSION_ID ($VERSION_CODENAME)" >/etc/system-release
 else
-    echo "floatfin release $VERSION_ID" >/etc/system-release
+    echo "Floatfin release $VERSION_ID" >/etc/system-release
 fi
-
-# Secureboot Key Fetch
-mkdir -p /usr/share/ublue-os
-curl -Lo /usr/share/ublue-os/sb_pubkey.der "$sbkey"
 
 # Default Kickstart
 cat <<EOF >>/usr/share/anaconda/interactive-defaults.ks
 
 # Check if there is a bitlocker partition and ask the user to disable it
-%pre --erroronfail --log=/tmp/ublue_detect_bitlocker.log
+%pre --erroronfail --log=/tmp/floatfin_detect_bitlocker.log
 DOCS_QR=/tmp/detect_bitlocker_qr.png
 IS_BITLOCKER=\$(lsblk -o FSTYPE --json | jq '.blockdevices | map(select(.fstype == "BitLocker")) | . != []')
 { WARNING_MSG="\$(</dev/stdin)"; } << 'WARNINGEOF'
@@ -64,7 +60,7 @@ It might interrupt the installation process.
 In such case, please, do <b>one</b> of the following:
     a) Disconnect its storage drive.
     b) Disable Bitlocker in Windows.
-    c) Delete it in GNOME Disks.
+    c) Delete it with GParted.
 
 Do you wish to continue?
 WARNINGEOF
@@ -94,15 +90,15 @@ fi
 rm -rf /mnt/sysroot/boot/efi/EFI/fedora
 %end
 
-# Relabel the boot partition so the rescue entry can find it
-%pre-install --erroronfail --log=/tmp/ublue_repartitioning.log
+# Relabel the boot partition so rescue entries can find it
+%pre-install --erroronfail --log=/tmp/floatfin_repartitioning.log
 set -x
 xboot_dev=\$(findmnt -o SOURCE --nofsroot --noheadings -f --target /mnt/sysroot/boot)
 if [[ -z \$xboot_dev ]]; then
   echo "ERROR: xboot_dev not found"
   exit 1
 fi
-e2label "\$xboot_dev" "ublue_xboot"
+e2label "\$xboot_dev" "floatfin_xboot"
 %end
 
 # Open a dialog with the installation logs
@@ -113,60 +109,22 @@ run0 --user=liveuser yad \
     --no-buttons \
     --width=600 \
     --height=400 \
-    --text="An error occurred during installation. Please report this issue to the developers." \
+    --text="An error occurred while installing Floatfin. Please report this issue to the developers." \
     < /tmp/anaconda.log
 %end
 
 ostreecontainer --url=$imageref:$imagetag --transport=containers-storage --no-signature-verification
-%include /usr/share/anaconda/post-scripts/ublue-install-configure-upgrade.ks
-%include /usr/share/anaconda/post-scripts/ublue-secureboot-enroll-key.ks
-%include /usr/share/anaconda/post-scripts/ublue-secureboot-docs.ks
+%include /usr/share/anaconda/post-scripts/floatfin-install-configure-upgrade.ks
 EOF
 
 mkdir -p /usr/share/anaconda/post-scripts
 
-# Switch to the container image on disk
-cat <<EOF >/usr/share/anaconda/post-scripts/ublue-install-configure-upgrade.ks
-%post --erroronfail --log=/tmp/ublue_bootc-switch.log
+# Switch to the Floatfin container image on disk
+cat <<EOF >/usr/share/anaconda/post-scripts/floatfin-install-configure-upgrade.ks
+%post --erroronfail --log=/tmp/floatfin_bootc-switch.log
 bootc switch --mutate-in-place --enforce-container-sigpolicy --transport registry $imageref:$imagetag
 %end
 EOF
-
-# Enroll Secureboot Key
-cat <<EOF >/usr/share/anaconda/post-scripts/ublue-secureboot-enroll-key.ks
-%post --erroronfail --nochroot --log=/tmp/ublue_secureboot-enroll-key.log
-set -oue pipefail
-
-readonly ENROLLMENT_PASSWORD="universalblue"
-readonly SECUREBOOT_KEY="$SECUREBOOT_KEY"
-
-if [[ ! -d "/sys/firmware/efi" ]]; then
-	echo "EFI mode not detected. Skipping key enrollment."
-	exit 0
-fi
-
-if [[ ! -f "\$SECUREBOOT_KEY" ]]; then
-	echo "Secure boot key not provided: \$SECUREBOOT_KEY"
-	exit 0
-fi
-
-mokutil --timeout -1 || :
-echo -e "\$ENROLLMENT_PASSWORD\n\$ENROLLMENT_PASSWORD" | mokutil --import "\$SECUREBOOT_KEY" || :
-%end
-EOF
-
-cat <<EOF >/usr/share/anaconda/post-scripts/ublue-secureboot-docs.ks
-%post --nochroot --log=/tmp/ublue_secureboot-docs.log
-SECUREBOOT_KEY="$SECUREBOOT_KEY"
-SECUREBOOT_DOC_URL="$SECUREBOOT_DOC_URL"
-SECUREBOOT_DOC_URL_QR="$SECUREBOOT_DOC_URL_QR"
-
-LC_ALL=C mokutil -t "\$SECUREBOOT_KEY" | grep -q "is already in the enrollment request" && \
-    run0 --user=liveuser yad --timeout=0 --on-top --button=Ok:0 --image="\$SECUREBOOT_DOC_URL_QR" --text="<b>Secure Boot Key added:</b>\nPlease check the documentation to finish enrolling the key\n\$SECUREBOOT_DOC_URL"
-%end
-EOF
-
-qrencode -o "$SECUREBOOT_DOC_URL_QR" "$SECUREBOOT_DOC_URL"
 
 ### Livecds runtime tweaks ###
 
@@ -176,27 +134,20 @@ qrencode -o "$SECUREBOOT_DOC_URL_QR" "$SECUREBOOT_DOC_URL"
     for s in \
         rpm-ostree-countme.service \
         tailscaled.service \
-        ublue-hardware-setup.service \
         bootloader-update.service \
         rpm-ostreed-automatic.timer \
         uupd.timer \
-        ublue-guest-user.service \
-        ublue-os-media-automount.service \
-        ublue-system-setup.service \
-        ublue-flatpak-manager.service \
         flatpak-add-fedora-repos.service \
         greenboot-set-rollback-trigger.service \
         greenboot-healthcheck.service \
-        switcheroo-control.service \
-        check-sb-key.service; do
+        switcheroo-control.service; do
         if systemctl list-unit-files "$s" >/dev/null 2>&1; then
             systemctl disable "$s"
         fi
     done
 
     for s in \
-        podman-auto-update.timer \
-        ublue-user-setup.service; do
+        podman-auto-update.timer; do
         if systemctl --global list-unit-files "$s" >/dev/null 2>&1; then
             systemctl --global disable "$s"
         fi
@@ -205,35 +156,14 @@ qrencode -o "$SECUREBOOT_DOC_URL_QR" "$SECUREBOOT_DOC_URL"
 
 ### Desktop-environment specific tweaks ###
 
-# Determine desktop environment. Must match one of /usr/libexec/livesys/sessions.d/livesys-{desktop_env}
-desktop_env=""
-_session_file="$(find /usr/share/wayland-sessions/ /usr/share/xsessions \
-    -maxdepth 1 -type f -not -name '*gamescope*.desktop' -and -name '*.desktop' -printf '%P' -quit)"
-case $_session_file in
-budgie*) desktop_env=budgie ;;
-cosmic*) desktop_env=cosmic ;;
-gnome*) desktop_env=gnome ;;
-plasma*) desktop_env=kde ;;
-sway*) desktop_env=sway ;;
-xfce*) desktop_env=xfce ;;
-esac
+# Floatfin ships Sway only. Keep the variable so the livesys configuration is
+# explicit and cannot be inferred incorrectly from a future session file.
+desktop_env=sway
 
 # Don't check for verified image
 rm -vf /etc/profile.d/verify_motd.sh
 
-# Don't start the fedora-welcome app (gnome only)
-if [[ $desktop_env == gnome ]]; then
-    sed -i 's@\[Desktop Entry\]@\[Desktop Entry\]\nHidden=true@g' /usr/share/anaconda/gnome/org.fedoraproject.welcome-screen.desktop || :
-fi
+rm -f /usr/bin/rpm-ostree # Should never under any circumstance be run on the live ISO
 
-rm -f /usr/bin/rpm-ostree # Should never under any circumstance be ran on the live ISO
-
-# Recompile schemas so the live session picks up dconf/gschema overrides
-if [[ $desktop_env == gnome ]]; then
-    glib-compile-schemas /usr/share/glib-2.0/schemas
-fi
-
-# Install Gparted
+# Install GParted so users can edit disks from the live session
 dnf -yq install gparted
-
-###############################

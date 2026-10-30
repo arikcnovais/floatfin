@@ -16,8 +16,9 @@ Usage: ./build-image.sh [recipe.yml]
 
 Examples:
   ./build-image.sh
+  ./build-image.sh recipes/floatfin-stable.yml
   ./build-image.sh recipes/floatfin-latest.yml
-  BUILD_DRIVER=docker ./build-image.sh recipes/floatite.yml
+  BUILD_DRIVER=docker ./build-image.sh
 
 Environment:
   BUILD_DRIVER        Build driver to use (default: podman)
@@ -50,6 +51,10 @@ driver="${BUILD_DRIVER:-podman}"
 if ! command -v "$driver" >/dev/null 2>&1; then
     echo "error: build driver '$driver' is not installed" >&2
     exit 1
+fi
+
+if [[ ${BB_SKIP_VALIDATION:-0} == 1 ]]; then
+    exec bluebuild build --build-driver="$driver" --skip-validation "$recipe"
 fi
 
 exec bluebuild build --build-driver="$driver" "$recipe"

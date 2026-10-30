@@ -1,15 +1,14 @@
 name: Daily Image Builds
 on:
   schedule:
-    - cron: "00 7 * * *" # build at 7:00 UTC every day 
-                          # (ublue images start building at 05:04 UTC)
+    - cron: "00 7 * * *" # build at 7:00 UTC every day
   push:
     paths-ignore: # don't rebuild if only stuff the workflow doesn't run has changed
       - "**.md"
       - "/*.sh"
       - "installer/**"
       - "website/**"
-      
+
   pull_request:
   workflow_dispatch: # allow manually triggering builds
 
@@ -29,13 +28,11 @@ jobs:
       fail-fast: false # stop GH from cancelling all matrix builds if one fails
       matrix:
         recipe:
-          # !! Add your recipes here 
+          # stable and latest both track Fedora 44 and move daily.
+          - floatfin-stable.yml
           - floatfin-latest.yml
-          - floatite.yml
-          - floatfin-silverblue.yml
-          - floatfin-latency.yml  # opt-in evaluation tag, never the default
     steps:
-       # the build is fully handled by the reusable github action
+      # the build is fully handled by the reusable github action
       - name: Build Custom Image
         uses: blue-build/github-action@v1.13
         with:

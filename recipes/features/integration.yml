@@ -1,0 +1,52 @@
+# yaml-language-server: $schema=https://schema.blue-build.org/module-stage-list-v1.json
+# Desktop integration: FUSE, Qt-on-Wayland, portals and a consistent GTK theme.
+#
+# FUSE 3 is the baseline for rootless Podman and fuse-overlayfs. FUSE 2 is kept
+# because some AppImage runtimes still load libfuse.so.2. sshfs and ntfs-3g are
+# the two filesystems people miss most on an atomic desktop.
+#
+# Qt 6 apps run natively on Wayland through qt6-qtwayland. There is no
+# QGnomePlatform on Fedora 44, so instead of forcing a platform theme we ship
+# the Adwaita decoration plugin and let the GTK theme carry fonts and icons.
+#
+# Portals: xdg-desktop-portal-wlr handles screenshots and screencasting on
+# Sway, while xdg-desktop-portal-gtk provides the file chooser.
+modules:
+  - type: dnf
+    install:
+      skip-unavailable: true
+      packages:
+        # FUSE
+        - fuse
+        - fuse3
+        - fuse-common
+        - fuse-overlayfs
+        - fuse-sshfs
+        - ntfs-3g
+        # Qt on Wayland
+        - qt6-qtwayland
+        - qt6-qtwayland-adwaita-decoration
+        - qt6ct
+        # Portals
+        - xdg-desktop-portal
+        - xdg-desktop-portal-wlr
+        - xdg-desktop-portal-gtk
+        # GTK theming
+        - adw-gtk3-theme
+        - papirus-icon-theme
+        - gtk-murrine-engine
+        - dconf
+
+  - type: script
+    snippets:
+      - |
+        set -euo pipefail
+        if ! command -v fusermount3 >/dev/null 2>&1; then
+            echo "error: fuse3 is required for rootless podman but fusermount3 is missing" >&2
+            exit 1
+        fi
+        if ! rpm -q --quiet qt6-qtwayland; then
+            echo "error: qt6-qtwayland is required for Qt apps to run natively on Wayland" >&2
+            exit 1
+        fi
+        echo "Integration ready: FUSE 3, Qt Wayland and xdg-desktop-portal-wlr."

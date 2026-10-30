@@ -1,37 +1,37 @@
 #!/usr/bin/env bash
 
 # Usage:
-#   ./download-iso.sh [IMAGE_NAME] [IMAGE_TAG]
+#   ./download-iso.sh [IMAGE_TAG] [OUTPUT_DIR]
 #
-#   IMAGE_NAME  floatfin (default), floatite, floatfin-silverblue
-#   IMAGE_TAG   gts (default), stable, latest, budgie or macbook
+#   IMAGE_TAG   gts (default), stable or latest
 #
-# Generates an offline ISO locally with the build-container-installer image.
-# The source registry can be overridden with IMAGE_REPO (default: the GitHub
-# owner of this checkout, or arikcnovais when that cannot be detected).
+# Generates a live installer ISO locally from an already published Floatfin
+# image. This uses the archived build-container-installer image, which is still
+# convenient for a quick local ISO; the GitHub Actions workflow in
+# .github/workflows/build-iso.yml is the supported way to produce release ISOs
+# (it uses titanoboa and the real Floatfin payload).
 
 set -euo pipefail
 
 usage() {
     cat <<'EOF'
-Usage: ./download-iso.sh [IMAGE_NAME] [IMAGE_TAG]
+Usage: ./download-iso.sh [IMAGE_TAG]
 
-  IMAGE_NAME   image to package (default: floatfin)
-  IMAGE_TAG    image tag (default: gts):
-                 stable   Bluefin-based main edition
-                 budgie   experimental Budgie edition
-                 macbook  Budgie-based MacBook 2012-2017 edition
-                 gts, latest, or a floatite / floatfin-silverblue tag
+  IMAGE_TAG    image channel (default: gts):
+                 gts      Fedora 43, slow and conservative
+                 stable   Fedora 44, the recommended channel
+                 latest   Fedora 44, newest image build
 
 Environment:
-  IMAGE_REPO   registry namespace, e.g. ghcr.io/arikcnovais
+  IMAGE_REPO   registry namespace (default: ghcr.io/arikcnovais)
   OUTPUT_DIR   output directory (default: ./output)
-  VARIANT      installer variant (default: Silverblue)
+  VARIANT      Fedora variant used for the installer branding
+               (default: Sericea, the Sway Atomic variant)
 
 Examples:
-  ./download-iso.sh floatfin stable
-  ./download-iso.sh floatfin budgie
-  ./download-iso.sh floatfin macbook
+  ./download-iso.sh
+  ./download-iso.sh stable
+  IMAGE_TAG=latest ./download-iso.sh
 EOF
 }
 
@@ -45,10 +45,18 @@ if ! command -v podman >/dev/null 2>&1; then
     exit 1
 fi
 
-IMAGE_NAME=${1:-floatfin}
-IMAGE_TAG=${2:-gts}
+IMAGE_NAME=floatfin
+IMAGE_TAG=${1:-gts}
 OUTPUT_DIR=${OUTPUT_DIR:-./output}
-VARIANT=${VARIANT:-Silverblue}
+VARIANT=${VARIANT:-Sericea}
+
+case "$IMAGE_TAG" in
+    gts | stable | latest) ;;
+    *)
+        echo "error: unknown channel '$IMAGE_TAG' (expected gts, stable or latest)" >&2
+        exit 1
+        ;;
+esac
 
 if [[ -z ${IMAGE_REPO:-} ]]; then
     origin=$(git config --get remote.origin.url 2>/dev/null || true)
@@ -61,7 +69,7 @@ if [[ -z ${IMAGE_REPO:-} ]]; then
     fi
 fi
 
-echo "Creating an ISO for ${IMAGE_REPO}/${IMAGE_NAME}:${IMAGE_TAG}"
+echo "Creating a Floatfin ISO for ${IMAGE_REPO}/${IMAGE_NAME}:${IMAGE_TAG}"
 mkdir -p "$OUTPUT_DIR"
 OUTPUT_ABS=$(realpath "$OUTPUT_DIR")
 rm -f "$OUTPUT_DIR/deploy.iso" "$OUTPUT_DIR/deploy.iso-CHECKSUM"

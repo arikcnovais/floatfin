@@ -1,9 +1,8 @@
 # /etc/shells — valid login shells on Floatfin.
 #
-# Fedora's base image only lists sh and bash. zsh and fish are installed on
-# every edition (recipes/features/terminal.yml), and chsh refuses a shell that
-# is not listed here, so they are registered system-wide. `float shell set`
-# validates against this file before switching.
+# Fedora's base image only lists sh and bash. zsh and fish are installed by
+# recipes/features/terminal.yml, and chsh refuses a shell that is not listed
+# here, so they are registered system-wide.
 /bin/sh
 /bin/bash
 /usr/bin/sh

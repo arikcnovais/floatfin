@@ -1,26 +1,28 @@
 # yaml-language-server: $schema=https://schema.blue-build.org/module-stage-list-v1.json
-# Dev-ops / sysadmin / web-dev / Linux-enthusiast CLI toolkit. Everything here
-# is available in the stock Fedora repos, so the image keeps working across
-# repo and Fedora version bumps with no third-party repos to babysit.
-# `skip-unavailable` keeps the multi-channel builds (gts/stable/latest span
-# several Fedora releases) from failing if one tool isn't packaged yet.
+# Sysadmin, container and web-development toolkit. Everything is available in
+# the stock Fedora repositories, so users can update without adding third-party
+# repos. `skip-unavailable` keeps the three Fedora channels building if a tool
+# has not landed in the older release yet.
 modules:
   - type: dnf
     install:
       skip-unavailable: true
       packages:
-        # dev-ops & automation
+        # Remote administration
+        - openssh-server
+        - sshpass
+        # Automation and source control
         - ansible-core
         - gh
+        - git
         - git-lfs
         - jq
         - yq
-        - shellcheck
-        - sshpass
-        # sysadmin / diagnostics
+        - ShellCheck
+        # Diagnostics
         - bind-utils
         - htop
-        - iotop
+        - iotop-c
         - iperf3
         - lsof
         - mtr
@@ -28,40 +30,35 @@ modules:
         - net-tools
         - nmap
         - psmisc
+        - socat
+        - netcat
+        - nss-tools
         - strace
         - sysstat
         - tcpdump
         - tmux
         - tree
         - whois
-        - wget
-        # system health / storage
+        - curl
+        # Storage health
         - smartmontools
-        # terminal-power-user essentials
-        - bat
-        - btop
-        - chafa
-        - duf
-        - eza
-        - fd-find
-        - fzf
-        - ImageMagick-libs
-        - pv
-        - ripgrep
-        # file transfer / archives
+        # Archives
         - rsync
         - zip
         - unzip
-        - p7zip
-        # containers (dnf/OCI toolchain)
+        - 7zip
+        # Containers and distrobox
         - buildah
         - skopeo
         - podman-compose
-        # distrobox: one terminal command drops you into a full distro
-        # container that shares your home. The friendly path to Linux distros.
         - distrobox
-        # web development
+        # Web development. Fedora 43 packages Node 22 as `nodejs`/`nodejs-npm`,
+        # Fedora 44 as `nodejs22`/`nodejs22-npm`, and Fedora 45 exposes both
+        # names. Listing both pairs lets `skip-unavailable` choose the right one
+        # per channel; on 45 the two npm packages come from the same build and
+        # do not conflict.
         - nodejs
-        - npm
+        - nodejs-npm
+        - nodejs22
+        - nodejs22-npm
         - python3-pip
-        - util-linux-user

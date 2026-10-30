@@ -1,17 +1,19 @@
 # yaml-language-server: $schema=https://schema.blue-build.org/module-stage-list-v1.json
+# Cockpit gives Floatfin a browser-based admin console for storage, networking,
+# containers, virtual machines and SELinux without installing a desktop app.
 modules:
   - type: dnf
     install:
+      skip-unavailable: true
       packages:
-        # cockpit-ws owns cockpit.socket (the unit the systemd module enables)
-        # and the web service itself; the packages below only add pages.
         - cockpit-ws
+        - cockpit-bridge
+        - cockpit-system
         - cockpit-machines
         - cockpit-networkmanager
         - cockpit-ostree
-        - cockpit-bridge
         - cockpit-podman
         - cockpit-selinux
         - cockpit-storaged
-        - cockpit-system
         - cockpit-files
+        - cockpit-packagekit
