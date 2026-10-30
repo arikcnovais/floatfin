@@ -1,0 +1,16 @@
+# Floatfin — GTK defaults that applications read through dconf.
+#
+# /etc/gtk-3.0/settings.ini and /etc/gtk-4.0/settings.ini describe the same
+# Papirus Dark icons, but GTK prefers the dconf value whenever the
+# org.gnome.desktop.interface schema is available. On a stock Fedora Sway
+# install nothing sets it, so it falls back to the schema default (Adwaita) and
+# the theme from settings.ini is ignored. nwg-dock is the clearest example: it
+# has no icon-theme flag of its own and follows whichever theme GTK reports.
+#
+# Setting the defaults here is what makes `adw-gtk3-dark` and `Papirus-Dark`
+# the theme and icon theme for the whole session — the dock, the nwg-drawer
+# grid, the notification centre and every file dialog — while `gsettings`
+# stays free for per-user changes.
+[org/gnome/desktop/interface]
+gtk-theme='adw-gtk3-dark'
+icon-theme='Papirus-Dark'

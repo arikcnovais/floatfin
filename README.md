@@ -75,7 +75,7 @@ GVfs backends for MTP, AFC, SMB, FUSE and cameras are included, so phones, netwo
 
 ### GTK and Qt
 
-GTK 3 applications use `adw-gtk3-dark` with Papirus Dark icons and Noto Sans. The same settings are written to `/etc/gtk-3.0/settings.ini` and `/etc/gtk-4.0/settings.ini`, and `lxappearance` is installed for per-user changes. The dock, the drawer, the notification centre, the tray and every file dialog resolve their icons through those settings, so Papirus Dark is what the whole shell shows.
+GTK 3 applications use `adw-gtk3-dark` with Papirus Dark icons and Noto Sans. The same settings are written to `/etc/gtk-3.0/settings.ini` and `/etc/gtk-4.0/settings.ini`, and `lxappearance` is installed for per-user changes. Because GTK prefers the dconf value over `settings.ini` whenever the schema is present, the two defaults are also set in `/etc/dconf/db/local.d/00-floatfin-gtk`; without that, programs with no theme flag of their own — `nwg-dock` in particular — fall back to Adwaita and the dock and application grid disagree with the rest of the desktop. The dock, the drawer, the notification centre, the tray and every file dialog resolve their icons through those settings, so Papirus Dark is what the whole shell shows.
 
 Qt 6 applications run natively on Wayland through `qt6-qtwayland` and use the Adwaita decoration plugin, so their window frames do not look out of place. `QT_QPA_PLATFORM=wayland` is set for the session. There is no global `QT_QPA_PLATFORMTHEME` override.
 
@@ -156,8 +156,13 @@ floatfin wallpaper list        # everything shipped in the image
 floatfin wallpaper next        # next wallpaper
 floatfin wallpaper random      # surprise me
 floatfin wallpaper set riolus-stance-drawn-by-nullma.png
+floatfin wallpaper pick        # choose a folder, then an image inside it
+floatfin wallpaper pictures    # choose an image from the XDG pictures folder
+floatfin wallpaper desktop     # choose an image from the XDG desktop folder
 floatfin wallpaper default     # back to riolus-stance-drawn-by-nullma.png
 ```
+
+`pick`, `pictures` and `desktop` browse the filesystem instead of the shipped collection: they search the chosen folder **and every subfolder under it** for images, then ask the launcher (rofi, or wofi) which one to use. `pick` with no argument first offers the pictures folder, the desktop folder, the home directory and each folder directly under Pictures; `pick <dir>` skips straight to that folder. Without a launcher they print the images they found, so the choice can be made with `floatfin wallpaper set <path>`. Any chosen image, wherever it lives, is remembered in `~/.config/floatfin/wallpaper` and reapplied on login.
 
 Changes are saved in `~/.config/floatfin/wallpaper` and reapplied on login, so a choice survives a reboot. The command only drives `swaymsg output '*' bg …`; there is no daemon and no second package manager.
 
@@ -189,6 +194,21 @@ To build an ISO locally from a published image:
 ```
 
 This uses `build-container-installer`. The supported release path is the titanoboa workflow in `.github/workflows/build-iso.yml`.
+
+## Apply to an existing Fedora Sway
+
+The image is not the only way to get this desktop. `apply-to-fedora-sway.sh` gives a classic (dnf, non-atomic) Fedora Sway installation the same packages and the same configuration:
+
+```bash
+sudo ./apply-to-fedora-sway.sh            # packages, configuration and post-install
+sudo ./apply-to-fedora-sway.sh packages   # RPM package groups only
+sudo ./apply-to-fedora-sway.sh files      # configuration payload only
+sudo ./apply-to-fedora-sway.sh post       # services, shells, caches, validation
+```
+
+It installs the package groups from `recipes/features/*.yml`, copies `files/system/` into `/etc` and `/usr`, installs the wallpapers, compiles the dconf defaults, writes the shell integration, applies the service policy and validates the merged Sway configuration with `files/scripts/check-sway-config.sh`. Every stage is idempotent, and every file it replaces is backed up to `/var/backups/floatfin-<timestamp>/`; the run is logged to `/var/log/floatfin-apply.log`.
+
+Left out on purpose: branding, `usr/share/pixmaps`, the plymouth watermark and the identity scripts (`set-os-release.sh`, `render-fastfetch-logo.sh`), so the installed system keeps its Fedora identity; and the Homebrew module and first-boot Flatpaks, which are part of the image build rather than the desktop. RPM Fusion free and nonfree must be enabled first — the codec and Steam packages come from there — and Fedora's `tuned-ppd` stands in for `power-profiles-daemon`, which it conflicts with.
 
 ## Build
 

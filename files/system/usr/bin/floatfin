@@ -9,6 +9,11 @@
 #   floatfin wallpaper set <name>  set one by name or path
 #   floatfin wallpaper next        move to the next wallpaper
 #   floatfin wallpaper random      pick one at random
+#   floatfin wallpaper pick [dir]  choose a folder, then an image inside it
+#                                 (and its subfolders); without a launcher the
+#                                 images are listed instead
+#   floatfin wallpaper pictures    choose an image from the XDG pictures folder
+#   floatfin wallpaper desktop     choose an image from the XDG desktop folder
 #   floatfin wallpaper default     go back to the shipped default
 #                                 (riolus-stance-drawn-by-nullma.png)
 #   floatfin wallpaper restore     reapply the saved choice (used on login)
@@ -28,6 +33,21 @@ set -euo pipefail
 
 WALLPAPER_DIR="${FLOATFIN_WALLPAPER_DIR:-/usr/share/backgrounds/floatfin}"
 DEFAULT_WALLPAPER="$WALLPAPER_DIR/riolus-stance-drawn-by-nullma.png"
+# Folders offered by `floatfin wallpaper pick`, and searched by the
+# `pictures` and `desktop` shortcuts. xdg-user-dir is what every other desktop
+# uses to find them; when it is missing or unset the usual fallback applies.
+xdg_dir() {
+    local key="$1" fallback="$2" value=""
+
+    if command -v xdg-user-dir >/dev/null 2>&1; then
+        value="$(xdg-user-dir "$key" 2>/dev/null || true)"
+    fi
+    [[ -n "$value" && "$value" != "$HOME" ]] || value="$fallback"
+    printf '%s\n' "$value"
+}
+
+PICTURES_DIR="${FLOATFIN_PICTURES_DIR:-$(xdg_dir PICTURES "$HOME/Pictures")}"
+DESKTOP_DIR="${FLOATFIN_DESKTOP_DIR:-$(xdg_dir DESKTOP "$HOME/Desktop")}"
 CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/floatfin"
 STATE_FILE="$CONFIG_DIR/wallpaper"
 FILL="${FLOATFIN_WALLPAPER_FILL:-fill}"
@@ -54,13 +74,17 @@ Commands:
   wallpaper set <name>  Set a wallpaper by file name or path
   wallpaper next        Switch to the next wallpaper
   wallpaper random      Switch to a random wallpaper
+  wallpaper pick [dir]  Pick a folder, then an image from it and its subfolders
+  wallpaper pictures    Pick an image from the XDG pictures folder
+  wallpaper desktop     Pick an image from the XDG desktop folder
   wallpaper default     Restore the shipped default wallpaper
   wallpaper restore     Reapply the saved wallpaper
   sway <command>        Sway settings: layout, gaps, borders, bar, dock
   version               Print the Floatfin release
   help                  Show this help
 
-Wallpapers live in /usr/share/backgrounds/floatfin.
+Wallpapers live in /usr/share/backgrounds/floatfin. `pick`, `pictures` and
+`desktop` accept any image, including one outside the shipped folder.
 Run `floatfin sway help` for the Sway settings.
 EOF
 }
@@ -152,6 +176,130 @@ restore_wallpaper() {
     [[ -f "$file" ]] || file="$DEFAULT_WALLPAPER"
     [[ -f "$file" ]] || return 0
     apply "$file"
+}
+
+# ─── Picking an image from disk ──────────────────────────────────────────────
+#
+# `pick`, `pictures` and `desktop` browse the filesystem instead of the shipped
+# collection. A folder is chosen from the launcher (rofi, or wofi as the
+# fallback), then an image from that folder and every subfolder under it.
+# Without a launcher they print what they found, so the same choice can be made
+# with `floatfin wallpaper set <path>`.
+
+have_chooser() {
+    [[ -x /usr/libexec/floatfin/menu ]] \
+        || command -v rofi >/dev/null 2>&1 \
+        || command -v wofi >/dev/null 2>&1
+}
+
+# Read the choices on stdin, print the one that was picked.
+menu_pick() {
+    local prompt="$1"
+
+    if [[ -x /usr/libexec/floatfin/menu ]]; then
+        /usr/libexec/floatfin/menu --dmenu --prompt "$prompt"
+    elif command -v rofi >/dev/null 2>&1; then
+        rofi -dmenu -p "$prompt"
+    elif command -v wofi >/dev/null 2>&1; then
+        wofi --dmenu --prompt "$prompt"
+    else
+        return 1
+    fi
+}
+
+# Every image under a folder, recursively, one absolute path per line.
+images_in() {
+    find "$1" -type f \
+        \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' \
+        -o -iname '*.webp' -o -iname '*.bmp' -o -iname '*.gif' \) \
+        -print 2>/dev/null | sort
+}
+
+pick_image_from() {
+    local dir="$1"
+    local -a files=() display=()
+    local file index choice
+
+    [[ -d "$dir" ]] || die "no such folder: $dir"
+
+    mapfile -t files < <(images_in "$dir")
+    if [[ ${#files[@]} -eq 0 ]]; then
+        die "no images in $dir (or its subfolders)"
+    fi
+
+    if ! have_chooser; then
+        printf 'floatfin: no launcher installed; images in %s:\n' "$dir" >&2
+        printf '  %s\n' "${files[@]}" >&2
+        die "use: floatfin wallpaper set <path>"
+    fi
+
+    for file in "${files[@]}"; do
+        display+=("${file#"$dir"/}")
+    done
+
+    choice="$(printf '%s\n' "${display[@]}" | menu_pick "Wallpaper") " || exit 0
+    choice="${choice% }"
+    [[ -n "$choice" ]] || return 0
+
+    for index in "${!display[@]}"; do
+        if [[ "${display[$index]}" == "$choice" ]]; then
+            apply "${files[$index]}"
+            return 0
+        fi
+    done
+
+    die "no image named '$choice' in $dir"
+}
+
+pick_folder() {
+    local choice
+    local -a candidates=()
+    local dir
+
+    for dir in "$PICTURES_DIR" "$DESKTOP_DIR" "$HOME" "$WALLPAPER_DIR"; do
+        [[ -d "$dir" ]] && candidates+=("$dir")
+    done
+
+    # The folders directly under Pictures are where most people keep a themed
+    # collection; offering them saves searching from the top each time.
+    if [[ -d "$PICTURES_DIR" ]]; then
+        while IFS= read -r dir; do
+            candidates+=("$dir")
+        done < <(find "$PICTURES_DIR" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort)
+    fi
+
+    if [[ ${#candidates[@]} -eq 0 ]]; then
+        die "no folder to search; pass one: floatfin wallpaper pick <dir>"
+    fi
+
+    if ! have_chooser; then
+        printf 'floatfin: no launcher installed; folders to search:\n' >&2
+        printf '  %s\n' "${candidates[@]}" >&2
+        die "use: floatfin wallpaper pick <dir>"
+    fi
+
+    choice="$(printf '%s\n' "${candidates[@]}" | awk '!seen[$0]++' | menu_pick "Wallpaper folder") " || exit 0
+    choice="${choice% }"
+    [[ -n "$choice" ]] || return 0
+    printf '%s\n' "$choice"
+}
+
+pick_wallpaper() {
+    local dir="${1:-}"
+
+    if [[ -z "$dir" ]]; then
+        dir="$(pick_folder)" || exit 0
+        [[ -n "$dir" ]] || return 0
+    fi
+
+    pick_image_from "$dir"
+}
+
+folder_wallpaper() {
+    local dir="$1"
+
+    [[ -d "$dir" ]] || die "the folder is missing: $dir"
+    pick_image_from "$dir"
 }
 
 # ─── Sway settings ───────────────────────────────────────────────────────────
@@ -501,6 +649,9 @@ wallpaper() {
         set) shift; set_wallpaper "$@" ;;
         next) next_wallpaper ;;
         random) random_wallpaper ;;
+        pick | browse) shift; pick_wallpaper "$@" ;;
+        pictures) shift; folder_wallpaper "${1:-$PICTURES_DIR}" ;;
+        desktop) shift; folder_wallpaper "${1:-$DESKTOP_DIR}" ;;
         default) apply "$DEFAULT_WALLPAPER" ;;
         restore) restore_wallpaper ;;
         help | -h | --help) usage ;;
