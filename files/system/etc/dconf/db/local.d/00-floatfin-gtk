@@ -7,10 +7,13 @@
 # the theme from settings.ini is ignored. nwg-dock is the clearest example: it
 # has no icon-theme flag of its own and follows whichever theme GTK reports.
 #
-# Setting the defaults here is what makes `adw-gtk3-dark` and `Papirus-Dark`
-# the theme and icon theme for the whole session — the dock, the nwg-drawer
-# grid, the notification centre and every file dialog — while `gsettings`
-# stays free for per-user changes.
+# Setting the defaults here is what makes `deepin-dark` and `bloom-dark` the
+# theme and icon theme for the whole session — the dock, the nwg-drawer grid,
+# the notification centre and every file dialog — while `gsettings` stays free
+# for per-user changes. files/scripts/set-default-theme.sh rewrites this file
+# at build time with whichever Deepin theme the installed package provides, and
+# keeps the Adwaita/Papirus defaults if it is missing.
 [org/gnome/desktop/interface]
-gtk-theme='adw-gtk3-dark'
-icon-theme='Papirus-Dark'
+gtk-theme='deepin-dark'
+icon-theme='bloom-dark'
+color-scheme='prefer-dark'

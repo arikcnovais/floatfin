@@ -1,0 +1,83 @@
+#!/usr/bin/bash
+# Make fish the login shell Floatfin ships.
+#
+# The image cannot write to /etc/passwd for people who do not exist yet, so this
+# runs once on first boot (floatfin-set-shell.service) and switches the login
+# shell of every regular account that still uses bash, sh or zsh. New accounts
+# already start with fish, because /etc/default/useradd is set at build time and
+# again here.
+#
+# Two safe exits:
+#   * an account with ~/.config/floatfin/keep-shell is left alone;
+#   * a shell that is not bash/sh/zsh (nologin, false, a custom shell) is never
+#     touched, so system and service accounts stay as they are.
+#
+# Idempotent: after the first successful run the marker file makes the unit a
+# no-op, and running it by hand only changes what still needs changing.
+
+set -euo pipefail
+
+TARGET="${FLOATFIN_DEFAULT_SHELL:-/usr/bin/fish}"
+MARKER="${FLOATFIN_SHELL_MARKER:-/var/lib/floatfin/shell-configured}"
+KEEP_OPT_OUT=".config/floatfin/keep-shell"
+
+if [[ ! -x "$TARGET" ]]; then
+    printf 'floatfin: %s is missing; keeping the current shells\n' "$TARGET" >&2
+    exit 0
+fi
+
+if [[ "${EUID:-$(id -u)}" -ne 0 ]]; then
+    printf 'floatfin: this needs root (sudo %s)\n' "$0" >&2
+    exit 1
+fi
+
+# New accounts: useradd reads this file, so the installer, `useradd` and
+# Anaconda all create fish users without extra flags.
+if [[ -f /etc/default/useradd ]]; then
+    if grep -q '^SHELL=' /etc/default/useradd; then
+        sed -i "s|^SHELL=.*|SHELL=$TARGET|" /etc/default/useradd
+    else
+        printf 'SHELL=%s\n' "$TARGET" >>/etc/default/useradd
+    fi
+fi
+
+changed=0
+while IFS=: read -r user _password uid _gid home shell; do
+    [[ -n "$user" && -n "$home" ]] || continue
+
+    # Regular accounts only. 65534 is nobody/nfsnobody on Fedora.
+    (( uid >= 1000 && uid < 65534 )) || continue
+    [[ "$shell" == "$TARGET" ]] && continue
+
+    # Only the shells somebody actually logs in with; leave nologin/false and
+    # anything unusual (a custom shell, a system service account) alone.
+    case "$shell" in
+        /bin/bash | /usr/bin/bash | /bin/sh | /usr/bin/sh | /bin/zsh | /usr/bin/zsh | /bin/dash) ;;
+        *) continue ;;
+    esac
+
+    if [[ ! -d "$home" ]]; then
+        printf 'floatfin: %s has no home directory (%s); skipped\n' "$user" "$home"
+        continue
+    fi
+    if [[ -e "$home/$KEEP_OPT_OUT" ]]; then
+        printf 'floatfin: %s asked to keep %s (%s)\n' "$user" "$shell" "$KEEP_OPT_OUT"
+        continue
+    fi
+
+    if usermod -s "$TARGET" "$user"; then
+        printf 'floatfin: %s now uses %s\n' "$user" "$TARGET"
+        changed=$((changed + 1))
+    else
+        printf 'floatfin: could not change the shell of %s\n' "$user" >&2
+    fi
+done </etc/passwd
+
+install -d -m 755 "$(dirname "$MARKER")"
+: >"$MARKER"
+
+if [[ $changed -eq 0 ]]; then
+    printf 'floatfin: no login shell needed changing\n'
+else
+    printf 'floatfin: fish is now the default shell for %d account(s)\n' "$changed"
+fi

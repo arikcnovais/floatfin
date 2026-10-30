@@ -1,22 +1,33 @@
 # yaml-language-server: $schema=https://schema.blue-build.org/module-stage-list-v1.json
 # Terminal comfort layer shared by bash, zsh and fish: modern replacements for
-# the usual Unix tools, a fast prompt, history search and the Floatfin greeting.
+# the usual Unix tools, one Starship prompt, history search and the Floatfin
+# greeting. fish is the login shell the image ships.
 #
 # The shell files ship through system-files.yml and all three shells source the
 # same pieces:
 #
 #   /etc/profile.d/floatfin-env.sh       environment (bash + zsh)
-#   /etc/profile.d/floatfin-shell.sh     aliases and tool initialisation
+#   /etc/profile.d/floatfin-shell.sh     aliases, history, functions, prompt
 #   /etc/profile.d/floatfin-greeting.sh  the one-time fastfetch card
-#   /etc/zsh/floatfin.zsh                zsh prompt, completion and plugins
+#   /etc/zsh/floatfin.zsh                zsh options, completion and plugins
 #   /etc/fish/conf.d/floatfin.fish       the fish equivalent
+#   /etc/starship.toml                   the prompt itself, in the Floatfin palette
+#   /etc/fastfetch/config.jsonc          default card for plain `fastfetch`
+#   /usr/libexec/floatfin/set-default-shell  first boot: switch users to fish
 modules:
+  # Starship is not in Fedora's repositories; upstream recommends this COPR for
+  # Fedora, so it is the only repository module here beyond RPM Fusion and the
+  # ublue-os/packages COPR. It ships a static binary and needs no runtime.
   - type: dnf
+    repos:
+      copr:
+        - atim/starship
     install:
       skip-unavailable: true
       packages:
         - zsh
         - fish
+        - starship
         - zsh-autosuggestions
         - zsh-syntax-highlighting
         - bash-completion
@@ -77,3 +88,37 @@ modules:
         else
             echo 'warning: /etc/zshrc is missing; zsh interactive init not wired' >&2
         fi
+
+  # Fish is the login shell. useradd and Anaconda read /etc/default/useradd, so
+  # new accounts start with fish without anybody running chsh; accounts that
+  # already exist are switched on first boot by floatfin-set-shell.service.
+  - type: script
+    snippets:
+      - |
+        set -euo pipefail
+
+        if ! grep -qx '/usr/bin/fish' /etc/shells 2>/dev/null; then
+            printf '/usr/bin/fish\n' >> /etc/shells
+        fi
+
+        if [ -f /etc/default/useradd ]; then
+            if grep -q '^SHELL=' /etc/default/useradd; then
+                sed -i 's|^SHELL=.*|SHELL=/usr/bin/fish|' /etc/default/useradd
+            else
+                printf 'SHELL=/usr/bin/fish\n' >> /etc/default/useradd
+            fi
+        else
+            printf 'SHELL=/usr/bin/fish\n' > /etc/default/useradd
+        fi
+
+        if [ ! -x /usr/libexec/floatfin/set-default-shell ]; then
+            echo 'error: /usr/libexec/floatfin/set-default-shell is missing; users would stay on bash' >&2
+            exit 1
+        fi
+
+  # The prompt, the login card and the shell files must parse before a login
+  # sees them; a typo there is a broken terminal on the installed system, not a
+  # cosmetic build warning.
+  - type: script
+    scripts:
+      - check-shell-config.sh

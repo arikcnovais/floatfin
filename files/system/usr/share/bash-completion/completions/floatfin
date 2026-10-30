@@ -1,0 +1,97 @@
+# shellcheck shell=bash
+# bash completion for floatfin (wallpaper, keyboard and sway).
+#
+# Installed in bash-completion's vendor directory, so an interactive bash picks
+# it up without any setup. Written without _init_completion so it still works
+# when bash-completion itself is missing.
+
+_floatfin() {
+    local cur prev sub
+    cur="${COMP_WORDS[COMP_CWORD]}"
+    prev="${COMP_WORDS[COMP_CWORD-1]}"
+    sub="${COMP_WORDS[1]:-}"
+
+    # mapfile keeps names with spaces together; `COMPREPLY=($(...))` would split
+    # them on whitespace.
+    complete_words() {
+        COMPREPLY=()
+        mapfile -t COMPREPLY < <(compgen -W "$1" -- "$cur")
+    }
+
+    complete_paths() {
+        COMPREPLY=()
+        mapfile -t COMPREPLY < <(compgen -f -- "$cur")
+        if [[ -d /usr/share/backgrounds/floatfin ]]; then
+            mapfile -t -O "${#COMPREPLY[@]}" COMPREPLY \
+                < <(compgen -W "$(command ls /usr/share/backgrounds/floatfin 2>/dev/null)" -- "$cur")
+        fi
+    }
+
+    if (( COMP_CWORD == 1 )); then
+        complete_words 'wallpaper keyboard night tweaks sway version help'
+        return 0
+    fi
+
+    case "$sub" in
+        wallpaper | wall)
+            if (( COMP_CWORD == 2 )); then
+                complete_words 'list current set next random pick pictures desktop default restore'
+                return 0
+            fi
+            case "${COMP_WORDS[2]}" in
+                set) complete_paths ;;
+                pick | pictures | desktop) complete_paths ;;
+            esac
+            return 0
+            ;;
+        keyboard | kb | kbd)
+            if (( COMP_CWORD == 2 )); then
+                complete_words 'show list set toggle swap options reset help'
+                return 0
+            fi
+            case "${COMP_WORDS[2]}" in
+                set | swap)
+                    if [[ "$prev" == --also || "$prev" == -a ]]; then
+                        complete_words 'abnt2 us us-intl es es-latam pt gb fr de it jp ru'
+                    elif [[ "$cur" == -* ]]; then
+                        complete_words '--also --options --solo --system'
+                    elif (( COMP_CWORD == 3 )); then
+                        complete_words 'abnt2 us us-intl es es-latam pt gb fr de it jp ru'
+                    fi
+                    ;;
+                options)
+                    complete_words 'grp:alt_shift_toggle grp:win_space_toggle none'
+                    ;;
+            esac
+            return 0
+            ;;
+        night | nightlight)
+            if (( COMP_CWORD == 2 )); then
+                complete_words 'show on off toggle set warmer cooler schedule reset help'
+                return 0
+            fi
+            case "${COMP_WORDS[2]}" in
+                schedule) complete_words 'off' ;;
+                set) complete_words '3500 4000 4500 5000' ;;
+            esac
+            return 0
+            ;;
+        sway)
+            if (( COMP_CWORD == 2 )); then
+                complete_words 'show layout gaps borders toggle bar dock doctor reset menu help'
+                return 0
+            fi
+            case "${COMP_WORDS[2]}" in
+                layout) complete_words 'tile splitv tabbed stacking cycle' ;;
+                gaps) complete_words 'off compact default roomy' ;;
+                borders) complete_words 'none thin normal' ;;
+                toggle) complete_words 'smart-gaps smart-borders focus-follows-mouse' ;;
+                bar) complete_words 'top bottom show hide toggle' ;;
+                dock) complete_words 'autohide always toggle' ;;
+            esac
+            return 0
+            ;;
+    esac
+}
+
+complete -F _floatfin floatfin

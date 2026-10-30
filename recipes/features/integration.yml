@@ -9,6 +9,12 @@
 # QGnomePlatform on Fedora 44, so instead of forcing a platform theme we ship
 # the Adwaita decoration plugin and let the GTK theme carry fonts and icons.
 #
+# The desktop theme is Deepin's: deepin-gtk-theme provides /usr/share/themes/
+# deepin-dark and deepin-icon-theme provides bloom-dark, which
+# files/scripts/set-default-theme.sh makes the session default. adw-gtk3 and
+# Papirus stay installed as the fallback (and as an option in lxappearance), so
+# a channel where a Deepin package is unavailable still has a finished theme.
+#
 # Portals: xdg-desktop-portal-wlr handles screenshots and screencasting on
 # Sway, while xdg-desktop-portal-gtk provides the file chooser.
 modules:
@@ -31,7 +37,9 @@ modules:
         - xdg-desktop-portal
         - xdg-desktop-portal-wlr
         - xdg-desktop-portal-gtk
-        # GTK theming
+        # GTK theming: Deepin by default, Adwaita/Papirus as the fallback
+        - deepin-gtk-theme
+        - deepin-icon-theme
         - adw-gtk3-theme
         - papirus-icon-theme
         - gtk-murrine-engine

@@ -4,7 +4,7 @@
 
 Floatfin is a small, opinionated layer on top of [Fedora Sway Atomic](https://fedoraproject.org/atomic-desktops/sway/). It keeps Fedora's bootc-based, image-updated system model and replaces the stock Sway session with a finished desktop: a configured Waybar, a dock and application grid, working media keys, clipboard history, notifications, screenshots, a lock screen, a power menu, GTK 3 applications, full codecs, and a terminal that is useful on first login.
 
-There is no setup wizard. A small `floatfin` command changes wallpapers; everything else is already configured or one ordinary Sway command away.
+There is no setup wizard. A small `floatfin` command changes wallpapers, keyboard layouts, the night light and Sway settings; everything else is already configured or one ordinary Sway command away.
 
 - **Immutable and reversible.** Updates replace the whole OS image. The previous deployment stays in the boot menu.
 - **Sway, not a GNOME imitation.** Tiling, keyboard-driven, and light on resources, with a curated set of native Wayland tools.
@@ -49,10 +49,45 @@ Values are stored in `~/.config/floatfin/sway.conf` and rendered into `~/.config
 
 Window borders, gaps, fonts and colours are set in `30-floatfin-look.conf`. Small utilities (volume, network, Bluetooth, disk, scanner, password manager, calculator, theme editor) float in the centre of the screen; Firefox opens on workspace 2 and Nemo on workspace 3.
 
+### Changing the keyboard
+
+`floatfin keyboard` switches the layout for every keyboard in the session and remembers it, so ABNT2, English, Spanish or Portuguese are one command away with no Sway config edit:
+
+```bash
+floatfin keyboard set abnt2                    # Brazil, ABNT2
+floatfin keyboard set us                       # English (US)
+floatfin keyboard set us-intl --also abnt2     # two layouts, Alt+Shift toggles
+floatfin keyboard set es --also pt             # Spanish and Portuguese
+floatfin keyboard toggle                       # cycle to the next layout
+floatfin keyboard swap                         # exchange primary and second
+floatfin keyboard list [text]                  # every layout this system knows
+floatfin keyboard show                         # settings and the active layout
+```
+
+The familiar names are resolved to what XKB calls them — ABNT2 is `br` with the `abnt2` variant, Latin American Spanish is `latam`, not a variant of `es` — and anything else is taken as an XKB layout or `layout:variant`. A second layout adds `grp:alt_shift_toggle` automatically, and `floatfin keyboard options` sets a different combination. The same choices are in the settings menu.
+
+The choice is stored in `~/.config/floatfin/keyboard.conf` and rendered into `~/.config/sway/config.d/05-floatfin-keyboard.conf`, so it survives a reload, a logout and an image update. `--system` also runs `localectl`, which covers the Linux console, the greeter and X11 applications; without root the command says so instead of failing. `floatfin keyboard reset` removes the override and the system layout applies again.
+
+### Night light
+
+`floatfin night` drives `gammastep`, which uses the wlroots gamma-control protocol Sway exposes, and remembers the choice so it comes back at the next login:
+
+```bash
+floatfin night on                 # warm the screen
+floatfin night off                # and `floatfin night toggle`
+floatfin night set 3500           # night temperature, 1000-6500 (6500 neutral)
+floatfin night warmer | cooler    # 500K at a time
+floatfin night schedule -23.55 -46.63   # follow the sun at a position
+floatfin night schedule off       # fixed temperature instead
+floatfin night show               # settings and whether it is running
+```
+
+With a position, `floatfin night` writes `~/.config/gammastep/config.ini` (day and night temperatures, `adjustment-method=wayland`) and lets gammastep follow the sun; without one it runs a fixed temperature. Only one instance is ever started, so the gamma ramps are never fought over, and the Sway autostart reapplies the saved state on login and on reload. The same controls are in the settings menu (`floatfin tweaks`, the gear on the bar, or **Super + Shift + m**).
+
 ### The rest of the shell
 
 - **Waybar** across the top in Fedora's stock style — flat translucent bar, 3px rule, square modules, one colour per readout — expanded with a launcher button, the notification bell, a caffeine toggle, the power profile, disk usage, keyboard-lock state, the system tray, a settings gear and a power button, alongside workspaces, window title, volume, network, Bluetooth, CPU, memory, temperature, battery and a calendar clock.
-- **nwg-dock** as a flat shelf on the same surface as Waybar, sized to its contents, hidden until the bottom edge is touched, with pinned Firefox, terminal, files, editor, archives, PDF viewer, calculator, disks and media player. Pins and CSS are seeded from `/usr/share/floatfin/nwg-dock/` on first login, and it can be made always visible with `floatfin sway dock always`.
+- **nwg-dock** as a flat shelf on the same surface as Waybar, sized to its contents, hidden until the bottom edge is touched, with pinned Firefox, terminal, files, editor, archives, PDF viewer, calculator, disks, media player and a **Trash** applet that opens the trash in Nemo. Pins and CSS are seeded from `/usr/share/floatfin/nwg-dock/` on first login (the Trash pin is added to an existing pin list without touching the others), and the dock can be made always visible with `floatfin sway dock always`.
 - **nwg-drawer** as the full application grid, with search, categories, file manager and window-manager integration.
 - **SwayNotificationCenter** for notifications and the control centre.
 - **wlogout** for lock, logout, suspend, reboot and shutdown.
@@ -75,22 +110,28 @@ GVfs backends for MTP, AFC, SMB, FUSE and cameras are included, so phones, netwo
 
 ### GTK and Qt
 
-GTK 3 applications use `adw-gtk3-dark` with Papirus Dark icons and Noto Sans. The same settings are written to `/etc/gtk-3.0/settings.ini` and `/etc/gtk-4.0/settings.ini`, and `lxappearance` is installed for per-user changes. Because GTK prefers the dconf value over `settings.ini` whenever the schema is present, the two defaults are also set in `/etc/dconf/db/local.d/00-floatfin-gtk`; without that, programs with no theme flag of their own — `nwg-dock` in particular — fall back to Adwaita and the dock and application grid disagree with the rest of the desktop. The dock, the drawer, the notification centre, the tray and every file dialog resolve their icons through those settings, so Papirus Dark is what the whole shell shows.
+GTK applications use the **Deepin** theme by default: `deepin-gtk-theme` provides `/usr/share/themes/deepin-dark` and `deepin-icon-theme` provides `bloom-dark`, with Noto Sans. `files/scripts/set-default-theme.sh` picks the installed Deepin theme at build time, writes it into the dconf defaults, `/etc/gtk-3.0/settings.ini`, `/etc/gtk-4.0/settings.ini` and `/etc/floatfin/theme` (what `nwg-drawer` reads), and keeps `adw-gtk3-dark` with Papirus Dark as the fallback when a package is missing. The Deepin packages also install the light `deepin` GTK theme and the `bloom`, `bloom-classic` and `Sea` icon sets, which `lxappearance` and `gsettings` can select per user; `lxappearance` is installed for exactly that. Because GTK prefers the dconf value over `settings.ini` whenever the schema is present, the two defaults are also set in `/etc/dconf/db/local.d/00-floatfin-gtk`; without that, programs with no theme flag of their own — `nwg-dock` in particular — fall back to Adwaita and the dock and application grid disagree with the rest of the desktop. The dock, the drawer, the notification centre, the tray and every file dialog resolve their icons through those settings, so the Deepin icons are what the whole shell shows. The drawer is started through `/usr/libexec/floatfin/drawer`, which reads the session's GTK and icon theme, so it follows the Deepin default and any per-user change instead of naming a theme itself.
 
 Qt 6 applications run natively on Wayland through `qt6-qtwayland` and use the Adwaita decoration plugin, so their window frames do not look out of place. `QT_QPA_PLATFORM=wayland` is set for the session. There is no global `QT_QPA_PLATFORMTHEME` override.
 
 ### Terminal
 
-`foot` is the default terminal. bash, zsh and fish share one environment:
+`foot` is the default terminal and **fish is the login shell**. bash and zsh are installed and configured with the same environment, so switching is `chsh -s /usr/bin/zsh` and nothing else. `/etc/default/useradd` creates new accounts with fish, and existing accounts are switched once on the first boot of the image by `floatfin-set-shell.service`; a `~/.config/floatfin/keep-shell` file opts an account out.
 
-- A hand-written prompt, history settings, completion and zsh plugins (autosuggestions and syntax highlighting).
+All three shells share one prompt and one set of tools:
+
+- **Starship**, themed from `/etc/starship.toml` in the Floatfin palette: OS, directory, git branch and status, language versions and command duration, with no emoji so it renders the same over SSH and in the console. A `~/.config/starship.toml` replaces it; `/etc/starship.toml` is only the default.
+- **fish** with abbreviations, built-in autosuggestions and syntax highlighting, the `fzf` key bindings, `zoxide`, `atuin`, and the same history and shortcuts as the others.
+- **bash** with appended, de-duplicated, timestamped history, history search on Up/Down, `bash-completion`, `fzf`, `zoxide` and `atuin`.
+- **zsh** with `zsh-autosuggestions`, `zsh-syntax-highlighting`, case-insensitive completion with a cache, and the same Up/Down history search.
+- `mkcd`, `extract`, `fzf_cd` and `fzf_edit` in all three, plus tab completion for `floatfin` itself (fish and bash).
 - `zoxide`, `fzf`, `atuin`, `eza`, `bat`, `ripgrep`, `fd`, `btop`, `procs`, `dust`, `duf`, `difftastic`, `hexyl`, `pv`, `git-delta`, `tealdeer`, `just`, `hyperfine`, `tokei`, `gitui`, `onefetch`, `glow`, `helix`, `nushell`, `uv`, `ruff` and `uutils-coreutils`.
 - Aliases for the modern tools, with two opt-outs:
   - `~/.config/floatfin/no-aliases` keeps the tools but drops the short names.
   - `~/.config/floatfin/no-greeting` skips the fastfetch login card.
 - One fastfetch card per boot, showing the Floatfin logo, OS, kernel, hardware, network and shell.
 
-There is no Starship dependency and no shell-switching CLI. Use `chsh -s /usr/bin/zsh` or `chsh -s /usr/bin/fish`; both shells are already listed in `/etc/shells`.
+`/etc/fastfetch/config.jsonc` is a link to the card at `/usr/share/floatfin/fastfetch.jsonc`, so plain `fastfetch` — and the `neofetch` command, which is no longer packaged and is kept as an alias — prints the Floatfin card instead of Fedora's built-in default. The logo is rendered into ANSI art at build time, so it needs no image library in fastfetch.
 
 ## Under the hood
 
@@ -143,7 +184,7 @@ A few pieces of Universal Blue's stack that Floatfin does not already have:
 - `ublue-os-libvirt-workarounds` adds the libvirt users, tmpfiles and boot-time fixup service that virtual machines need on an immutable image.
 - `flatpak-appstream-refresh.service` refreshes Flatpak remote metadata before updates and skips metered connections.
 
-The two packages come from the `ublue-os/packages` COPR, the only third-party repository here besides RPM Fusion. Left out on purpose: `uupd` (it would replace `rpm-ostreed-automatic.timer` and the Flatpak update timer), `ujust` (Floatfin has no meta-CLI), and Universal Blue's fastfetch, MOTD, wallpaper and theming helpers, which would duplicate Floatfin's own.
+The two packages come from the `ublue-os/packages` COPR and Starship from the `atim/starship` COPR — the only third-party repositories here besides RPM Fusion. Left out on purpose: `uupd` (it would replace `rpm-ostreed-automatic.timer` and the Flatpak update timer), `ujust` (Floatfin has no meta-CLI), and Universal Blue's fastfetch, MOTD, wallpaper and theming helpers, which would duplicate Floatfin's own.
 
 ### Wallpapers
 
@@ -206,7 +247,7 @@ sudo ./apply-to-fedora-sway.sh files      # configuration payload only
 sudo ./apply-to-fedora-sway.sh post       # services, shells, caches, validation
 ```
 
-It installs the package groups from `recipes/features/*.yml`, copies `files/system/` into `/etc` and `/usr`, installs the wallpapers, compiles the dconf defaults, writes the shell integration, applies the service policy and validates the merged Sway configuration with `files/scripts/check-sway-config.sh`. Every stage is idempotent, and every file it replaces is backed up to `/var/backups/floatfin-<timestamp>/`; the run is logged to `/var/log/floatfin-apply.log`.
+It installs the package groups from `recipes/features/*.yml`, copies `files/system/` into `/etc` and `/usr`, installs the wallpapers, compiles the dconf defaults, writes the shell integration, makes fish the login shell, applies the service policy and validates the merged Sway configuration with `files/scripts/check-sway-config.sh`. Every stage is idempotent, and every file it replaces is backed up to `/var/backups/floatfin-<timestamp>/`; the run is logged to `/var/log/floatfin-apply.log`.
 
 Left out on purpose: branding, `usr/share/pixmaps`, the plymouth watermark and the identity scripts (`set-os-release.sh`, `render-fastfetch-logo.sh`), so the installed system keeps its Fedora identity; and the Homebrew module and first-boot Flatpaks, which are part of the image build rather than the desktop. RPM Fusion free and nonfree are enabled automatically when they are missing, since the codec and Steam packages come from there, and Fedora's `tuned-ppd` stands in for `power-profiles-daemon`, which it conflicts with.
 
@@ -245,11 +286,16 @@ files/system/             Files copied into the image at /
   etc/xdg/waybar/         Waybar layout and theme
   etc/xdg/swaylock/       Lock screen theme
   etc/wlogout/            Power menu layout and theme
-  etc/gtk-3.0, gtk-4.0/   System GTK defaults
+  etc/gtk-3.0, gtk-4.0/   System GTK defaults (Deepin dark theme)
   etc/profile.d/          Shell environment, aliases and login card
-  usr/libexec/floatfin/    Dock launcher, settings menu and Waybar toggle
+  etc/fish/, etc/zsh/     fish and zsh integration
+  etc/starship.toml       The prompt shared by bash, zsh and fish
+  etc/fastfetch/          Link that makes the Floatfin card the default
+  usr/share/fish/         fish functions and floatfin completions
+  usr/share/applications/ Trash applet pinned in the dock
+  usr/libexec/floatfin/    Dock, drawer, settings menu, shell default, Waybar toggle
   usr/share/floatfin/      Fastfetch, keybind cheatsheet, dock/drawer assets, Brewfile
-  usr/bin/floatfin         Wallpaper CLI
+  usr/bin/floatfin         Wallpaper, keyboard and Sway CLI
   usr/share/backgrounds/  Wallpapers, default is riolus-stance-drawn-by-nullma.png
 installer/                Live ISO payload build and Anaconda hooks
 website/                  Static project page
@@ -257,10 +303,10 @@ website/                  Static project page
 
 ## Design notes
 
-- **Fedora first.** Floatfin depends only on Fedora Sway Atomic, Fedora repositories, RPM Fusion and the `ublue-os/packages` COPR (two device and virtualization packages). It does not rebase on Bluefin, Bazzite, Silverblue or Budgie.
-- **No custom meta-CLI.** System operations use `bootc`, `rpm-ostree`, `systemctl` and `swaymsg`. Floatfin adds one command with two jobs: `floatfin wallpaper` wraps `swaymsg output '*' bg` and remembers the choice, and `floatfin sway` writes desktop settings into `~/.config/sway/config.d/` and reloads. The previous Floatfin `float` meta-command and its shell switcher stay gone.
+- **Fedora first.** Floatfin depends only on Fedora Sway Atomic, Fedora repositories, RPM Fusion, the `ublue-os/packages` COPR (two device and virtualization packages) and the `atim/starship` COPR, because Starship is not packaged in Fedora and the prompt is shared by all three shells. It does not rebase on Bluefin, Bazzite, Silverblue or Budgie.
+- **No custom meta-CLI.** System operations use `bootc`, `rpm-ostree`, `systemctl` and `swaymsg`. Floatfin adds one command with three jobs: `floatfin wallpaper` wraps `swaymsg output '*' bg` and remembers the choice, `floatfin keyboard` writes an XKB layout drop-in and applies it, and `floatfin sway` writes desktop settings into `~/.config/sway/config.d/` and reloads. The previous Floatfin `float` meta-command and its shell switcher stay gone; changing shells is `chsh`.
 - **Config over patching.** Sway is extended with drop-ins and `layered-include`; Fedora's package stays intact.
-- **One palette, Fedora's.** Slate `#2b303b`, grey-blue `#64727D`, steel `#4c7899`, the stock Waybar colours for CPU, memory, disk, audio and temperature, and urgency red `#eb4d4b`.
+- **One palette, Fedora's, on the bar; Deepin's on the windows.** The Waybar palette stays Fedora's — slate `#2b303b`, grey-blue `#64727D`, steel `#4c7899`, the stock colours for CPU, memory, disk, audio and temperature, and urgency red `#eb4d4b` — while GTK applications and the dock use the Deepin dark theme and the bloom-dark icons, which is what the dock shelf was styled after.
 
 ## Credits
 

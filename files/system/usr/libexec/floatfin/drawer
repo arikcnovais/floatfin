@@ -1,0 +1,40 @@
+#!/usr/bin/bash
+set -euo pipefail
+
+# Open the application grid with the theme and icon theme the session is using.
+#
+# nwg-drawer has its own -g/-i flags, and the desktop theme is per-user, so the
+# values are read from the session instead of being baked into the Sway
+# keybinding and the Waybar launcher. Without gsettings (a TTY, a bare session)
+# the names recorded at build time are used, and with neither the drawer keeps
+# GTK's own theme rather than being pointed at something that is not installed.
+
+drawer_style="/usr/share/floatfin/nwg-drawer/drawer.css"
+theme_file="/etc/floatfin/theme"
+
+recorded() {
+    local key="$1"
+
+    [[ -r "$theme_file" ]] || return 0
+    sed -n "s/^${key}=//p" "$theme_file" | tail -n 1
+}
+
+setting() {
+    command -v gsettings >/dev/null 2>&1 || return 0
+    gsettings get "$1" "$2" 2>/dev/null | tr -d "'" || true
+}
+
+gtk_theme="$(setting org.gnome.desktop.interface gtk-theme)"
+icon_theme="$(setting org.gnome.desktop.interface icon-theme)"
+[[ -n "$gtk_theme" ]] || gtk_theme="$(recorded gtk_theme)"
+[[ -n "$icon_theme" ]] || icon_theme="$(recorded icon_theme)"
+
+args=(-s "$drawer_style" -fm nemo -wm sway)
+if [[ -n "$gtk_theme" ]]; then
+    args+=(-g "$gtk_theme")
+fi
+if [[ -n "$icon_theme" ]]; then
+    args+=(-i "$icon_theme")
+fi
+
+exec nwg-drawer "${args[@]}"

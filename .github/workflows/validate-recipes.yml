@@ -97,7 +97,9 @@ jobs:
           # broken conditionals) that a build otherwise only reveals at login.
           mapfile -d '' shell_files < <(find \
             files/scripts \
+            files/system/usr/bin \
             files/system/usr/libexec \
+            files/system/usr/share/bash-completion \
             -type f -print0)
 
           for file in "${shell_files[@]}"; do
@@ -109,3 +111,61 @@ jobs:
             files/system/etc/profile.d/*.sh
 
           echo "Shell syntax and shellcheck passed."
+
+      - name: Validate fish and zsh files
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          # fish is the login shell and zsh ships with plugins, so their files
+          # need the same kind of check bash gets. Both parsers are small; if
+          # the runner cannot install them the step warns instead of failing.
+          if ! sudo apt-get install -y -qq --no-install-recommends fish zsh >/dev/null 2>&1; then
+            echo "::warning::could not install fish/zsh; skipping their syntax checks."
+            exit 0
+          fi
+
+          mapfile -d '' fish_files < <(find files/system/etc/fish \
+            files/system/usr/share/fish -type f -name '*.fish' -print0)
+          for file in "${fish_files[@]}"; do
+            fish -n "$file"
+          done
+
+          for file in files/system/etc/zsh/*.zsh; do
+            zsh -n "$file"
+          done
+
+          echo "fish and zsh syntax passed."
+
+      - name: Validate prompt, card and shell config
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          # /etc/fastfetch/config.jsonc is a link into /usr/share/floatfin, so a
+          # checkout that cannot resolve it would ship a broken default card.
+          if [[ ! -e files/system/etc/fastfetch/config.jsonc ]]; then
+            echo "::error::files/system/etc/fastfetch/config.jsonc does not resolve"
+            exit 1
+          fi
+
+          # The same check the image runs at build time, pointed at the checkout
+          # instead of an installed root. It validates the Starship theme, the
+          # fastfetch card, the shell files and the fish default.
+          useradd=$(mktemp)
+          printf 'SHELL=/usr/bin/fish\n' >"$useradd"
+
+          STARSHIP_CONFIG_FILE=files/system/etc/starship.toml \
+          FASTFETCH_CONFIG_FILE=files/system/usr/share/floatfin/fastfetch.jsonc \
+          ZSH_CONFIG_FILE=files/system/etc/zsh/floatfin.zsh \
+          FISH_CONFIG_FILE=files/system/etc/fish/conf.d/floatfin.fish \
+          SHELL_SCRIPT=files/system/etc/profile.d/floatfin-shell.sh \
+          DEFAULT_SHELL_SCRIPT=files/system/usr/libexec/floatfin/set-default-shell \
+          PROFILE_DIR=files/system/etc/profile.d \
+          BASH_COMPLETION_FILE=files/system/usr/share/bash-completion/completions/floatfin \
+          FISH_DIRS="files/system/etc/fish files/system/usr/share/fish" \
+          SHELLS_FILE=files/system/etc/shells \
+          USERADD_FILE="$useradd" \
+          bash files/scripts/check-shell-config.sh
+
+          echo "Shell configuration verified."

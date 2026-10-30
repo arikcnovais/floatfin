@@ -52,6 +52,18 @@ Borders: normal
 Smart gaps: toggle
 Smart borders: toggle
 Focus follows mouse: toggle
+Keyboard: ABNT2 (Brazil)
+Keyboard: English (US)
+Keyboard: English (US, international)
+Keyboard: Spanish (Latin America)
+Keyboard: Portuguese (Portugal)
+Keyboard: next layout
+Night light: on
+Night light: off
+Night light: toggle
+Night light: warmer
+Night light: cooler
+Night light: settings
 Bar: top
 Bar: bottom
 Bar: show
@@ -83,6 +95,18 @@ while true; do
         "Smart gaps: toggle") "$FLOATFIN" sway smart-gaps toggle ;;
         "Smart borders: toggle") "$FLOATFIN" sway smart-borders toggle ;;
         "Focus follows mouse: toggle") "$FLOATFIN" sway focus-follows-mouse toggle ;;
+        "Keyboard: ABNT2 (Brazil)") "$FLOATFIN" keyboard set abnt2 ;;
+        "Keyboard: English (US)") "$FLOATFIN" keyboard set us ;;
+        "Keyboard: English (US, international)") "$FLOATFIN" keyboard set us-intl ;;
+        "Keyboard: Spanish (Latin America)") "$FLOATFIN" keyboard set es-latam ;;
+        "Keyboard: Portuguese (Portugal)") "$FLOATFIN" keyboard set pt ;;
+        "Keyboard: next layout") "$FLOATFIN" keyboard toggle ;;
+        "Night light: on") "$FLOATFIN" night on ;;
+        "Night light: off") "$FLOATFIN" night off ;;
+        "Night light: toggle") "$FLOATFIN" night toggle ;;
+        "Night light: warmer") "$FLOATFIN" night warmer ;;
+        "Night light: cooler") "$FLOATFIN" night cooler ;;
+        "Night light: settings") show_in_terminal "$FLOATFIN night show" ;;
         "Bar: top") "$FLOATFIN" sway bar top ;;
         "Bar: bottom") "$FLOATFIN" sway bar bottom ;;
         "Bar: show") "$FLOATFIN" sway bar show ;;

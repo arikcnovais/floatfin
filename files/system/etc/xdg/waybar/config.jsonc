@@ -50,7 +50,7 @@
         "format": "\uf303",
         "tooltip": false,
         "on-click": "/usr/libexec/floatfin/menu",
-        "on-click-right": "nwg-drawer -s /usr/share/floatfin/nwg-drawer/drawer.css -fm nemo -wm sway -g adw-gtk3-dark -i Papirus-Dark"
+        "on-click-right": "/usr/libexec/floatfin/drawer"
     },
     "custom/notifications": {
         "tooltip": false,

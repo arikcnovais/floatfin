@@ -1,0 +1,106 @@
+# Floatfin — Starship prompt for bash, zsh and fish.
+#
+# One prompt in every shell, in the Floatfin palette (the same sky, mint amber
+# and violet the fastfetch card and the Waybar use). The shell integration reads
+# this file through STARSHIP_CONFIG only when the user has no
+# ~/.config/starship.toml of their own, so a personal prompt still wins.
+#
+# Nothing here is an emoji: the prompt has to render in a plain monochrome
+# terminal, over SSH and in the Linux console as well as in foot.
+
+"$schema" = 'https://starship.rs/config-schema.json'
+
+add_newline = false
+command_timeout = 1000
+palette = "floatfin"
+
+format = """
+$os$username$hostname$directory$git_branch$git_status\
+$python$nodejs$rust$golang$java$docker_context\
+$cmd_duration$line_break$character"""
+
+[palettes.floatfin]
+sky = "#38bdf8"
+mint = "#34d399"
+amber = "#fbbf24"
+violet = "#c084fc"
+pink = "#f472b6"
+teal = "#2dd4bf"
+slate = "#64748b"
+
+[os]
+format = "[$symbol]($style)"
+style = "bold sky"
+
+[os.symbols]
+# /usr/lib/os-release sets ID=floatfin, so the prompt says so instead of naming
+# Fedora, whose logo Starship would otherwise print here.
+Floatfin = "floatfin"
+Fedora = "fedora"
+
+[username]
+show_always = false
+style_user = "bold amber"
+style_root = "bold pink"
+format = "[$user]($style)"
+
+[hostname]
+ssh_only = true
+style = "bold sky"
+format = " on [$hostname]($style)"
+
+[directory]
+truncation_length = 3
+truncate_to_repo = true
+style = "bold teal"
+repo_root_style = "bold teal"
+read_only = " [ro]"
+format = "[$path]($style)[$read_only]($read_only_style)"
+
+[git_branch]
+symbol = ""
+style = "bold violet"
+format = " on [$branch]($style)"
+
+[git_status]
+style = "bold pink"
+format = "[$all_status$ahead_behind]($style)"
+
+[cmd_duration]
+min_time = 2000
+show_milliseconds = false
+style = "bold amber"
+format = " took [$duration]($style)"
+
+[python]
+style = "bold amber"
+format = "[py $version ]($style)"
+detect_extensions = ["py", "ipynb"]
+
+[nodejs]
+style = "bold mint"
+format = "[node $version ]($style)"
+
+[rust]
+style = "bold pink"
+format = "[rust $version ]($style)"
+
+[golang]
+style = "bold sky"
+format = "[go $version ]($style)"
+
+[java]
+style = "bold amber"
+format = "[java $version ]($style)"
+
+[docker_context]
+style = "bold sky"
+format = "[docker $context ]($style)"
+
+[time]
+disabled = true
+
+[character]
+success_symbol = "[❯](bold mint)"
+error_symbol = "[❯](bold pink)"
+vimcmd_symbol = "[❮](bold amber)"

@@ -116,14 +116,31 @@ ensure_rpmfusion() {
     fi
 }
 
+# Starship is not in Fedora's repositories, and the shell layer is built around
+# it, so the COPR upstream recommends for Fedora is enabled here. A failure is
+# not fatal: without Starship, bash, zsh and fish fall back to plain prompts.
+ensure_starship_repo() {
+    if rpm -q --quiet starship 2>/dev/null || dnf list --available starship 2>/dev/null | grep -q '^starship'; then
+        log "Starship is already installed or available from an enabled repository"
+        return 0
+    fi
+
+    log "Enabling the atim/starship COPR for the Starship prompt"
+    if ! dnf -y copr enable atim/starship >/dev/null 2>&1; then
+        warn "could not enable atim/starship; the shells will use their built-in prompt"
+        FAILED_GROUPS+=("starship-copr")
+    fi
+}
+
 install_packages() {
     log "Installing Floatfin's Fedora packages"
     ensure_rpmfusion
+    ensure_starship_repo
 
     install_group "sway-desktop" \
         sway sway-config-fedora sway-systemd xorg-x11-server-Xwayland \
         waybar foot rofi wofi nwg-dock nwg-drawer SwayNotificationCenter \
-        wlogout swaylock swayidle swaybg brightnessctl playerctl \
+        wlogout swaylock swayidle swaybg brightnessctl playerctl gammastep \
         grim slurp grimshot wl-clipboard cliphist \
         lxqt-policykit gnome-keyring gnome-keyring-pam libsecret \
         pipewire wireplumber pipewire-pulseaudio pavucontrol \
@@ -152,8 +169,8 @@ install_packages() {
         sil-charis-fonts sil-andika-fonts
 
     install_group "terminal" \
-        zsh fish zsh-autosuggestions zsh-syntax-highlighting bash-completion \
-        fastfetch fira-code-fonts \
+        zsh fish starship zsh-autosuggestions zsh-syntax-highlighting \
+        bash-completion fastfetch fira-code-fonts \
         zoxide fzf atuin \
         eza bat ripgrep fd-find btop chafa duf procs du-dust difftastic \
         hexyl pv \
@@ -175,6 +192,7 @@ install_packages() {
         fuse fuse3 fuse-common fuse-overlayfs fuse-sshfs ntfs-3g \
         qt6-qtwayland qt6-qtwayland-adwaita-decoration qt6ct \
         xdg-desktop-portal xdg-desktop-portal-wlr xdg-desktop-portal-gtk \
+        deepin-gtk-theme deepin-icon-theme \
         adw-gtk3-theme papirus-icon-theme gtk-murrine-engine dconf
 
     # Codecs replace Fedora's patent-free builds in the same transaction, so
@@ -253,7 +271,16 @@ copy_payload() {
     chmod 755 /usr/libexec/floatfin/menu \
         /usr/libexec/floatfin/nwg-dock-start \
         /usr/libexec/floatfin/sway-menu \
-        /usr/libexec/floatfin/toggle-waybar
+        /usr/libexec/floatfin/toggle-waybar \
+        /usr/libexec/floatfin/set-default-shell \
+        /usr/libexec/floatfin/drawer
+
+    # /etc/fastfetch/config.jsonc is a link to the shipped card, so a rewrite of
+    # the card below also updates what plain `fastfetch` prints.
+    if [[ -L /etc/fastfetch/config.jsonc && ! -e /etc/fastfetch/config.jsonc ]]; then
+        warn "the fastfetch default points at a missing file; removing the link"
+        rm -f /etc/fastfetch/config.jsonc
+    fi
 
     # The wallpaper collection is installed from the repository itself, so the
     # session, swaylock and the greeter read real local files.
@@ -313,6 +340,15 @@ post_install() {
     log ""
     log "Wiring the session, shells and services"
 
+    # Fish is the login shell the image ships (recipe: terminal.yml). Existing
+    # accounts are switched here, which is the same script the first-boot unit
+    # runs; it leaves keep-shell accounts and non-login shells alone.
+    if [[ -x /usr/libexec/floatfin/set-default-shell ]]; then
+        /usr/libexec/floatfin/set-default-shell || warn "could not set fish as the default shell"
+    else
+        warn "set-default-shell is missing; users keep their current shell"
+    fi
+
     # zsh integration has to be sourced outside Fedora's `emulate -L ksh`
     # profile.d loop (recipe: terminal.yml).
     if [[ -f /etc/zshrc ]] && ! grep -q 'floatfin.zsh' /etc/zshrc; then
@@ -325,6 +361,10 @@ post_install() {
         log "    zsh integration added to /etc/zshrc"
     fi
 
+    # Desktop theme: Deepin's GTK and icon themes become the defaults, with
+    # Adwaita/Papirus kept as the fallback when a package is missing.
+    bash "$REPO_DIR/files/scripts/set-default-theme.sh" || warn "set-default-theme.sh failed"
+
     # Identity, MOTD cleanup, service trimming and the greeter wallpaper.
     bash "$REPO_DIR/files/scripts/clean-base-motd.sh" || warn "clean-base-motd.sh failed"
     bash "$REPO_DIR/files/scripts/optimize-sway.sh" || warn "optimize-sway.sh failed"
@@ -333,7 +373,8 @@ post_install() {
     # Service policy from overrides.yml, guarded so a missing unit is harmless.
     for unit in sshd.socket podman.socket cockpit.socket \
         rpm-ostreed-automatic.timer flatpak-system-update.timer \
-        flatpak-appstream-refresh.service fstrim.timer bluetooth.service; do
+        flatpak-appstream-refresh.service fstrim.timer bluetooth.service \
+        floatfin-set-shell.service; do
         enable_unit "$unit"
     done
     for unit in NetworkManager-wait-online.service tailscaled.service \
@@ -356,9 +397,9 @@ post_install() {
     sysctl --system >/dev/null 2>&1 || warn "sysctl --system reported a problem"
     systemctl daemon-reload
 
-    # Compile the system dconf defaults (the Papirus Dark icon theme that the
-    # dock and the drawer read), then refresh the caches the new theme, icons
-    # and desktop files depend on.
+    # Compile the system dconf defaults (the Deepin GTK theme and the bloom
+    # icons that the dock and the drawer read), then refresh the caches the new
+    # theme, icons and desktop files depend on.
     if command -v dconf >/dev/null 2>&1; then
         dconf update >/dev/null 2>&1 || warn "dconf update failed"
     else
@@ -366,8 +407,9 @@ post_install() {
     fi
     update-desktop-database -q /usr/share/applications >/dev/null 2>&1 || true
     update-mime-database /usr/share/mime >/dev/null 2>&1 || true
-    gtk-update-icon-cache -q -f -t /usr/share/icons/Papirus-Dark >/dev/null 2>&1 || true
-    gtk-update-icon-cache -q -f -t /usr/share/icons/Adwaita >/dev/null 2>&1 || true
+    for icon_theme in bloom-dark bloom bloom-classic Sea Papirus-Dark Adwaita; do
+        gtk-update-icon-cache -q -f -t "/usr/share/icons/$icon_theme" >/dev/null 2>&1 || true
+    done
     command -v xdg-user-dirs-update >/dev/null 2>&1 && xdg-user-dirs-update >/dev/null 2>&1 || true
 
     # Validate the merged Sway configuration and every keybinding target.
@@ -392,7 +434,7 @@ summary() {
     fi
     log ""
     log "Next: reload Sway (Super+Shift+c) or log out and back in."
-    log "Then try: floatfin wallpaper list ; floatfin sway show"
+    log "Then try: floatfin wallpaper list ; floatfin keyboard show ; floatfin sway show"
     log "──────────────────────────────────────────────────────────────"
 }
 

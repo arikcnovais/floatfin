@@ -35,6 +35,8 @@ modules:
         enable_unit flatpak-appstream-refresh.service
         enable_unit fstrim.timer
         enable_unit bluetooth.service
+        # First boot: switch existing accounts to fish, then never run again.
+        enable_unit floatfin-set-shell.service
 
         # Nothing in Floatfin waits for the network during boot
         disable_unit NetworkManager-wait-online.service
@@ -50,6 +52,9 @@ modules:
       - set-os-release.sh
       - clean-base-motd.sh
       - render-fastfetch-logo.sh
+      # Desktop theme: Deepin's GTK and icon themes become the defaults, with
+      # Adwaita/Papirus as the fallback when a package is unavailable.
+      - set-default-theme.sh
       - optimize-sway.sh
       # Greeter background, written after sddm and its theme are installed.
       - set-sddm-theme.sh

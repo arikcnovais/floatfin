@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Trash
+Name[pt_BR]=Lixeira
+Name[es]=Papelera
+Comment=Deleted files
+Comment[pt_BR]=Arquivos excluídos
+Comment[es]=Archivos eliminados
+Exec=nemo trash:///
+Icon=user-trash
+Terminal=false
+StartupNotify=false
+Categories=System;FileManager;
+Keywords=trash;deleted;lixeira;papelera;recycle;

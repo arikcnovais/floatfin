@@ -46,6 +46,21 @@ fi
 # theme, and the user's own edits to floatfin.css are still left alone.
 seed_file "$seed_dir/style.css" "$config_dir/floatfin.css"
 
+# The Trash applet came after the first releases, so an existing pin file can
+# predate it. Append it in place: the user's own pins and their order stay
+# exactly as they are, and a pin list that already has it is left untouched.
+ensure_pin() {
+    local pin_file="$1"
+
+    [[ -f "$pin_file" ]] || return 0
+    if ! grep -qxF 'floatfin-trash' "$pin_file"; then
+        printf 'floatfin-trash\n' >>"$pin_file"
+    fi
+}
+
+ensure_pin "$cache_dir/nwg-dock-pinned"
+ensure_pin "$config_dir/nwg-dock-pinned"
+
 autohide=yes
 if [[ -r "$state_file" ]]; then
     value="$(sed -n 's/^dock_autohide=//p' "$state_file" | tail -n 1)"

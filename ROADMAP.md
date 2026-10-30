@@ -6,9 +6,9 @@ This page is a plan, not a promise. Fedora release dates, package availability a
 
 ## Principles
 
-- **Fedora is the base.** Every channel is built from `quay.io/fedora-ostree-desktops/sway-atomic` and Fedora repositories. RPM Fusion is the only third-party repository, and only for codecs, Steam and hardware video decode.
+- **Fedora is the base.** Every channel is built from `quay.io/fedora-ostree-desktops/sway-atomic` and Fedora repositories. Two third-party repositories are used: RPM Fusion, for codecs, Steam and hardware video decode, and `atim/starship`, because Starship is not packaged in Fedora and one prompt is shared by bash, zsh and fish.
 - **Three channels, one desktop.** `gts`, `stable` and `latest` differ only in the Fedora version. A feature that works on one channel should work on all three.
-- **No custom meta-command.** System work belongs to `bootc`, `rpm-ostree`, `systemctl`, `swaymsg` and the desktop applications themselves. `floatfin wallpaper` is the one exception: a thin wrapper over `swaymsg output '*' bg`.
+- **No custom meta-command.** System work belongs to `bootc`, `rpm-ostree`, `systemctl`, `swaymsg` and the desktop applications themselves. `floatfin` is the one exception and stays narrow: `wallpaper` wraps `swaymsg output '*' bg`, `keyboard` writes an XKB layout drop-in, `sway` writes desktop settings. It is not a package manager and does not switch shells.
 - **Configure, do not fork.** Sway, Waybar, nwg-dock and the rest are stock Fedora packages, extended through `/etc` drop-ins and XDG configuration.
 - **Measure before claiming.** Performance or memory improvements need numbers from real hardware.
 
@@ -29,8 +29,9 @@ This page is a plan, not a promise. Fedora release dates, package availability a
 - Eight drop-ins in `/etc/sway/config.d/` cover variables, input, window rules, look, keybindings, autostart, the bar and idle/lock.
 - The keymap is a superset of Fedora's: every Fedora default keeps its Fedora meaning, and Floatfin adds launchers, clipboard history, screenshots, multi-output movement, gaps and a power menu on keys Fedora leaves free. Closing a window, exiting the session and locking the screen need no Shift, and a resize mode with a Waybar mode indicator is part of it.
 - Waybar keeps Fedora's stock layout and stylesheet — flat bar, square modules, one colour per readout — expanded with a launcher, notifications, caffeine, power profile, disk, keyboard state, settings and power buttons.
-- nwg-dock is a flat shelf on the same surface as Waybar, pinned and styled on first login, with autohide as a setting; nwg-drawer uses a matching stylesheet and opens Nemo or the current window manager.
+- nwg-dock is a flat shelf on the same surface as Waybar, pinned and styled on first login, with a Trash applet (pinned in place, including on pin lists that predate it) and autohide as a setting; nwg-drawer uses a matching stylesheet, opens Nemo or the current window manager, and takes its GTK and icon theme from the session.
 - `floatfin sway` configures the desktop at runtime — layout, gaps, borders, smart gaps and borders, focus-follows-mouse, bar position and dock behaviour — and persists each choice in `~/.config/sway/config.d/`, with a menu on Super + Shift + m and a `doctor` that checks every binding.
+- `floatfin keyboard` changes the layout for every keyboard and remembers it: ABNT2 to English and back, Spanish to Portuguese and back, `--also` for a second layout with a toggle key, `--system` for the console and greeter, and the same choices in the settings menu.
 - A build-time check validates the layered Sway configuration, resolves every keybinding `exec` against the image, and parses the Waybar JSONC, so a broken binding fails the build instead of shipping.
 - SwayNotificationCenter, wlogout, swaylock, swayidle, cliphist, grim/slurp/grimshot, PolicyKit and GNOME Keyring are part of the session.
 - The launcher is rofi, styled from `/usr/share/rofi/themes/floatfin.rasi` in the Waybar palette, with a wofi stylesheet in `/etc/xdg/wofi/` as the fallback; one wrapper (`/usr/libexec/floatfin/menu`) serves `Super + d`, the bar's launcher button and clipboard history.
@@ -39,11 +40,13 @@ This page is a plan, not a promise. Fedora release dates, package availability a
 ### Applications and integration
 
 - GTK 3 application set: Nemo, Pluma, Engrampa, Atril, Eye of MATE, Galculator, GParted, GNOME Disk Utility, Simple Scan, Seahorse, LXAppearance, Yad, Pavucontrol, Blueman, NetworkManager connection editor, Transmission GTK and Celluloid.
-- Adwaita GTK 3 theme, Papirus Dark icons, Noto Sans, matching GTK 3 and GTK 4 settings, and `lxappearance` for per-user changes.
+- Deepin dark GTK theme and bloom-dark icons as the desktop default, applied at build time to the dconf defaults, both `settings.ini` files and `/etc/floatfin/theme`, with Adwaita/Papirus as the fallback; the Deepin light theme and the other bloom/Sea icon sets stay selectable per user through `lxappearance` and `gsettings`.
+- Noto Sans, matching GTK 3 and GTK 4 settings, and `lxappearance` for per-user changes.
+- Night light through `gammastep`: `floatfin night on|off|toggle|set|warmer|cooler|schedule` saves the choice, writes gammastep's config for a position, keeps a single instance, and reapplies it from the Sway autostart. The same controls are in the settings menu (`floatfin tweaks`).
 - Qt 6 on Wayland with the Adwaita decoration plugin, and portals for file dialogs, screenshots and screencasting.
 - FUSE 2 and 3, `fuse-overlayfs`, `sshfs` and NTFS-3G.
 - RPM Fusion codecs with a build-time check that fails if a required codec package is missing.
-- Fonts, terminal tooling and one shared shell environment for bash, zsh and fish.
+- Fonts, terminal tooling and one shared shell environment for bash, zsh and fish: fish as the login shell (`/etc/default/useradd` plus a first-boot unit for existing accounts, with a per-user opt-out), a Starship prompt in `/etc/starship.toml` for all three, zsh autosuggestions and syntax highlighting, bash history search and completion, fish functions and completions, and `/etc/fastfetch/config.jsonc` making the Floatfin card the default for plain `fastfetch`.
 - SSH, Cockpit, Podman/Buildah/Skopeo, Distrobox, libvirt/virt-manager, Steam, GameMode, Gamescope and MangoHud.
 - A conservative service policy that enables what Floatfin needs and disables noisy or irrelevant Fedora units, guarded by unit-existence checks.
 - Homebrew through Universal Blue's brew module: baked into the image, set up on first boot, added to `PATH` for interactive shells only, updated daily, with a Brewfile of CLI extras at `/usr/share/floatfin/homebrew/floatfin-cli.Brewfile`.
