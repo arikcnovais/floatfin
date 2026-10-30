@@ -46,7 +46,8 @@ Stages:
   post       wire services and shells, compile dconf, validate Sway
 
 Notes:
-  * RPM Fusion free and nonfree must be enabled (codecs, Steam).
+  * RPM Fusion free and nonfree are enabled automatically when missing;
+    the codec and Steam packages come from there.
   * Branding, usr/share/pixmaps and the plymouth watermark are not applied,
     and the system keeps its own os-release.
   * Every stage is idempotent; replaced files are backed up under
@@ -94,8 +95,30 @@ install_group() {
     fi
 }
 
+# The codec and gaming groups come from RPM Fusion. A stock Fedora Sway does
+# not have it, so the transformation enables it instead of failing every group
+# that needs a package from there.
+ensure_rpmfusion() {
+    if dnf repolist --enabled 2>/dev/null | grep -q '^rpmfusion-nonfree'; then
+        log "RPM Fusion free and nonfree are already enabled"
+        return 0
+    fi
+
+    local release
+    release="$(rpm -E %fedora)"
+
+    log "Enabling RPM Fusion free and nonfree for Fedora $release"
+    if ! dnf install -y \
+        "https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-${release}.noarch.rpm" \
+        "https://mirrors.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-${release}.noarch.rpm"; then
+        warn "could not enable RPM Fusion; codecs and Steam will be skipped"
+        FAILED_GROUPS+=("rpmfusion")
+    fi
+}
+
 install_packages() {
-    log "Installing Floatfin's Fedora packages (RPM Fusion free/nonfree must be enabled)"
+    log "Installing Floatfin's Fedora packages"
+    ensure_rpmfusion
 
     install_group "sway-desktop" \
         sway sway-config-fedora sway-systemd xorg-x11-server-Xwayland \

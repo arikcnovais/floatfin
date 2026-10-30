@@ -208,7 +208,7 @@ sudo ./apply-to-fedora-sway.sh post       # services, shells, caches, validation
 
 It installs the package groups from `recipes/features/*.yml`, copies `files/system/` into `/etc` and `/usr`, installs the wallpapers, compiles the dconf defaults, writes the shell integration, applies the service policy and validates the merged Sway configuration with `files/scripts/check-sway-config.sh`. Every stage is idempotent, and every file it replaces is backed up to `/var/backups/floatfin-<timestamp>/`; the run is logged to `/var/log/floatfin-apply.log`.
 
-Left out on purpose: branding, `usr/share/pixmaps`, the plymouth watermark and the identity scripts (`set-os-release.sh`, `render-fastfetch-logo.sh`), so the installed system keeps its Fedora identity; and the Homebrew module and first-boot Flatpaks, which are part of the image build rather than the desktop. RPM Fusion free and nonfree must be enabled first — the codec and Steam packages come from there — and Fedora's `tuned-ppd` stands in for `power-profiles-daemon`, which it conflicts with.
+Left out on purpose: branding, `usr/share/pixmaps`, the plymouth watermark and the identity scripts (`set-os-release.sh`, `render-fastfetch-logo.sh`), so the installed system keeps its Fedora identity; and the Homebrew module and first-boot Flatpaks, which are part of the image build rather than the desktop. RPM Fusion free and nonfree are enabled automatically when they are missing, since the codec and Steam packages come from there, and Fedora's `tuned-ppd` stands in for `power-profiles-daemon`, which it conflicts with.
 
 ## Build
 
