@@ -1,0 +1,97 @@
+#!/usr/bin/bash
+# floatfin sway menu — the same choices as `floatfin sway`, as a launcher menu.
+#
+# Opened by Super + Shift + m, by the gear on the bar, or with
+# `floatfin sway menu`. Every entry is a normal `floatfin sway` call, so the
+# menu and the command line can never drift apart.
+#
+# wofi is the launcher the image ships; rofi is used when it is installed
+# instead. Without either, the menu exits and prints the command to use.
+
+set -uo pipefail
+
+FLOATFIN="${FLOATFIN_CLI:-/usr/bin/floatfin}"
+
+menu() {
+    if command -v wofi >/dev/null 2>&1; then
+        wofi --dmenu --insensitive --prompt "Floatfin settings" --width 360 --height 520
+    elif command -v rofi >/dev/null 2>&1; then
+        rofi -dmenu -i -p "Floatfin settings" -theme-str 'window {width: 26em;}'
+    else
+        printf 'floatfin: install wofi or rofi to use the settings menu\n' >&2
+        printf 'floatfin: try `floatfin sway help` instead\n' >&2
+        return 1
+    fi
+}
+
+# Output that needs reading goes to the terminal, not into a closed menu.
+show_in_terminal() {
+    local cmd="$1"
+
+    if command -v foot >/dev/null 2>&1; then
+        foot -e sh -c "$cmd; printf '\\nPress Enter to close.\\n'; read -r" >/dev/null 2>&1 &
+    else
+        printf '\n'
+        sh -c "$cmd"
+    fi
+}
+
+entries() {
+    cat <<'EOF'
+Layout: cycle
+Layout: tile
+Layout: tabbed
+Layout: stacking
+Gaps: off
+Gaps: compact
+Gaps: default
+Gaps: roomy
+Borders: none
+Borders: thin
+Borders: normal
+Smart gaps: toggle
+Smart borders: toggle
+Focus follows mouse: toggle
+Bar: top
+Bar: bottom
+Bar: show
+Bar: hide
+Dock: autohide
+Dock: always visible
+Check configuration
+Show current settings
+Reset to Floatfin defaults
+EOF
+}
+
+while true; do
+    choice="$(entries | menu)" || exit 0
+    [[ -n "$choice" ]] || exit 0
+
+    case "$choice" in
+        "Layout: cycle") "$FLOATFIN" sway layout cycle ;;
+        "Layout: tile") "$FLOATFIN" sway layout tile ;;
+        "Layout: tabbed") "$FLOATFIN" sway layout tabbed ;;
+        "Layout: stacking") "$FLOATFIN" sway layout stacking ;;
+        "Gaps: off") "$FLOATFIN" sway gaps off ;;
+        "Gaps: compact") "$FLOATFIN" sway gaps compact ;;
+        "Gaps: default") "$FLOATFIN" sway gaps default ;;
+        "Gaps: roomy") "$FLOATFIN" sway gaps roomy ;;
+        "Borders: none") "$FLOATFIN" sway borders none ;;
+        "Borders: thin") "$FLOATFIN" sway borders thin ;;
+        "Borders: normal") "$FLOATFIN" sway borders normal ;;
+        "Smart gaps: toggle") "$FLOATFIN" sway smart-gaps toggle ;;
+        "Smart borders: toggle") "$FLOATFIN" sway smart-borders toggle ;;
+        "Focus follows mouse: toggle") "$FLOATFIN" sway focus-follows-mouse toggle ;;
+        "Bar: top") "$FLOATFIN" sway bar top ;;
+        "Bar: bottom") "$FLOATFIN" sway bar bottom ;;
+        "Bar: show") "$FLOATFIN" sway bar show ;;
+        "Bar: hide") "$FLOATFIN" sway bar hide ;;
+        "Dock: autohide") "$FLOATFIN" sway dock autohide ;;
+        "Dock: always visible") "$FLOATFIN" sway dock always ;;
+        "Check configuration") show_in_terminal "$FLOATFIN sway doctor" ;;
+        "Show current settings") show_in_terminal "$FLOATFIN sway show" ;;
+        "Reset to Floatfin defaults") "$FLOATFIN" sway reset ;;
+        *) exit 0 ;;
+    esac
+done

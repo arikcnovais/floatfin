@@ -1,0 +1,81 @@
+/*
+ * Floatfin launcher — the Waybar surface, for wofi.
+ *
+ * The launcher is rofi (see /usr/share/rofi/themes/floatfin.rasi); wofi is the
+ * fallback when rofi is not installed, and it is also what the application
+ * grid's search uses. Both are styled from the same palette as Waybar: slate
+ * #2b303b, grey-blue #64727D, white text, square corners, no shadows.
+ */
+
+window {
+    background-color: rgba(43, 48, 59, 0.96);
+    border: 3px solid #64727D;
+    border-radius: 0;
+    margin: 0;
+    padding: 0;
+    font-family: "Noto Sans Mono", monospace;
+    font-size: 13px;
+    color: #ffffff;
+}
+
+#outer-box {
+    margin: 0;
+    padding: 0;
+}
+
+#input {
+    margin: 6px;
+    padding: 8px 10px;
+    border: 1px solid #64727D;
+    border-radius: 0;
+    background-color: rgba(0, 0, 0, 0.25);
+    color: #ffffff;
+    caret-color: #2e9ef4;
+}
+
+#input:focus {
+    border-color: #2e9ef4;
+    box-shadow: none;
+}
+
+#scroll {
+    margin: 0 6px 6px 6px;
+    border: none;
+}
+
+#inner-box {
+    margin: 0;
+    padding: 0;
+    border: none;
+    background-color: transparent;
+}
+
+#entry {
+    padding: 6px 8px;
+    border-radius: 0;
+    background-color: transparent;
+    color: #ffffff;
+}
+
+#entry:nth-child(even) {
+    background-color: rgba(0, 0, 0, 0.12);
+}
+
+#entry:selected {
+    background-color: #64727D;
+    border-radius: 0;
+}
+
+#text {
+    color: #ffffff;
+    padding: 0 4px;
+}
+
+#text:selected {
+    color: #ffffff;
+}
+
+#img {
+    margin-right: 8px;
+    background-color: transparent;
+}

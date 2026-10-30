@@ -8,7 +8,7 @@ There is no setup wizard. A small `floatfin` command changes wallpapers; everyth
 
 - **Immutable and reversible.** Updates replace the whole OS image. The previous deployment stays in the boot menu.
 - **Sway, not a GNOME imitation.** Tiling, keyboard-driven, and light on resources, with a curated set of native Wayland tools.
-- **One identity.** The same navy and sky-blue palette runs through the window borders, Waybar, dock, drawer, lock screen, GTK theme and boot splash.
+- **One identity, Fedora's own.** Window borders, Waybar and the dock share the palette Fedora Sway already ships — slate `#2b303b`, grey-blue `#64727D`, steel `#4c7899` — instead of a second theme painted over Fedora's.
 - **Ready to use.** Browser, files, editor, archives, PDF and image viewers, calculator, disk tools, scanner, password manager, media player, torrent client and network/Bluetooth front-ends are installed as RPMs.
 - **Ready to work.** Codecs, fonts, containers, virtualization, Cockpit, SSH, developer tooling and a modern shell environment are part of the image.
 
@@ -31,25 +31,32 @@ Floatfin does not patch Fedora's Sway package. It layers drop-ins into `/etc/swa
 ### Sway
 
 - **Super** is the modifier.
-- **Super + Return** opens `foot`, **Super + d** opens `wofi`, **Super + Shift + d** opens the `nwg-drawer` application grid.
-- **Super + e** opens Nemo, **Super + b** opens Firefox, **Super + t** opens Pluma.
-- **Super + n** opens the notification centre, **Super + v** opens clipboard history, **Super + p** opens the power menu.
+- **Super + Return** opens `foot`, **Super + d** opens the launcher (`rofi`, styled like the bar; `wofi` if rofi is absent), **Super + Shift + d** opens the `nwg-drawer` application grid.
+- Fedora's layout keys keep their Fedora meaning: **Super + b** and **Super + v** split, **Super + e** toggles the split layout, **Super + s** and **Super + w** switch layout, **Super + r** enters resize mode. Floatfin's extra launchers take keys Fedora leaves free — **Super + Shift + f** opens Nemo, **Super + Shift + b** opens Firefox, **Super + t** opens Pluma.
+- **Super + n** opens the notification centre, **Super + Shift + v** opens clipboard history, **Super + p** opens the power menu.
 - **Super + h/j/k/l** or the arrow keys move focus; add **Shift** to move a window.
 - **Super + 1…0** switches workspace, **Super + Shift + 1…0** moves a window there.
 - **Super + Shift + g** removes gaps, **Super + Ctrl + g** restores them.
-- **Super + Escape** locks the screen, **Super + Shift + e** exits with confirmation.
-- **Print** saves a screenshot, **Shift + Print** saves the active window, **Ctrl + Print** selects an area, **Super + Shift + s** copies an area to the clipboard.
+- Essentials are one key plus **Super**, no Shift: **Super + q** closes the window, **Super + x** exits with confirmation, **Super + Escape** locks. Fedora's **Super + Shift + q** and **Super + Shift + e** still work as aliases, and **Super + Shift + m** opens the Sway settings menu.
+- **Print** saves a screenshot, **Alt + Print** (or **Shift + Print**) saves the active window, **Ctrl + Print** selects an area, **Super + Shift + s** copies an area to the clipboard.
 - **Super + Shift + /** opens the full cheat sheet from inside the session.
+
+### Changing the desktop
+
+`floatfin sway` changes the settings that belong to you rather than to the image, and applies them immediately: `layout` (tile, splitv, tabbed, stacking, cycle), `gaps` (off, compact, default, roomy), `borders` (none, thin, normal), `smart-gaps`, `smart-borders`, `focus-follows-mouse`, `bar` (top, bottom, show, hide) and `dock` (autohide or always visible). The same choices are in the menu on **Super + Shift + m** or the gear on the bar, and `floatfin sway doctor` checks the session, the configuration and every keybinding when something does not respond.
+
+Values are stored in `~/.config/floatfin/sway.conf` and rendered into `~/.config/sway/config.d/`, which Fedora's `layered-include` loads after the system drop-ins, so a choice survives a reload, a logout and an image update. Layouts apply to the focused container, because in Sway a layout belongs to a container rather than to the session.
 
 Window borders, gaps, fonts and colours are set in `30-floatfin-look.conf`. Small utilities (volume, network, Bluetooth, disk, scanner, password manager, calculator, theme editor) float in the centre of the screen; Firefox opens on workspace 2 and Nemo on workspace 3.
 
 ### The rest of the shell
 
-- **Waybar** across the top: workspaces, focused window, system tray, volume, network, Bluetooth, CPU, memory, temperature, battery, a calendar clock and a power button.
-- **nwg-dock** at the bottom, with pinned Firefox, terminal, files, editor, archives, PDF viewer, calculator, disks and media player. Pins and CSS are seeded from `/usr/share/floatfin/nwg-dock/` on first login.
+- **Waybar** across the top in Fedora's stock style — flat translucent bar, 3px rule, square modules, one colour per readout — expanded with a launcher button, the notification bell, a caffeine toggle, the power profile, disk usage, keyboard-lock state, the system tray, a settings gear and a power button, alongside workspaces, window title, volume, network, Bluetooth, CPU, memory, temperature, battery and a calendar clock.
+- **nwg-dock** as a flat shelf on the same surface as Waybar, sized to its contents, hidden until the bottom edge is touched, with pinned Firefox, terminal, files, editor, archives, PDF viewer, calculator, disks and media player. Pins and CSS are seeded from `/usr/share/floatfin/nwg-dock/` on first login, and it can be made always visible with `floatfin sway dock always`.
 - **nwg-drawer** as the full application grid, with search, categories, file manager and window-manager integration.
 - **SwayNotificationCenter** for notifications and the control centre.
 - **wlogout** for lock, logout, suspend, reboot and shutdown.
+- **SDDM** for the login screen, on Fedora's own Sway greeter theme with `riolu-on-vacation-drawn-by-nullma.png` as the background.
 - **swaylock** with the Floatfin wallpaper and palette; **swayidle** locks after five minutes, blanks the display after ten, and locks before suspend.
 - **cliphist** keeps clipboard history for text and images.
 - **grim**, **slurp** and **grimshot** handle screenshots.
@@ -68,7 +75,7 @@ GVfs backends for MTP, AFC, SMB, FUSE and cameras are included, so phones, netwo
 
 ### GTK and Qt
 
-GTK 3 applications use `adw-gtk3-dark` with Papirus Dark icons and Noto Sans. The same settings are written to `/etc/gtk-3.0/settings.ini` and `/etc/gtk-4.0/settings.ini`, and `lxappearance` is installed for per-user changes.
+GTK 3 applications use `adw-gtk3-dark` with Papirus Dark icons and Noto Sans. The same settings are written to `/etc/gtk-3.0/settings.ini` and `/etc/gtk-4.0/settings.ini`, and `lxappearance` is installed for per-user changes. The dock, the drawer, the notification centre, the tray and every file dialog resolve their icons through those settings, so Papirus Dark is what the whole shell shows.
 
 Qt 6 applications run natively on Wayland through `qt6-qtwayland` and use the Adwaita decoration plugin, so their window frames do not look out of place. `QT_QPA_PLATFORM=wayland` is set for the session. There is no global `QT_QPA_PLATFORMTHEME` override.
 
@@ -220,7 +227,7 @@ files/system/             Files copied into the image at /
   etc/wlogout/            Power menu layout and theme
   etc/gtk-3.0, gtk-4.0/   System GTK defaults
   etc/profile.d/          Shell environment, aliases and login card
-  usr/libexec/floatfin/    Dock launcher and Waybar toggle
+  usr/libexec/floatfin/    Dock launcher, settings menu and Waybar toggle
   usr/share/floatfin/      Fastfetch, keybind cheatsheet, dock/drawer assets, Brewfile
   usr/bin/floatfin         Wallpaper CLI
   usr/share/backgrounds/  Wallpapers, default is riolus-stance-drawn-by-nullma.png
@@ -231,9 +238,9 @@ website/                  Static project page
 ## Design notes
 
 - **Fedora first.** Floatfin depends only on Fedora Sway Atomic, Fedora repositories, RPM Fusion and the `ublue-os/packages` COPR (two device and virtualization packages). It does not rebase on Bluefin, Bazzite, Silverblue or Budgie.
-- **No custom meta-CLI.** System operations use `bootc`, `rpm-ostree`, `systemctl` and `swaymsg`. The only command Floatfin adds is `floatfin wallpaper`, which wraps `swaymsg output '*' bg` and remembers the choice; the previous Floatfin `float` meta-command and its shell switcher stay gone.
+- **No custom meta-CLI.** System operations use `bootc`, `rpm-ostree`, `systemctl` and `swaymsg`. Floatfin adds one command with two jobs: `floatfin wallpaper` wraps `swaymsg output '*' bg` and remembers the choice, and `floatfin sway` writes desktop settings into `~/.config/sway/config.d/` and reloads. The previous Floatfin `float` meta-command and its shell switcher stay gone.
 - **Config over patching.** Sway is extended with drop-ins and `layered-include`; Fedora's package stays intact.
-- **One palette.** Navy `#0f172a` and `#1e293b`, sky blue `#38bdf8`, success `#34d399`, urgency `#f87171`.
+- **One palette, Fedora's.** Slate `#2b303b`, grey-blue `#64727D`, steel `#4c7899`, the stock Waybar colours for CPU, memory, disk, audio and temperature, and urgency red `#eb4d4b`.
 
 ## Credits
 

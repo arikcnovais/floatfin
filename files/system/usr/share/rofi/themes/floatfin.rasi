@@ -1,0 +1,131 @@
+/*
+ * Floatfin launcher — the Waybar surface.
+ *
+ * Fedora Sway launches applications with rofi, and Waybar draws the bar, so
+ * both should look like the same desktop: flat slate, square corners, white
+ * text, and the same grey-blue (#64727D) that Waybar uses for a focused
+ * workspace and for the clock.
+ *
+ * The only deliberate difference is opacity. Waybar can be almost transparent
+ * because it sits at the screen edge over a still wallpaper; a launcher has
+ * text on top of it, so the same slate is drawn at 96% instead of 50%.
+ */
+
+* {
+    bg:        #2b303b;
+    surface:   rgba(0, 0, 0, 0.25);
+    fg:        #ffffff;
+    accent:    #64727D;
+    accent-fg: #ffffff;
+    muted:     #90b1b1;
+    urgent:    #eb4d4b;
+    rule:      #64727D;
+    focus:     #2e9ef4;
+
+    background-color: @bg;
+    text-color: @fg;
+    font: "Noto Sans Mono 13";
+    border-radius: 0;
+    margin: 0;
+    padding: 0;
+}
+
+window {
+    width: 42%;
+    location: center;
+    anchor: center;
+    border: 3px;
+    border-color: @rule;
+    background-color: @bg;
+}
+
+mainbox {
+    padding: 0;
+    spacing: 0;
+    children: [inputbar, message, listview];
+}
+
+inputbar {
+    padding: 10px;
+    spacing: 8px;
+    background-color: @surface;
+    children: [prompt, entry];
+}
+
+prompt {
+    padding: 0 6px 0 0;
+    text-color: @accent;
+}
+
+entry {
+    placeholder: "Search";
+    placeholder-color: @muted;
+    text-color: @fg;
+}
+
+message {
+    padding: 8px 10px;
+    text-color: @urgent;
+}
+
+listview {
+    lines: 10;
+    columns: 1;
+    spacing: 0;
+    padding: 6px;
+    scrollbar: false;
+    fixed-height: false;
+}
+
+element {
+    padding: 6px 8px;
+    spacing: 8px;
+    background-color: transparent;
+    text-color: @fg;
+}
+
+element normal.normal {
+    background-color: transparent;
+    text-color: @fg;
+}
+
+element alternate.normal {
+    background-color: rgba(0, 0, 0, 0.12);
+    text-color: @fg;
+}
+
+element selected.normal {
+    background-color: @accent;
+    text-color: @accent-fg;
+}
+
+element-icon {
+    size: 20px;
+    background-color: transparent;
+}
+
+element-text {
+    background-color: transparent;
+    text-color: inherit;
+    vertical-align: 0.5;
+}
+
+button {
+    padding: 6px 10px;
+    background-color: @surface;
+    text-color: @fg;
+    border: 1px;
+    border-color: @rule;
+}
+
+button selected {
+    background-color: @accent;
+    text-color: @accent-fg;
+}
+
+scrollbar {
+    width: 4px;
+    handle-width: 4px;
+    background-color: transparent;
+    handle-color: @accent;
+}

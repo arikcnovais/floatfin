@@ -3,24 +3,53 @@ set -euo pipefail
 
 # Start nwg-dock with Floatfin's seeded pin list and styling.
 #
-# nwg-dock persists pinned application IDs in
-# $XDG_CACHE_HOME/nwg-dock-pinned and reads its stylesheet from
-# $XDG_CONFIG_HOME/nwg-dock/style.css. Both locations are per-user and are not
-# created by the package, so seed them from /usr/share/floatfin/nwg-dock on the
-# first login and then leave the user's changes alone.
+# The dock is a flat shelf on the Waybar surface at the bottom edge, sized to
+# its contents — not a full-width bar. Full width (-f) anchors the window to
+# both screen edges, so on an empty desktop it renders as a wide strip with
+# nothing in it; the shelf keeps the same look without the dead space.
+#
+# nwg-dock persists pinned application IDs in a pin file and reads its
+# stylesheet from $XDG_CONFIG_HOME/nwg-dock. Both are per-user, so seed them on
+# the first login and then leave the user's changes alone.
+#
+# Autohide follows `floatfin sway dock autohide|always`, stored in
+# ~/.config/floatfin/sway.conf.
 
 cache_dir="${XDG_CACHE_HOME:-$HOME/.cache}"
-config_dir="${XDG_CONFIG_HOME:-$HOME/.config}/nwg-dock"
+config_home="${XDG_CONFIG_HOME:-$HOME/.config}"
+config_dir="$config_home/nwg-dock"
 seed_dir="/usr/share/floatfin/nwg-dock"
+state_file="$config_home/floatfin/sway.conf"
+log_dir="$cache_dir/floatfin"
+log_file="$log_dir/nwg-dock.log"
 
-mkdir -p "$cache_dir" "$config_dir"
+mkdir -p "$cache_dir" "$config_dir" "$log_dir"
 
-if [[ ! -f "$cache_dir/nwg-dock-pinned" ]]; then
-    cp "$seed_dir/pinned" "$cache_dir/nwg-dock-pinned"
+seed_file() {
+    local source="$1" target="$2"
+
+    [[ -f "$target" ]] && return 0
+    mkdir -p "$(dirname "$target")"
+    cp "$source" "$target"
+}
+
+# nwg-dock's cacheDir() returns $XDG_CONFIG_HOME when XDG_CACHE_HOME is set,
+# so the pin file is seeded where it will actually be read as well as in the
+# documented cache location.
+seed_file "$seed_dir/pinned" "$cache_dir/nwg-dock-pinned"
+if [[ -n "${XDG_CACHE_HOME:-}" ]]; then
+    seed_file "$seed_dir/pinned" "$config_dir/nwg-dock-pinned"
 fi
 
-if [[ ! -f "$config_dir/style.css" ]]; then
-    cp "$seed_dir/style.css" "$config_dir/style.css"
+# The stylesheet is seeded under its own name rather than as style.css, so a
+# copy left behind by an older build cannot keep the dock on the previous
+# theme, and the user's own edits to floatfin.css are still left alone.
+seed_file "$seed_dir/style.css" "$config_dir/floatfin.css"
+
+autohide=yes
+if [[ -r "$state_file" ]]; then
+    value="$(sed -n 's/^dock_autohide=//p' "$state_file" | tail -n 1)"
+    [[ -n "$value" ]] && autohide="$value"
 fi
 
 # Never stack a second dock on reload.
@@ -28,11 +57,24 @@ if pgrep -xu "$USER" nwg-dock >/dev/null 2>&1; then
     exit 0
 fi
 
-exec nwg-dock \
-    -p bottom \
-    -a center \
-    -i 44 \
-    -d \
-    -l overlay \
-    -mb 10 \
-    -s style.css
+args=(
+    -p bottom
+    -a center
+    -i 44
+    -l overlay
+    -mb 0
+    -s floatfin.css
+)
+
+if [[ "$autohide" == yes ]]; then
+    # Hidden until the bottom edge is touched.
+    args+=(-d)
+else
+    # Always visible: keep other windows out of its way instead of letting
+    # them draw underneath a bar that never moves.
+    args+=(-x)
+fi
+
+# Anything nwg-dock complains about lands in a log instead of disappearing
+# into the session journal, which is what an empty dock usually needs.
+exec nwg-dock "${args[@]}" 2>"$log_file"

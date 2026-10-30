@@ -51,3 +51,8 @@ modules:
       - clean-base-motd.sh
       - render-fastfetch-logo.sh
       - optimize-sway.sh
+      # Greeter background, written after sddm and its theme are installed.
+      - set-sddm-theme.sh
+      # Last word on the desktop: the merged Sway config must validate, every
+      # keybinding exec must exist in the image, and Waybar's JSONC must parse.
+      - check-sway-config.sh

@@ -1,13 +1,17 @@
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Floatfin — a polished Fedora Sway Atomic desktop</title>
-  <meta name="description" content="Floatfin is an immutable Fedora Sway Atomic desktop with a finished Waybar, nwg-dock, application grid, GTK 3 apps, full codecs, a modern terminal environment, Cockpit, virtualization and gaming tools. Three channels: stable, latest and gts.">
+  <title>Floatfin — an immutable Fedora Sway desktop</title>
+  <meta name="description" content="Floatfin is a Fedora Sway Atomic image with a configured Waybar, dock, application grid, GTK 3 applications, full codecs and a terminal that is ready on first login. Three channels, bootc updates, Riolu wallpapers.">
   <meta name="color-scheme" content="light dark">
-  <meta name="theme-color" content="#0f172a">
-  <link rel="icon" type="image/svg+xml" href="assets/img/floatfin-logo.svg">
+  <link rel="icon" type="image/png" href="assets/img/favicon.png">
+  <meta property="og:title" content="Floatfin — an immutable Fedora Sway desktop">
+  <meta property="og:description" content="Fedora Sway Atomic, configured before you log in: Waybar, a dock, an application grid, GTK 3 applications, full codecs and Riolu wallpapers.">
+  <meta property="og:image" content="https://raw.githubusercontent.com/arikcnovais/floatfin/main/website/assets/img/og.jpg">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'">
   <link rel="stylesheet" href="assets/styles.css">
   <script defer src="assets/app.js"></script>
@@ -17,11 +21,11 @@
 
   <header class="site-header">
     <div class="header-inner">
-      <a class="brand" href="#top" aria-label="Floatfin home">
-        <img class="brand-mark" src="assets/img/floatfin-logo.svg" alt="" width="44" height="44">
+      <a class="brand" href="#top">
+        <img src="assets/img/riolu.webp" alt="" width="34" height="41">
         <span>
           <span class="brand-name">Floatfin</span>
-          <span class="brand-tagline">immutable Fedora Sway</span>
+          <span class="brand-sub">fedora sway atomic</span>
         </span>
       </a>
       <nav class="site-nav" aria-label="Primary">
@@ -30,240 +34,287 @@
         <a href="#wallpapers">Wallpapers</a>
         <a href="#channels">Channels</a>
         <a href="#download">Download</a>
+        <a href="#changelog">Changes</a>
         <a href="https://github.com/arikcnovais/floatfin" target="_blank" rel="noopener noreferrer">Source</a>
-        <button id="theme-toggle" class="icon-btn" type="button" aria-label="Toggle day and night">
-          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
-          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
-        </button>
+        <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Toggle light and dark theme">theme</button>
       </nav>
     </div>
   </header>
 
   <main id="top">
-    <!-- HERO -->
     <section class="hero">
-      <div class="hero-inner">
+      <div class="wrap hero-inner">
         <div class="hero-copy">
-          <p class="eyebrow reveal">immutable · Sway · Fedora Atomic</p>
-          <h1 class="reveal">Floatfin<span class="dot">.</span></h1>
-          <p class="lede reveal">
-            A finished Sway desktop on an immutable Fedora base. Waybar, a dock, an
+          <p class="kicker">Fedora Sway Atomic · immutable · three channels</p>
+          <h1>Floatfin</h1>
+          <p class="lede">
+            Fedora's Sway session, configured before you log in. Waybar, a dock, an
             application grid, notifications, clipboard history, screenshots, a lock
-            screen and GTK 3 applications are configured before you log in. Updates
-            replace the whole image, and the previous deployment stays bootable.
+            screen and GTK 3 applications are in the image. Updates replace the whole
+            system, and the previous deployment stays in the boot menu.
           </p>
-          <div class="hero-actions reveal">
+          <div class="hero-actions">
             <a class="btn btn-primary" href="#download">Get the live ISO</a>
-            <a class="btn btn-ghost" href="#desktop">See the desktop</a>
-            <a class="btn btn-ghost" href="https://github.com/arikcnovais/floatfin" target="_blank" rel="noopener noreferrer">Browse the source</a>
+            <a class="btn" href="#desktop">How the desktop works</a>
+            <a class="btn" href="#wallpapers">Wallpapers</a>
           </div>
-          <ul class="chips reveal" aria-label="Highlights">
+          <ul class="facts">
             <li>Fedora Sway Atomic</li>
-            <li>3 channels</li>
+            <li>rofi · Waybar · nwg-dock</li>
             <li>GTK 3 applications</li>
-            <li>Full codecs</li>
+            <li>RPM Fusion codecs</li>
           </ul>
         </div>
-        <figure class="hero-art reveal">
-          <img src="assets/img/floatfin-logo.svg" alt="The Floatfin V mark" width="512" height="512">
+        <figure class="hero-art">
+          <img src="assets/img/riolu.webp" alt="Riolu, drawn by nullma" width="300" height="358">
         </figure>
       </div>
     </section>
 
-    <!-- FEATURES -->
     <section class="band" id="features">
       <div class="wrap">
-        <p class="eyebrow reveal">what you get</p>
-        <h2 class="section-title reveal">A Sway session that feels finished.</h2>
-        <p class="lede reveal">
-          Floatfin keeps Fedora's Sway package and layers its own configuration into
-          <code>/etc/sway/config.d/</code>. Fedora can keep improving the base; your
-          desktop keeps its bindings, theme and session services.
-        </p>
-        <div class="cards reveal">
-          <article class="card">
-            <h3>Keyboard-first, not keyboard-only</h3>
-            <p>A smaller, more memorable keymap: home-row focus and movement, arrows when you want them, explicit split and layout keys, a resize mode, scratchpad and consistent workspace binds. The full list is one keypress away.</p>
-          </article>
-          <article class="card">
-            <h3>Waybar, dock and drawer</h3>
-            <p>Waybar shows workspaces, the focused window, tray, audio, network, Bluetooth, CPU, memory, temperature, battery, a calendar and a power button. nwg-dock sits at the bottom and nwg-drawer gives you the full application grid.</p>
-          </article>
-          <article class="card">
-            <h3>Notifications, clipboard, screenshots</h3>
-            <p>SwayNotificationCenter, cliphist, grim, slurp and grimshot are wired into the session. Copy something, press <kbd>Super</kbd>+<kbd>v</kbd>, and paste it back. Take an area screenshot and it is already on the clipboard.</p>
-          </article>
-          <article class="card">
-            <h3>GTK 3 applications</h3>
-            <p>Nemo, Pluma, Engrampa, Atril, Eye of MATE, Galculator, GParted, Simple Scan, Seahorse, LXAppearance, Transmission GTK and Celluloid are installed as native RPMs, not downloaded on first boot.</p>
-          </article>
-          <article class="card">
-            <h3>Codecs that work</h3>
-            <p>RPM Fusion supplies H.264 and H.265 decode, AAC and MP3 in GStreamer, hardware video decode and the real <code>ffmpeg</code>. The build fails if a required codec package goes missing.</p>
-          </article>
-          <article class="card">
-            <h3>A terminal that is ready</h3>
-            <p>bash, zsh and fish share one environment, with zoxide, fzf, atuin, eza, bat, ripgrep, btop, helix, uv, ruff and a hand-written prompt. One fastfetch card per boot, no Starship dependency.</p>
-          </article>
-          <article class="card">
-            <h3>Admin without a desktop app</h3>
-            <p>Cockpit answers at <code>https://&lt;host&gt;:9090</code> with machines, network, OSTree, Podman, SELinux, storage and file pages. SSH is socket-activated and the usual diagnostics are installed.</p>
-          </article>
-          <article class="card">
-            <h3>Containers, VMs and games</h3>
-            <p>Podman, Buildah, Skopeo and Distrobox; libvirt with virt-manager; Steam, GameMode, Gamescope and MangoHud including 32-bit support. All from Fedora and RPM Fusion.</p>
-          </article>
-          <article class="card">
-            <h3>Immutable and reversible</h3>
-            <p>Updates replace the OS image instead of drifting package by package. The previous deployment stays in the boot menu, so a bad update is one reboot away from being undone.</p>
-          </article>
+        <div class="band-head">
+          <p class="kicker">what is in the image</p>
+          <h2 class="section-title">A Sway session that already has its settings.</h2>
+          <p class="lede">
+            Floatfin does not patch Fedora's Sway package. It layers drop-ins into
+            <code>/etc/sway/config.d/</code>, which Fedora's own include loads after its
+            defaults, so a Fedora update improves the base without erasing your
+            bindings, theme or session services.
+          </p>
         </div>
+        <ol class="ledger">
+          <li>
+            <h3>Fedora's keymap, extended</h3>
+            <p>Every Fedora binding keeps its Fedora meaning. Floatfin adds launchers, clipboard history, screenshots, gaps and a power menu on the keys Fedora leaves free, plus a resize mode with an indicator on the bar.</p>
+          </li>
+          <li>
+            <h3>Waybar, dock and drawer</h3>
+            <p>Waybar keeps Fedora's stock stylesheet and adds a launcher, notifications, caffeine, power profile, disk, keyboard state, settings and power buttons. nwg-dock is a flat shelf on the same surface; nwg-drawer is the application grid.</p>
+          </li>
+          <li>
+            <h3>Settings without editing files</h3>
+            <p>Layout, gaps, borders, smart gaps and borders, focus follows mouse, bar position and dock behaviour are one command — <code>floatfin sway</code> — or one menu away. Choices live in <code>~/.config/sway/config.d/</code> and survive updates.</p>
+          </li>
+          <li>
+            <h3>Notifications, clipboard, screenshots</h3>
+            <p>SwayNotificationCenter, cliphist, grim, slurp and grimshot are wired into the session. A copied line is <kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>v</kbd> away; an area screenshot is on the clipboard when you let go.</p>
+          </li>
+          <li>
+            <h3>Native GTK applications</h3>
+            <p>Nemo, Pluma, Engrampa, Atril, Eye of MATE, Galculator, GParted, Simple Scan, Seahorse, LXAppearance, Transmission GTK and Celluloid, installed as RPMs rather than downloaded on first boot.</p>
+          </li>
+          <li>
+            <h3>Codecs that work</h3>
+            <p>RPM Fusion supplies H.264 and H.265 decode, AAC and MP3 in GStreamer, hardware video decode and the real <code>ffmpeg</code>. The build fails if a required codec package disappears.</p>
+          </li>
+          <li>
+            <h3>A terminal that is set up</h3>
+            <p>bash, zsh and fish share one environment with zoxide, fzf, atuin, eza, bat, ripgrep, btop, helix, uv and ruff, and a hand-written prompt. One fastfetch card per boot, no Starship dependency.</p>
+          </li>
+          <li>
+            <h3>Administration and containers</h3>
+            <p>Cockpit on port 9090, socket-activated SSH, Podman, Buildah, Skopeo, Distrobox, libvirt with virt-manager, and Steam, GameMode, Gamescope and MangoHud with 32-bit support.</p>
+          </li>
+          <li>
+            <h3>Reversible by design</h3>
+            <p>Updates replace the OS image instead of drifting package by package. The previous deployment stays in the boot menu, so a bad update is one reboot from being undone.</p>
+          </li>
+        </ol>
       </div>
     </section>
 
-    <!-- DESKTOP -->
     <section class="band" id="desktop">
       <div class="wrap">
-        <p class="eyebrow reveal">the desktop</p>
-        <h2 class="section-title reveal">Super is the modifier.</h2>
-        <div class="grid-2 reveal">
-          <article class="panel">
-            <h3 class="panel-title">Everyday keys</h3>
-            <ul class="plain">
+        <div class="band-head">
+          <p class="kicker">the desktop</p>
+          <h2 class="section-title">Super is the modifier.</h2>
+          <p class="lede">
+            Fedora Sway's bindings all still work. The keys below are the Floatfin
+            additions; the complete list ships as <code>/usr/share/floatfin/keybinds.txt</code>
+            and opens with <kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>/</kbd>.
+          </p>
+        </div>
+        <div class="spec-grid">
+          <article>
+            <h3>Everyday keys</h3>
+            <ul>
               <li><kbd>Super</kbd>+<kbd>Return</kbd> terminal · <kbd>Super</kbd>+<kbd>d</kbd> launcher</li>
               <li><kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>d</kbd> application grid</li>
-              <li><kbd>Super</kbd>+<kbd>e</kbd> files · <kbd>Super</kbd>+<kbd>b</kbd> browser · <kbd>Super</kbd>+<kbd>t</kbd> editor</li>
-              <li><kbd>Super</kbd>+<kbd>n</kbd> notification centre · <kbd>Super</kbd>+<kbd>v</kbd> clipboard</li>
-              <li><kbd>Super</kbd>+<kbd>p</kbd> power menu · <kbd>Super</kbd>+<kbd>Escape</kbd> lock</li>
-              <li><kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>/</kbd> the full cheat sheet</li>
+              <li><kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>f</kbd> files · <kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>b</kbd> browser · <kbd>Super</kbd>+<kbd>t</kbd> editor</li>
+              <li><kbd>Super</kbd>+<kbd>n</kbd> notifications · <kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>v</kbd> clipboard</li>
+              <li><kbd>Super</kbd>+<kbd>p</kbd> power menu · <kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>/</kbd> cheat sheet</li>
+              <li><kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>m</kbd> Sway settings</li>
             </ul>
           </article>
-          <article class="panel">
-            <h3 class="panel-title">Windows and workspaces</h3>
-            <ul class="plain">
+          <article>
+            <h3>Windows and workspaces</h3>
+            <ul>
               <li><kbd>Super</kbd>+<kbd>h</kbd>/<kbd>j</kbd>/<kbd>k</kbd>/<kbd>l</kbd> or arrows move focus</li>
               <li>Add <kbd>Shift</kbd> to move the window instead</li>
               <li><kbd>Super</kbd>+<kbd>1</kbd>…<kbd>0</kbd> switch workspace</li>
               <li><kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>1</kbd>…<kbd>0</kbd> move a window there</li>
+              <li><kbd>Super</kbd>+<kbd>b</kbd> / <kbd>v</kbd> split · <kbd>Super</kbd>+<kbd>e</kbd> toggle split</li>
+              <li><kbd>Super</kbd>+<kbd>q</kbd> close · <kbd>Super</kbd>+<kbd>x</kbd> exit · <kbd>Super</kbd>+<kbd>Escape</kbd> lock — no Shift</li>
               <li><kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>g</kbd> remove gaps · <kbd>Super</kbd>+<kbd>Ctrl</kbd>+<kbd>g</kbd> restore</li>
-              <li><kbd>Print</kbd> save · <kbd>Shift</kbd>+<kbd>Print</kbd> window · <kbd>Ctrl</kbd>+<kbd>Print</kbd> area</li>
             </ul>
           </article>
-          <article class="panel">
-            <h3 class="panel-title">In the session</h3>
-            <ul class="plain">
-              <li>Waybar, nwg-dock and nwg-drawer</li>
+          <article>
+            <h3>In the session</h3>
+            <ul>
+              <li>rofi, Waybar, nwg-dock and nwg-drawer</li>
               <li>SwayNotificationCenter and cliphist</li>
               <li>swaylock, swayidle and wlogout</li>
               <li>gnome-keyring, PolicyKit, NetworkManager and Blueman</li>
               <li>PipeWire and WirePlumber</li>
-              <li>Dynamic wallpaper XMLs are installed for compatibility</li>
+              <li>SDDM on Fedora's Sway greeter theme</li>
             </ul>
           </article>
-          <article class="panel">
-            <h3 class="panel-title">Under the desktop</h3>
-            <ul class="plain">
+          <article>
+            <h3>Under the desktop</h3>
+            <ul>
               <li>FUSE 2 and 3, fuse-overlayfs, sshfs and NTFS-3G</li>
               <li>xdg-desktop-portal-wlr and -gtk</li>
               <li>Qt 6 on Wayland with Adwaita decorations</li>
-              <li>Adwaita GTK 3 theme and Papirus Dark icons</li>
+              <li>adw-gtk3-dark and Papirus Dark icons</li>
               <li>Noto, Liberation, DejaVu, Roboto and coding fonts</li>
               <li>RPM Fusion codecs and hardware video decode</li>
             </ul>
           </article>
         </div>
-        <p class="hint reveal">User overrides live in <code>~/.config/sway/config.d/</code> and survive image updates.</p>
       </div>
     </section>
 
-    <!-- WALLPAPERS -->
     <section class="band" id="wallpapers">
       <div class="wrap">
-        <p class="eyebrow reveal">on the desktop</p>
-        <h2 class="section-title reveal">Riolu, everywhere you look.</h2>
-        <p class="lede reveal">
-          Floatfin ships with a hand-picked wallpaper set and a Riolu default,
-          <code>riolus-stance-drawn-by-nullma.png</code>, used by both Sway and swaylock.
-          Swap it with <code>floatfin wallpaper set &lt;name&gt;</code> and the choice survives a reboot.
-        </p>
-        <div class="gallery reveal">
+        <div class="band-head">
+          <p class="kicker">in the image</p>
+          <h2 class="section-title">Every wallpaper that ships.</h2>
+          <p class="lede">
+            Ten files in <code>/usr/share/backgrounds/floatfin/</code>. The default is
+            <code>riolus-stance-drawn-by-nullma.png</code>, used by Sway, swaylock and the
+            login screen — the smiling one below is the greeter's. The Riolu pieces are
+            drawn by <strong>nullma</strong>; the photographs are from Pexels.
+          </p>
+        </div>
+        <div class="gallery">
           <figure>
-            <img src="assets/img/wall-tower.jpg" alt="A fire lookout tower on a rocky hill under a blue sky" width="720" height="405" loading="lazy">
-            <figcaption>Firewatch lookout</figcaption>
+            <img src="assets/img/wall-riolus-stance.jpg" alt="Riolu standing in a wide pose, drawn in brush strokes" width="720" height="539" loading="lazy">
+            <figcaption>Stance — the default<span class="wall-name">riolus-stance-drawn-by-nullma.png</span></figcaption>
           </figure>
           <figure>
-            <img src="assets/img/wall-anime.jpg" alt="Anime street mirror at sunset with pink and blue clouds" width="720" height="509" loading="lazy">
-            <figcaption>Anime clouds</figcaption>
+            <img src="assets/img/wall-riolu-vacation.jpg" alt="Riolu in swimming goggles inside a soap bubble over a blue sky" width="720" height="474" loading="lazy">
+            <figcaption>On vacation — the login screen<span class="wall-name">riolu-on-vacation-drawn-by-nullma.png</span></figcaption>
           </figure>
           <figure>
-            <img src="assets/img/wall-purple.jpg" alt="Purple and pink clouds reflected on calm water" width="720" height="397" loading="lazy">
-            <figcaption>Purple clouds</figcaption>
+            <img src="assets/img/wall-riolu-red.jpg" alt="Riolu on a flat coral-red background" width="720" height="441" loading="lazy">
+            <figcaption>Red<span class="wall-name">riolu-on-red-background-drawn-by-nullma.png</span></figcaption>
           </figure>
           <figure>
-            <img src="assets/img/wall-outset.jpg" alt="A small island with palm trees and wooden houses in a blue sea" width="720" height="405" loading="lazy">
-            <figcaption>Outset Island</figcaption>
+            <img src="assets/img/wall-riolu-cave.jpg" alt="Riolu sitting on a glowing blue rock in a dark cave beside a white creature" width="720" height="444" loading="lazy">
+            <figcaption>Water cave, with Eevee<span class="wall-name">riolu-on-water-cave-with-eevee-drawn-by-nullma.png</span></figcaption>
+          </figure>
+          <figure>
+            <img src="assets/img/wall-eevee-freefall.jpg" alt="Eevee and Riolu reaching for each other while falling through a bright sky" width="720" height="337" loading="lazy">
+            <figcaption>Freefall<span class="wall-name">eevee-and-riolu-freefalling-drawn-by-nullma.png</span></figcaption>
+          </figure>
+          <figure>
+            <img src="assets/img/wall-pexels-anna.jpg" alt="A landscape photograph" width="720" height="480" loading="lazy">
+            <figcaption>Photograph<span class="wall-name">pexels-anna-romanova-1406375-13943010.jpg</span></figcaption>
+          </figure>
+          <figure>
+            <img src="assets/img/wall-pexels-costa.jpg" alt="A landscape photograph" width="720" height="480" loading="lazy">
+            <figcaption>Photograph<span class="wall-name">pexels-costa-18483100.jpg</span></figcaption>
+          </figure>
+          <figure>
+            <img src="assets/img/wall-pexels-eda.jpg" alt="A portrait-orientation photograph" width="720" height="960" loading="lazy">
+            <figcaption>Photograph<span class="wall-name">pexels-eda-topsakal-151114598-33709076.jpg</span></figcaption>
+          </figure>
+          <figure>
+            <img src="assets/img/wall-pexels-udatommo.jpg" alt="A landscape photograph" width="720" height="405" loading="lazy">
+            <figcaption>Photograph<span class="wall-name">pexels-udatommo-34346989.jpg</span></figcaption>
+          </figure>
+          <figure>
+            <img src="assets/img/wall-el-capitan.jpg" alt="A dark mountain wallpaper" width="720" height="405" loading="lazy">
+            <figcaption>El Capitan<span class="wall-name">wallpaperswide.com-os-x-el-capitan-wallpaper-3840x2160.jpg</span></figcaption>
           </figure>
         </div>
-        <p class="hint reveal">
-          Change it with <code>floatfin wallpaper set &lt;name&gt;</code>, cycle with
-          <code>floatfin wallpaper next</code>, or add an <code>output * bg …</code> line
-          to your own Sway config.
+        <p class="note">
+          <code>floatfin wallpaper set &lt;name&gt;</code> changes it, <code>next</code> and
+          <code>random</code> cycle, and the choice is reapplied at login. Or write your own
+          <code>output * bg …</code> line into <code>~/.config/sway/config.d/</code>.
         </p>
       </div>
     </section>
 
-    <!-- CHANNELS -->
     <section class="band" id="channels">
       <div class="wrap">
-        <p class="eyebrow reveal">channels</p>
-        <h2 class="section-title reveal">Three channels. One desktop.</h2>
-        <p class="lede reveal">
-          Every channel is built from Fedora Sway Atomic and includes the same features.
-          Only the Fedora version and update cadence change.
-        </p>
-        <div class="editions">
-          <article class="edition reveal">
-            <h3 class="edition-name">stable <span class="muted">Fedora 44</span></h3>
-            <p>The recommended channel. Daily image builds, current Fedora packages, and the full Floatfin desktop.</p>
-            <p class="taglist"><span class="tag">daily</span><span class="tag">recommended</span></p>
-          </article>
-          <article class="edition reveal">
-            <h3 class="edition-name">latest <span class="muted">Fedora 44</span></h3>
-            <p>Always the newest build of the Fedora 44 base, with the same desktop and daily updates.</p>
-            <p class="taglist"><span class="tag">daily</span><span class="tag">newest</span></p>
-          </article>
-          <article class="edition reveal">
-            <h3 class="edition-name">gts <span class="muted">Fedora 43</span></h3>
-            <p>One release behind, rebuilt once a week. For machines you do not want to think about.</p>
-            <p class="taglist"><span class="tag">weekly</span><span class="tag">conservative</span></p>
-          </article>
+        <div class="band-head">
+          <p class="kicker">channels</p>
+          <h2 class="section-title">Three channels, one desktop.</h2>
+          <p class="lede">
+            Every channel is built from Fedora Sway Atomic and ships the same feature set.
+            Only the Fedora version and the build cadence differ.
+          </p>
+        </div>
+        <div class="table-wrap">
+        <table class="channels">
+          <thead>
+            <tr>
+              <th scope="col">Channel</th>
+              <th scope="col">Fedora</th>
+              <th scope="col">Built</th>
+              <th scope="col">For</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>stable</td>
+              <td>44</td>
+              <td>daily</td>
+              <td>Everyday use. <span class="tag">recommended</span></td>
+            </tr>
+            <tr>
+              <td>latest</td>
+              <td>44</td>
+              <td>daily</td>
+              <td>The newest build of the current base. <span class="tag">newest</span></td>
+            </tr>
+            <tr>
+              <td>gts</td>
+              <td>43</td>
+              <td>weekly</td>
+              <td>One release behind, for machines you do not want to think about.</td>
+            </tr>
+          </tbody>
+        </table>
         </div>
       </div>
     </section>
 
-    <!-- DOWNLOAD -->
     <section class="band" id="download">
       <div class="wrap">
-        <p class="eyebrow reveal">download</p>
-        <h2 class="section-title reveal">Try it from a USB stick.</h2>
-        <p class="lede reveal">
-          The card below points at the most recent successful
-          <a href="https://github.com/arikcnovais/floatfin/actions/workflows/build-iso.yml" target="_blank" rel="noopener noreferrer">Build Live ISOs</a>
-          run. Open the run, download the artifact for your channel, and write the ISO
-          to a USB stick. A free GitHub account is required for artifacts, and they
-          are kept for 7 days.
-        </p>
+        <div class="band-head">
+          <p class="kicker">download</p>
+          <h2 class="section-title">Try it from a USB stick.</h2>
+          <p class="lede">
+            The card below points at the most recent successful
+            <a href="https://github.com/arikcnovais/floatfin/actions/workflows/build-iso.yml" target="_blank" rel="noopener noreferrer">Build Live ISOs</a>
+            run. Open the run and download the artifact for your channel. A GitHub
+            account is needed for artifacts, and they expire after seven days.
+          </p>
+        </div>
 
-        <div class="iso-card reveal" id="iso-card" aria-live="polite">
+        <div class="iso" id="iso-card" aria-live="polite">
           <p class="iso-title" id="iso-title">Looking for the last successful build…</p>
           <p class="iso-meta" id="iso-meta" hidden></p>
           <div class="download-row">
             <a class="btn btn-primary" id="iso-download" hidden target="_blank" rel="noopener noreferrer">Open the latest ISO build</a>
-            <a class="btn btn-ghost" id="iso-runs" hidden target="_blank" rel="noopener noreferrer">All ISO builds</a>
+            <a class="btn" id="iso-runs" hidden target="_blank" rel="noopener noreferrer">All ISO builds</a>
           </div>
         </div>
 
-        <ol class="steps reveal">
+        <ol class="steps">
           <li><strong>Download the artifact</strong> and check it with <code>sha256sum -c *.iso-CHECKSUM</code>.</li>
           <li><strong>Write it to a USB stick</strong> with <a href="https://www.ventoy.net" target="_blank" rel="noopener noreferrer">Ventoy</a>, <a href="https://rufus.ie" target="_blank" rel="noopener noreferrer">Rufus</a> or <a href="https://etcher.balena.io" target="_blank" rel="noopener noreferrer">balenaEtcher</a>.</li>
           <li><strong>Boot it</strong> and choose <strong>Launch Floatfin Installer</strong>.</li>
@@ -272,44 +323,46 @@
       </div>
     </section>
 
-    <!-- INSTALL -->
     <section class="band" id="install">
       <div class="wrap">
-        <p class="eyebrow reveal">already on Linux?</p>
-        <h2 class="section-title reveal">Rebase, don't reinstall.</h2>
-        <p class="lede reveal">
-          On any Fedora Atomic or bootc system, switching is one command. The previous
-          deployment stays in the boot menu.
-        </p>
-        <pre class="code reveal">sudo bootc switch ghcr.io/arikcnovais/floatfin:stable
+        <div class="band-head">
+          <p class="kicker">already on Linux</p>
+          <h2 class="section-title">Rebase, don't reinstall.</h2>
+          <p class="lede">
+            On any Fedora Atomic or bootc system, switching is one command. The previous
+            deployment stays in the boot menu.
+          </p>
+        </div>
+        <pre>sudo bootc switch ghcr.io/arikcnovais/floatfin:stable
 systemctl reboot</pre>
-        <p class="lede reveal mt">
-          Replace <code>stable</code> with <code>gts</code> or <code>latest</code>.
-          Verify a published image with
+        <p class="note">
+          Replace <code>stable</code> with <code>gts</code> or <code>latest</code>. Verify a
+          published image with
           <code>cosign verify --key cosign.pub ghcr.io/arikcnovais/floatfin:stable</code>.
         </p>
       </div>
     </section>
 
-    <!-- CHANGELOG -->
     <section class="band" id="changelog">
       <div class="wrap">
-        <p class="eyebrow reveal">what's new</p>
-        <h2 class="section-title reveal">Recent changes.</h2>
-        <div class="grid-2">
-          <article class="panel reveal">
-            <h3 class="panel-title">Latest commits</h3>
+        <div class="band-head">
+          <p class="kicker">what changed</p>
+          <h2 class="section-title">Recent commits.</h2>
+        </div>
+        <div class="spec-grid">
+          <article>
+            <h3>Latest</h3>
             <ul class="commits" id="commits" aria-live="polite">
               <li>Loading commits…</li>
             </ul>
-            <p class="hint"><a href="https://github.com/arikcnovais/floatfin/commits/main" target="_blank" rel="noopener noreferrer">browse the full changelog</a></p>
+            <p class="note"><a href="https://github.com/arikcnovais/floatfin/commits/main" target="_blank" rel="noopener noreferrer">browse the full changelog</a></p>
           </article>
-          <article class="panel reveal">
-            <h3 class="panel-title">About this page</h3>
-            <p class="hint">
-              No tracking, no cookies, no frameworks. The download card is filled
-              client-side from the GitHub Actions API, and the background is one of
-              the wallpapers that ship in the image.
+          <article>
+            <h3>About this page</h3>
+            <p class="note">
+              Static files, no tracking, no cookies, no framework. The download card is filled
+              client-side from the GitHub Actions API. The Riolu artwork is drawn by nullma and
+              ships in the image; this page uses a downscaled copy.
             </p>
           </article>
         </div>
@@ -351,6 +404,7 @@ systemctl reboot</pre>
             <li><a href="https://swaywm.org" target="_blank" rel="noopener noreferrer">Sway</a></li>
             <li><a href="https://github.com/nwg-piotr" target="_blank" rel="noopener noreferrer">nwg-shell</a></li>
             <li><a href="https://github.com/Alexays/Waybar" target="_blank" rel="noopener noreferrer">Waybar</a></li>
+            <li><a href="https://www.pexels.com" target="_blank" rel="noopener noreferrer">Pexels</a></li>
           </ul>
         </div>
       </div>

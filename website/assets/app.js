@@ -187,22 +187,6 @@
     });
   }
 
-  /* --- Reveal on scroll ------------------------------------------------------- */
-
-  function initReveal() {
-    var nodes = document.querySelectorAll(".reveal");
-    if (!("IntersectionObserver" in window)) {
-      nodes.forEach(function (n) { n.classList.add("in"); });
-      return;
-    }
-    var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (e) {
-        if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); }
-      });
-    }, { threshold: 0.12, rootMargin: "0px 0px -40px 0px" });
-    nodes.forEach(function (n) { io.observe(n); });
-  }
-
   /* --- Light / dark mode ------------------------------------------------------- */
 
   function initTheme() {
@@ -239,6 +223,5 @@
 
   initDownloads();
   loadCommits();
-  initReveal();
   initTheme();
 })();

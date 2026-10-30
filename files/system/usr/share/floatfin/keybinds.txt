@@ -3,16 +3,23 @@ Floatfin — Sway keybindings
 
 Modifier: Super (the Windows / Command key), written as Mod below.
 
+Fedora's own keybindings are all still here and still do what Fedora's
+documentation says. Floatfin adds keys Fedora leaves free, and deliberately
+changes exactly two:
+
+  Mod + e        is "layout toggle split" (Fedora), not the file manager
+  Mod + v        is "split vertically" (Fedora), not clipboard history
+
 Applications
 ------------
   Mod + Return         Terminal (foot)
-  Mod + d              Application launcher (wofi)
+  Mod + d              Application launcher (rofi, wofi as fallback)
   Mod + Shift + d      Application grid (nwg-drawer)
-  Mod + e              Files (Nemo)
-  Mod + b              Browser (Firefox)
+  Mod + Shift + f      Files (Nemo)
+  Mod + Shift + b      Browser (Firefox)
   Mod + t              Text editor (Pluma)
   Mod + n              Notification centre
-  Mod + v              Clipboard history
+  Mod + Shift + v      Clipboard history
   Mod + p              Power menu (wlogout)
 
 Windows
@@ -21,9 +28,9 @@ Windows
   Mod + arrows               Focus left / down / up / right
   Mod + Shift + h / j / k / l   Move window
   Mod + Shift + arrows          Move window
-  Mod + Shift + b            Split horizontally
-  Mod + Shift + v            Split vertically
-  Mod + Ctrl + e             Toggle split layout
+  Mod + b                    Split horizontally
+  Mod + v                    Split vertically
+  Mod + e                    Toggle split layout
   Mod + s                    Stacking layout
   Mod + w                    Tabbed layout
   Mod + f                    Fullscreen
@@ -31,7 +38,7 @@ Windows
   Mod + Space                Toggle focus between tiled and floating
   Mod + a                    Focus parent container
   Mod + r                    Enter resize mode (arrows to resize, Esc to leave)
-  Mod + Shift + q            Close window
+  Mod + q                    Close window
 
 Workspaces
 ----------
@@ -52,18 +59,23 @@ Layout
 Screenshots
 -----------
   Print                      Save the active output to Pictures
-  Shift + Print              Save the active window
+  Alt + Print                Save the active window
+  Shift + Print              Save the active window (same as Alt + Print)
   Ctrl + Print               Select an area and save it
   Mod + Shift + s            Select an area and copy it to the clipboard
 
 Session
 -------
+  Mod + Shift + m            Sway settings: layout, gaps, borders, bar, dock
   Mod + Escape               Lock the screen
   Mod + Shift + c            Reload the Sway configuration
   Mod + Shift + r            Restart Sway in place
-  Mod + Shift + e            Exit Floatfin (with confirmation)
+  Mod + x                    Exit Floatfin (with confirmation)
   Mod + Shift + w            Show or hide the status bar
   Mod + Shift + /            Show this cheat sheet
+
+Fedora's own Shift versions still work as aliases: Shift + q closes the
+window and Shift + e asks before exiting.
 
 Media and hardware keys are handled by Fedora's Sway defaults: volume,
 microphone mute, brightness and player controls work out of the box.

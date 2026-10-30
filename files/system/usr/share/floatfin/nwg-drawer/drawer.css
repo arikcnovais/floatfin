@@ -1,83 +1,83 @@
 /*
- * Floatfin nwg-drawer theme.
- * The drawer is the application grid: dark, roomy, with a strong search field
- * and the same sky-blue accent used everywhere else.
+ * Floatfin nwg-drawer — the application grid, on the Waybar surface.
+ *
+ * Same flat slate as the bar and the dock, same grey-blue rule, same white
+ * text, no rounded corners and no glow. The grid is a full-screen overlay, so
+ * it carries the surface opaque enough to read over any wallpaper.
  */
 
 window {
-    background-color: rgba(15, 23, 42, 0.97);
-    color: #e2e8f0;
-    border: 1px solid rgba(56, 189, 248, 0.20);
-    border-radius: 18px;
+    background-color: rgba(43, 48, 59, 0.98);
+    color: #ffffff;
+    border-bottom: 3px solid rgba(100, 114, 125, 0.5);
+    border-radius: 0;
 }
 
 /* Search field */
 entry {
-    background-color: rgba(30, 41, 59, 0.95);
-    color: #f8fafc;
-    border: 1px solid rgba(56, 189, 248, 0.28);
-    border-radius: 12px;
+    background-color: rgba(0, 0, 0, 0.2);
+    color: #ffffff;
+    border: 1px solid #64727D;
+    border-radius: 0;
     padding: 8px 12px;
     margin: 12px;
     font-size: 15px;
 }
 
 entry:focus {
-    border-color: #38bdf8;
-    box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.22);
+    border-color: #2e9ef4;
 }
 
 button,
 image {
     background: none;
     border: none;
-    border-radius: 12px;
+    border-radius: 0;
 }
 
 button {
     padding: 8px;
-    transition: all 150ms ease;
 }
 
 button:hover {
-    background-color: rgba(56, 189, 248, 0.16);
+    background-color: #64727D;
 }
 
 button:active {
-    background-color: rgba(56, 189, 248, 0.28);
+    background-color: #4c7899;
 }
 
 label {
-    color: #e2e8f0;
-    font-family: "Noto Sans", sans-serif;
+    color: #ffffff;
+    font-family: 'Noto Sans Mono', 'Noto Sans', sans-serif;
     font-size: 12px;
 }
 
 #category-button {
     margin: 0 8px;
     padding: 4px 10px;
-    border-radius: 10px;
-    color: #94a3b8;
+    border-radius: 0;
+    color: #d6dbe0;
 }
 
 #category-button:hover {
-    background-color: rgba(56, 189, 248, 0.14);
-    color: #f8fafc;
+    background-color: #64727D;
+    color: #ffffff;
 }
 
 #pinned-box {
     padding-bottom: 6px;
-    border-bottom: 1px solid rgba(148, 163, 184, 0.20);
+    border-bottom: 1px solid #64727D;
 }
 
 #files-box {
     padding: 8px;
-    border: 1px solid rgba(56, 189, 248, 0.18);
-    border-radius: 14px;
+    border: 1px solid #64727D;
+    border-radius: 0;
 }
 
 #math-label {
-    color: #38bdf8;
+    color: #2e9ef4;
     font-weight: bold;
     font-size: 16px;
 }

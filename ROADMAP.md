@@ -27,10 +27,13 @@ This page is a plan, not a promise. Fedora release dates, package availability a
 ### Sway desktop
 
 - Eight drop-ins in `/etc/sway/config.d/` cover variables, input, window rules, look, keybindings, autostart, the bar and idle/lock.
-- The keymap is smaller and more memorable than Fedora's default: home-row focus and movement, consistent workspace binds, explicit split and layout keys, a resize mode, scratchpad, clipboard history, screenshots and a power menu.
-- Waybar has workspaces, window title, tray, audio, network, Bluetooth, CPU, memory, temperature, battery, calendar and power.
-- nwg-dock is pinned and themed on first login; nwg-drawer uses a Floatfin stylesheet and opens Nemo or the current window manager.
+- The keymap is a superset of Fedora's: every Fedora default keeps its Fedora meaning, and Floatfin adds launchers, clipboard history, screenshots, multi-output movement, gaps and a power menu on keys Fedora leaves free. Closing a window, exiting the session and locking the screen need no Shift, and a resize mode with a Waybar mode indicator is part of it.
+- Waybar keeps Fedora's stock layout and stylesheet — flat bar, square modules, one colour per readout — expanded with a launcher, notifications, caffeine, power profile, disk, keyboard state, settings and power buttons.
+- nwg-dock is a flat shelf on the same surface as Waybar, pinned and styled on first login, with autohide as a setting; nwg-drawer uses a matching stylesheet and opens Nemo or the current window manager.
+- `floatfin sway` configures the desktop at runtime — layout, gaps, borders, smart gaps and borders, focus-follows-mouse, bar position and dock behaviour — and persists each choice in `~/.config/sway/config.d/`, with a menu on Super + Shift + m and a `doctor` that checks every binding.
+- A build-time check validates the layered Sway configuration, resolves every keybinding `exec` against the image, and parses the Waybar JSONC, so a broken binding fails the build instead of shipping.
 - SwayNotificationCenter, wlogout, swaylock, swayidle, cliphist, grim/slurp/grimshot, PolicyKit and GNOME Keyring are part of the session.
+- The launcher is rofi, styled from `/usr/share/rofi/themes/floatfin.rasi` in the Waybar palette, with a wofi stylesheet in `/etc/xdg/wofi/` as the fallback; one wrapper (`/usr/libexec/floatfin/menu`) serves `Super + d`, the bar's launcher button and clipboard history.
 - The full keybinding list ships at `/usr/share/floatfin/keybinds.txt` and opens with `Super + Shift + /`.
 
 ### Applications and integration
@@ -48,7 +51,8 @@ This page is a plan, not a promise. Fedora release dates, package availability a
 
 ### Branding
 
-- `/usr/share/backgrounds/floatfin/riolus-stance-drawn-by-nullma.png` is the default wallpaper used by Sway and swaylock, and is the Riolu artwork used for the project logo.
+- `/usr/share/backgrounds/floatfin/riolus-stance-drawn-by-nullma.png` is the default desktop wallpaper used by Sway and swaylock, and is the Riolu artwork used for the project logo.
+- The SDDM greeter runs Fedora's Sway theme with `riolu-on-vacation-drawn-by-nullma.png` as its background, set at build time in the theme's `theme.conf`.
 - The Plymouth watermark, fastfetch card, OS identity, installer labels and website all use the Floatfin name.
 - `branding/floatfin.png` is the single logo source, copied into `/usr/share/pixmaps/floatfin.png` and the Plymouth spinner watermark.
 - `floatfin wallpaper` lists, sets, cycles, randomises and restores the shipped wallpapers, and survives login.
@@ -66,16 +70,13 @@ This page is a plan, not a promise. Fedora release dates, package availability a
 ### Desktop polish
 
 - Add a first-login “welcome” action that points at the cheat sheet and the wallpaper directory without becoming a wizard. A static `.desktop` file or a one-line notification is enough.
-- Decide whether the dock should autohide by default on small screens, and expose the choice through `~/.config/nwg-dock/`.
 - Review `nwg-dock` pin IDs against every installed desktop file, and keep the pinned list aligned with the GTK application set.
-- Add a Sway `mode` overlay for resize and a visible indicator in Waybar.
 - Give the lock screen and power menu a final pass with the new wallpaper art.
 - Add per-output scale examples to the documentation for 1080p, 1440p and 4K displays.
 
 ### Branding
 
-- Add a proper social preview image and favicon derived from `branding/floatfin.png`.
-- Replace the generated SVG marks still used by the website with the logo.
+- The website uses the Riolu artwork for its mark, its favicon (64×64) and its social preview (1200×630), and shows every wallpaper that ships in the image.
 
 ### Packaging
 
