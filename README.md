@@ -120,6 +120,7 @@ Qt 6 applications run natively on Wayland through `qt6-qtwayland` and use the Ad
 
 All three shells share one prompt and one set of tools:
 
+- **foot**, themed from `/etc/xdg/foot/foot.ini`: JetBrains Mono at 11pt, 14px padding, 1.1 line height, a translucent slate background with the Floatfin 16-colour palette, a beam cursor, 10,000 lines of scrollback, and copy/paste, font zoom, search and URL keys. A `~/.config/foot/foot.ini` replaces it.
 - **Starship**, themed from `/etc/starship.toml` in the Floatfin palette: OS, directory, git branch and status, language versions and command duration, with no emoji so it renders the same over SSH and in the console. A `~/.config/starship.toml` replaces it; `/etc/starship.toml` is only the default.
 - **fish** with abbreviations, built-in autosuggestions and syntax highlighting, the `fzf` key bindings, `zoxide`, `atuin`, and the same history and shortcuts as the others.
 - **bash** with appended, de-duplicated, timestamped history, history search on Up/Down, `bash-completion`, `fzf`, `zoxide` and `atuin`.
@@ -284,6 +285,7 @@ files/scripts/            Build-time scripts (identity, cleanup, service policy)
 files/system/             Files copied into the image at /
   etc/sway/config.d/      Floatfin Sway drop-ins
   etc/xdg/waybar/         Waybar layout and theme
+  etc/xdg/foot/           foot terminal configuration
   etc/xdg/swaylock/       Lock screen theme
   etc/wlogout/            Power menu layout and theme
   etc/gtk-3.0, gtk-4.0/   System GTK defaults (Deepin dark theme)
