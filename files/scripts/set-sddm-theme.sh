@@ -18,7 +18,7 @@ set -euo pipefail
 THEME_DIR="${SDDM_THEME_DIR:-/usr/share/sddm/themes/03-sway-fedora}"
 THEME_NAME="$(basename "$THEME_DIR")"
 THEME_CONF="$THEME_DIR/theme.conf"
-WALLPAPER="${SDDM_WALLPAPER:-/usr/share/backgrounds/floatfin/riolu-on-vacation-drawn-by-nullma.png}"
+WALLPAPER="${SDDM_WALLPAPER:-/usr/share/backgrounds/floatfin/pexels-udatommo-34346989.jpg}"
 CONF_DIR="${SDDM_CONF_DIR:-/etc/sddm.conf.d}"
 CONF_FILE="$CONF_DIR/10-floatfin-theme.conf"
 
