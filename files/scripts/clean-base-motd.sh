@@ -2,10 +2,8 @@
 
 set -euo pipefail
 
-# Remove the login banners baked into the Fedora Atomic base so a Floatfin
-# session shows only the Floatfin fastfetch card. The fish greeting is shipped
-# deliberately by Floatfin, so it is cleaned up here and re-added through the
-# shell integration files.
+# Remove the login banners from the Fedora Atomic base. Floatfin adds its own
+# greeting through the shell files.
 rm -f /etc/profile.d/uwelcome.sh
 rm -f /etc/profile.d/user-motd.sh
 rm -f /etc/profile.d/ublue-motd.sh

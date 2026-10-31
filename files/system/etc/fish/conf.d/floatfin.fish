@@ -17,7 +17,7 @@ set -gx FZF_DEFAULT_OPTS '--height 40% --layout=reverse --border=rounded --info=
 if status is-interactive
     set -g fish_greeting ""
 
-    # ─── Short names ─────────────────────────────────────────────────────────
+    # Short names
     # The same set as bash and zsh. `abbr` expands in place, so the command that
     # runs is visible and still completes.
     if not test -e "$HOME/.config/floatfin/no-aliases"
@@ -53,14 +53,14 @@ if status is-interactive
         end
     end
 
-    # ─── History ─────────────────────────────────────────────────────────────
+    # History
     # Fish already appends, de-duplicates and shares; keep it that way and make
     # the search behave like the other two shells.
     set -g fish_history default
     set -g fish_autosuggestion_enabled 1
     set -g fish_cursor_selection_mode inclusive
 
-    # ─── Tools ───────────────────────────────────────────────────────────────
+    # Tools
     if type -q zoxide
         zoxide init fish | source
     end
@@ -71,7 +71,7 @@ if status is-interactive
         source /usr/share/fzf/shell/key-bindings.fish
     end
 
-    # ─── Prompt ──────────────────────────────────────────────────────────────
+    # Prompt
     # Starship, in the Floatfin palette. /etc/starship.toml is used unless the
     # user has a config of their own or pointed STARSHIP_CONFIG elsewhere.
     if type -q starship
@@ -83,7 +83,7 @@ if status is-interactive
         starship init fish | source
     end
 
-    # ─── Login card ──────────────────────────────────────────────────────────
+    # Login card
     if type -q fastfetch; and not test -e "$HOME/.config/floatfin/no-greeting"
         set -l marker_dir "$XDG_RUNTIME_DIR"
         if test -z "$marker_dir"

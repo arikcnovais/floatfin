@@ -1,19 +1,13 @@
 #!/usr/bin/bash
 set -euo pipefail
 
-# The Sway greeter wallpaper.
+# Set the Sway greeter wallpaper.
 #
-# Fedora Sway logs in through SDDM, and sway-config-fedora ships the
-# "03-sway-fedora" theme with it. That theme paints its background from the
-# `background=` key in its own theme.conf — there is no global sddm.conf
-# setting for it in SDDM 0.21 — so this script rewrites just that key and
-# leaves the rest of the file (and the theme's QML) untouched.
+# Fedora's SDDM theme reads its background from theme.conf. SDDM 0.21 has no
+# global setting for it, so this changes only that key. Run it after sddm and
+# sway-config-fedora are installed.
 #
-# It runs from overrides.yml, after the packages are installed: sddm and
-# sway-config-fedora are dnf installs, and anything written before them would
-# be replaced by the package payload.
-#
-# Overridable for a dry run: SDDM_THEME_DIR, SDDM_WALLPAPER, SDDM_CONF_DIR.
+# Overridable: SDDM_THEME_DIR, SDDM_WALLPAPER, SDDM_CONF_DIR.
 
 THEME_DIR="${SDDM_THEME_DIR:-/usr/share/sddm/themes/03-sway-fedora}"
 THEME_NAME="$(basename "$THEME_DIR")"
@@ -42,8 +36,7 @@ else
     printf 'background=%s\n' "$WALLPAPER" >>"$THEME_CONF"
 fi
 
-# Pin the theme explicitly. Fedora selects it from a vendor drop-in; naming it
-# here keeps the background and the theme that owns it from drifting apart.
+# Pin the theme so the background and the theme stay together.
 mkdir -p "$CONF_DIR"
 cat >"$CONF_FILE" <<EOF
 # Floatfin: Fedora's Sway greeter theme, with the Floatfin background set in

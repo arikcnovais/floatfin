@@ -1,28 +1,16 @@
 #!/usr/bin/bash
-# floatfin menu — one launcher, whichever program is installed.
-#
-# Fedora Sway launches applications with rofi, and rofi is what Floatfin themes
-# (/usr/share/rofi/themes/floatfin.rasi). wofi is the fallback: it is styled
-# from /etc/xdg/wofi/style.css with the same palette, so the launcher looks the
-# same either way.
+# floatfin menu: rofi with wofi as fallback.
 #
 # Usage:
 #   floatfin menu                          application launcher
 #   floatfin menu --dmenu                  read choices from stdin
-#   floatfin menu --dmenu --prompt TITLE   ...with a prompt
-#
-# The ergonomics follow the program that ends up running, not the one that is
-# missing: `--prompt` becomes -p for rofi and --prompt for wofi.
+#   floatfin menu --dmenu --prompt TITLE   with a prompt
 
 set -uo pipefail
 
 THEME="floatfin"
 
-# Only pass -theme when rofi can actually resolve it. rofi looks the name up in
-# $XDG_DATA_HOME/rofi/themes and $XDG_DATA_DIRS/rofi/themes; if the file is not
-# there yet (an older image, or a user who removed it) the flag would make rofi
-# fall back to its default theme and log a warning, which looks like a bug in
-# the desktop rather than a missing file.
+# Only pass -theme when rofi can find it; otherwise rofi warns and uses its own.
 theme_args=()
 for data_dir in "${XDG_DATA_HOME:-$HOME/.local/share}" /usr/share; do
     if [[ -r "$data_dir/rofi/themes/$THEME.rasi" ]]; then

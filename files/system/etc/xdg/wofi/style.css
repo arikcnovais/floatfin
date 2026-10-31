@@ -1,5 +1,5 @@
 /*
- * Floatfin launcher — the Waybar surface, for wofi.
+ * Floatfin launcher: the Waybar surface, for wofi.
  *
  * The launcher is rofi (see /usr/share/rofi/themes/floatfin.rasi); wofi is the
  * fallback when rofi is not installed, and it is also what the application

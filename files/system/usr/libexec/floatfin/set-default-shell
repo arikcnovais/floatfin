@@ -1,19 +1,9 @@
 #!/usr/bin/bash
-# Make fish the login shell Floatfin ships.
+# Make fish the login shell on first boot.
 #
-# The image cannot write to /etc/passwd for people who do not exist yet, so this
-# runs once on first boot (floatfin-set-shell.service) and switches the login
-# shell of every regular account that still uses bash, sh or zsh. New accounts
-# already start with fish, because /etc/default/useradd is set at build time and
-# again here.
-#
-# Two safe exits:
-#   * an account with ~/.config/floatfin/keep-shell is left alone;
-#   * a shell that is not bash/sh/zsh (nologin, false, a custom shell) is never
-#     touched, so system and service accounts stay as they are.
-#
-# Idempotent: after the first successful run the marker file makes the unit a
-# no-op, and running it by hand only changes what still needs changing.
+# Only regular accounts using bash, sh or zsh are changed. Accounts with
+# ~/.config/floatfin/keep-shell are left alone. The marker file makes the unit
+# a no-op after the first run.
 
 set -euo pipefail
 
@@ -31,8 +21,7 @@ if [[ "${EUID:-$(id -u)}" -ne 0 ]]; then
     exit 1
 fi
 
-# New accounts: useradd reads this file, so the installer, `useradd` and
-# Anaconda all create fish users without extra flags.
+# New accounts get fish from useradd.
 if [[ -f /etc/default/useradd ]]; then
     if grep -q '^SHELL=' /etc/default/useradd; then
         sed -i "s|^SHELL=.*|SHELL=$TARGET|" /etc/default/useradd
@@ -49,8 +38,7 @@ while IFS=: read -r user _password uid _gid home shell; do
     (( uid >= 1000 && uid < 65534 )) || continue
     [[ "$shell" == "$TARGET" ]] && continue
 
-    # Only the shells somebody actually logs in with; leave nologin/false and
-    # anything unusual (a custom shell, a system service account) alone.
+    # Leave nologin, false and custom shells alone.
     case "$shell" in
         /bin/bash | /usr/bin/bash | /bin/sh | /usr/bin/sh | /bin/zsh | /usr/bin/zsh | /bin/dash) ;;
         *) continue ;;

@@ -1,27 +1,10 @@
 #!/usr/bin/bash
-# Apply the Floatfin layer to a classic (dnf, non-atomic) Fedora Sway install.
+# Apply Floatfin to an existing dnf-based Fedora Sway install.
 #
-# The BlueBuild image builds Floatfin from Fedora Sway Atomic. This script gives
-# a plain Fedora Sway desktop the same packages, the same Sway/Waybar/dock
-# configuration, the same GTK theme and icons, the same wallpapers and the same
-# `floatfin` command — without rebuilding the OS image.
+# Usage: sudo ./apply-to-fedora-sway.sh [all|packages|files|post]
 #
-# Deliberately NOT applied, as requested:
-#   * branding/                 (the fox logo sources)
-#   * usr/share/pixmaps/        (Fedora/Floatfin logo pixmaps)
-#   * usr/share/plymouth/       (boot splash watermark)
-#   * set-os-release.sh         (rewrites the OS identity)
-#   * render-fastfetch-logo.sh  (renders the brand PNG into ANSI art)
-#
-# The Homebrew module and the first-boot Flatpaks (GOverlay, ProtonUp-Qt) are
-# BlueBuild/boot-specific, so they are not part of this script either.
-#
-# Usage:
-#   sudo ./apply-to-fedora-sway.sh [all|packages|files|post]
-#
-# Every stage is idempotent: re-running it only installs what is missing and
-# rewrites the same configuration files. Files that would be overwritten are
-# backed up first, under /var/backups/floatfin-<timestamp>/.
+# Branding, pixmaps, Plymouth, the OS identity and the first-boot Flatpaks are
+# left out. Re-running is safe. Replaced files go to /var/backups/floatfin-<timestamp>/.
 
 set -euo pipefail
 
@@ -74,12 +57,9 @@ require_root() {
     [[ ${EUID:-$(id -u)} -eq 0 ]] || die "run this script as root (sudo $0 $STAGE)"
 }
 
-# ─── 1. Packages ─────────────────────────────────────────────────────────────
-#
-# Same grouping as recipes/features/*.yml. Each group is a separate dnf
-# transaction: if one package in a group has an unsolvable dependency (Steam
-# wants 32-bit libraries, for instance), only that group is reported and the
-# rest of the desktop still lands.
+# 1. Packages
+
+# One dnf transaction per group, so a bad package only fails its own group.
 
 install_group() {
     local name="$1"
@@ -95,9 +75,7 @@ install_group() {
     fi
 }
 
-# The codec and gaming groups come from RPM Fusion. A stock Fedora Sway does
-# not have it, so the transformation enables it instead of failing every group
-# that needs a package from there.
+# Codecs and Steam come from RPM Fusion.
 ensure_rpmfusion() {
     if dnf repolist --enabled 2>/dev/null | grep -q '^rpmfusion-nonfree'; then
         log "RPM Fusion free and nonfree are already enabled"
@@ -116,9 +94,7 @@ ensure_rpmfusion() {
     fi
 }
 
-# Starship is not in Fedora's repositories, and the shell layer is built around
-# it, so the COPR upstream recommends for Fedora is enabled here. A failure is
-# not fatal: without Starship, bash, zsh and fish fall back to plain prompts.
+# Starship is not in Fedora. If the COPR fails, the shells use their own prompts.
 ensure_starship_repo() {
     if rpm -q --quiet starship 2>/dev/null || dnf list --available starship 2>/dev/null | grep -q '^starship'; then
         log "Starship is already installed or available from an enabled repository"
@@ -147,9 +123,7 @@ install_packages() {
         network-manager-applet blueman \
         google-noto-sans-fonts google-noto-sans-mono-fonts cascadia-code-nf-fonts
 
-    # power-profiles-daemon is deliberately absent: Fedora Sway ships tuned-ppd,
-    # which owns ppd-service and conflicts with it. Waybar's
-    # power-profiles-daemon module works with either implementation.
+    # Fedora Sway ships tuned-ppd, which conflicts with power-profiles-daemon.
 
     install_group "desktop-apps" \
         firefox nemo nemo-extensions pluma engrampa eom atril seahorse \
@@ -195,8 +169,7 @@ install_packages() {
         deepin-gtk-theme deepin-icon-theme \
         adw-gtk3-theme papirus-icon-theme gtk-murrine-engine dconf
 
-    # Codecs replace Fedora's patent-free builds in the same transaction, so
-    # this group alone is allowed to erase packages.
+    # Codecs replace Fedora's free builds, so this group may erase packages.
     log ""
     log "==> codecs (RPM Fusion, may replace Fedora's freeworld packages)"
     if dnf install -y --skip-unavailable --allowerasing --setopt=keepcache=True \
@@ -221,8 +194,7 @@ install_packages() {
         cockpit-networkmanager cockpit-ostree cockpit-podman \
         cockpit-selinux cockpit-storaged cockpit-files cockpit-packagekit
 
-    # Universal Blue's device and libvirt packages come from their COPR, the
-    # only third-party repository the image uses besides RPM Fusion.
+    # Universal Blue device and libvirt packages.
     log ""
     log "==> universal-blue (ublue-os/packages COPR)"
     if dnf -y copr enable ublue-os/packages >/dev/null 2>&1; then
@@ -234,11 +206,9 @@ install_packages() {
     fi
 }
 
-# ─── 2. Configuration files ──────────────────────────────────────────────────
-#
-# files/system/ is the image payload: /etc/sway/config.d, /etc/xdg/waybar,
-# wallpapers, /usr/bin/floatfin, /usr/libexec/floatfin, shell integration. The
-# branding, pixmap and plymouth trees are excluded.
+# 2. Configuration files
+
+# files/system/ is copied to /. Branding, pixmaps and Plymouth are excluded.
 
 copy_payload() {
     log ""
@@ -276,21 +246,18 @@ copy_payload() {
         /usr/libexec/floatfin/set-default-shell \
         /usr/libexec/floatfin/drawer
 
-    # /etc/fastfetch/config.jsonc is a link to the shipped card, so a rewrite of
-    # the card below also updates what plain `fastfetch` prints.
+    # /etc/fastfetch/config.jsonc links to the shipped card.
     if [[ -L /etc/fastfetch/config.jsonc && ! -e /etc/fastfetch/config.jsonc ]]; then
         warn "the fastfetch default points at a missing file; removing the link"
         rm -f /etc/fastfetch/config.jsonc
     fi
 
-    # The wallpaper collection is installed from the repository itself, so the
-    # session, swaylock and the greeter read real local files.
+    # Install the wallpapers from the repository.
     install -d -m 755 /usr/share/backgrounds/floatfin
     log "    wallpapers in /usr/share/backgrounds/floatfin:"
     find /usr/share/backgrounds/floatfin -maxdepth 1 -type f -printf '      %f\n' | sort
 
-    # The login card referenced the brand logo, which is not installed (the
-    # logo is branding). Keep the card, drop the logo.
+    # The login card references a logo we do not install here.
     if [[ -f /usr/share/floatfin/fastfetch.jsonc ]]; then
         python3 - /usr/share/floatfin/fastfetch.jsonc <<'PY'
 import json
@@ -314,10 +281,7 @@ PY
     log "    backups of replaced files: $BACKUP_DIR"
 }
 
-# ─── 3. Post-install wiring ──────────────────────────────────────────────────
-#
-# Mirrors recipes/features/overrides.yml and the two shell snippets that a
-# BlueBuild module would normally run.
+# 3. Post-install wiring
 
 unit_exists() {
     [[ -e "/usr/lib/systemd/system/$1" || -e "/etc/systemd/system/$1" ]]
@@ -341,17 +305,14 @@ post_install() {
     log ""
     log "Wiring the session, shells and services"
 
-    # Fish is the login shell the image ships (recipe: terminal.yml). Existing
-    # accounts are switched here, which is the same script the first-boot unit
-    # runs; it leaves keep-shell accounts and non-login shells alone.
+    # Switch existing accounts to fish, unless they opted out.
     if [[ -x /usr/libexec/floatfin/set-default-shell ]]; then
         /usr/libexec/floatfin/set-default-shell || warn "could not set fish as the default shell"
     else
         warn "set-default-shell is missing; users keep their current shell"
     fi
 
-    # zsh integration has to be sourced outside Fedora's `emulate -L ksh`
-    # profile.d loop (recipe: terminal.yml).
+    # zsh integration has to load outside Fedora's `emulate -L ksh` loop.
     if [[ -f /etc/zshrc ]] && ! grep -q 'floatfin.zsh' /etc/zshrc; then
         {
             printf '\n# Floatfin zsh integration (native options, outside the profile.d loop)\n'
@@ -362,16 +323,15 @@ post_install() {
         log "    zsh integration added to /etc/zshrc"
     fi
 
-    # Desktop theme: Deepin's GTK and icon themes become the defaults, with
-    # Adwaita/Papirus kept as the fallback when a package is missing.
+    # Deepin GTK and icon themes, with Adwaita/Papirus as fallback.
     bash "$REPO_DIR/files/scripts/set-default-theme.sh" || warn "set-default-theme.sh failed"
 
-    # Identity, MOTD cleanup, service trimming and the greeter wallpaper.
+    # MOTD cleanup, service trimming and the greeter wallpaper.
     bash "$REPO_DIR/files/scripts/clean-base-motd.sh" || warn "clean-base-motd.sh failed"
     bash "$REPO_DIR/files/scripts/optimize-sway.sh" || warn "optimize-sway.sh failed"
     bash "$REPO_DIR/files/scripts/set-sddm-theme.sh" || warn "set-sddm-theme.sh failed"
 
-    # Service policy from overrides.yml, guarded so a missing unit is harmless.
+    # Service policy. Missing units are skipped.
     for unit in sshd.socket podman.socket cockpit.socket \
         rpm-ostreed-automatic.timer flatpak-system-update.timer \
         flatpak-appstream-refresh.service fstrim.timer bluetooth.service \
@@ -386,7 +346,7 @@ post_install() {
     systemctl set-default graphical.target >/dev/null 2>&1 \
         || warn "could not set the default systemd target"
 
-    # Virtualization sockets, as recipes/features/virtualization.yml does.
+    # Virtualization sockets.
     if [[ -e /usr/lib/systemd/system/virtqemud.socket ]]; then
         systemctl enable virtqemud.socket virtnetworkd.socket virtstoraged.socket \
             >/dev/null 2>&1 || true
@@ -394,13 +354,11 @@ post_install() {
         systemctl enable libvirtd.socket >/dev/null 2>&1 || true
     fi
 
-    # Kernel tuning and the journal cap are read from the copied drop-ins.
+    # Apply the copied sysctl drop-ins.
     sysctl --system >/dev/null 2>&1 || warn "sysctl --system reported a problem"
     systemctl daemon-reload
 
-    # Compile the system dconf defaults (the Deepin GTK theme and the bloom
-    # icons that the dock and the drawer read), then refresh the caches the new
-    # theme, icons and desktop files depend on.
+    # Compile the dconf defaults and refresh theme, icon and desktop caches.
     if command -v dconf >/dev/null 2>&1; then
         dconf update >/dev/null 2>&1 || warn "dconf update failed"
     else
@@ -413,7 +371,7 @@ post_install() {
     done
     command -v xdg-user-dirs-update >/dev/null 2>&1 && xdg-user-dirs-update >/dev/null 2>&1 || true
 
-    # Validate the merged Sway configuration and every keybinding target.
+    # Validate the merged Sway configuration.
     log ""
     log "Validating the Sway configuration"
     if bash "$REPO_DIR/files/scripts/check-sway-config.sh"; then
@@ -426,7 +384,7 @@ post_install() {
 
 summary() {
     log ""
-    log "──────────────────────────────────────────────────────────────"
+    log "--------------------------------------------------------------"
     if ((${#FAILED_GROUPS[@]} == 0)); then
         log "Floatfin applied. Log out and back in (or restart Sway) to see it."
     else
@@ -436,7 +394,7 @@ summary() {
     log ""
     log "Next: reload Sway (Super+Shift+c) or log out and back in."
     log "Then try: floatfin wallpaper list ; floatfin keyboard show ; floatfin sway show"
-    log "──────────────────────────────────────────────────────────────"
+    log "--------------------------------------------------------------"
 }
 
 main() {

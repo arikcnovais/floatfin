@@ -1,13 +1,9 @@
 #!/usr/bin/bash
 set -euo pipefail
 
-# Open the application grid with the theme and icon theme the session is using.
+# Open the application grid with the session's GTK and icon themes.
 #
-# nwg-drawer has its own -g/-i flags, and the desktop theme is per-user, so the
-# values are read from the session instead of being baked into the Sway
-# keybinding and the Waybar launcher. Without gsettings (a TTY, a bare session)
-# the names recorded at build time are used, and with neither the drawer keeps
-# GTK's own theme rather than being pointed at something that is not installed.
+# Falls back to the theme names recorded at build time.
 
 drawer_style="/usr/share/floatfin/nwg-drawer/drawer.css"
 theme_file="/etc/floatfin/theme"

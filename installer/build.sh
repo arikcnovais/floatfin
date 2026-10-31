@@ -21,7 +21,7 @@ mount -o remount,rw /proc/sys
 # Pull the container image to be installed. During `podman build` the RUN
 # container can't reach the host's container storage (Containerfile mounts can
 # only reference the build context), and a bind mount wouldn't persist into the
-# committed image anyway — so this always pulls into the payload's own storage,
+# committed image anyway, so this always pulls into the payload's own storage,
 # exactly like the titanoboa example.
 podman pull "$INSTALL_IMAGE_PAYLOAD"
 

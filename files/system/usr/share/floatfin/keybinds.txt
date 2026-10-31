@@ -1,5 +1,4 @@
-Floatfin — Sway keybindings
-==========================
+Floatfin Sway keybindings
 
 Modifier: Super (the Windows / Command key), written as Mod below.
 
@@ -11,7 +10,6 @@ changes exactly two:
   Mod + v        is "split vertically" (Fedora), not clipboard history
 
 Applications
-------------
   Mod + Return         Terminal (foot)
   Mod + d              Application launcher (rofi, wofi as fallback)
   Mod + Shift + d      Application grid (nwg-drawer)
@@ -23,7 +21,6 @@ Applications
   Mod + p              Power menu (wlogout)
 
 Windows
--------
   Mod + h / j / k / l        Focus left / down / up / right
   Mod + arrows               Focus left / down / up / right
   Mod + Shift + h / j / k / l   Move window
@@ -41,9 +38,8 @@ Windows
   Mod + q                    Close window
 
 Workspaces
-----------
-  Mod + 1 … 0                Switch to workspace 1 … 10
-  Mod + Shift + 1 … 0        Move window to workspace 1 … 10
+  Mod + 1 ... 0                Switch to workspace 1 ... 10
+  Mod + Shift + 1 ... 0        Move window to workspace 1 ... 10
   Mod + Tab                  Previous workspace
   Mod + Ctrl + Left / Right  Previous / next workspace
   Mod + Ctrl + Up / Down     Focus output above / below
@@ -52,12 +48,10 @@ Workspaces
   Mod + minus                Show scratchpad
 
 Layout
-------
   Mod + Shift + g            Remove gaps
   Mod + Ctrl + g             Restore gaps
 
 Screenshots
------------
   Print                      Save the active output to Pictures
   Alt + Print                Save the active window
   Shift + Print              Save the active window (same as Alt + Print)
@@ -65,7 +59,6 @@ Screenshots
   Mod + Shift + s            Select an area and copy it to the clipboard
 
 Session
--------
   Mod + Shift + m            Sway settings: layout, gaps, borders, bar, dock
   Mod + Escape               Lock the screen
   Mod + Shift + c            Reload the Sway configuration

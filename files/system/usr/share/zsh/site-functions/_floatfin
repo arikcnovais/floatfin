@@ -1,0 +1,226 @@
+#compdef floatfin
+# zsh completion for floatfin (wallpaper, keyboard, night, appearance and sway).
+#
+# Installed in zsh's site-functions directory, which is already on $fpath, so
+# the first Tab after `floatfin` completes without an extra compinit call.
+
+_floatfin_wallpapers() {
+    local -a names
+    names=(/usr/share/backgrounds/floatfin/*(N.:t))
+    (( ${#names} )) && compadd -a names
+}
+
+_floatfin_themes() {
+    local -a names
+    local dir entry
+
+    for dir in ${XDG_DATA_HOME:-$HOME/.local/share}/themes \
+        $HOME/.themes /usr/local/share/themes /usr/share/themes; do
+        [[ -d "$dir" ]] || continue
+        for entry in "$dir"/*/; do
+            [[ -d "$entry" ]] || continue
+            entry="${entry%/}"
+            names+=("${entry##*/}")
+        done
+    done
+    (( ${#names} )) && compadd -a names
+}
+
+_floatfin_icons() {
+    local -a names
+    local dir entry
+
+    for dir in $HOME/.icons ${XDG_DATA_HOME:-$HOME/.local/share}/icons \
+        /usr/local/share/icons /usr/share/icons; do
+        [[ -d "$dir" ]] || continue
+        for entry in "$dir"/*/; do
+            [[ -f "$entry/index.theme" ]] || continue
+            entry="${entry%/}"
+            names+=("${entry##*/}")
+        done
+    done
+    (( ${#names} )) && compadd -a names
+}
+
+_floatfin() {
+    local -a commands subcommands
+    local sub="${words[2]:-}"
+
+    if (( CURRENT == 2 )); then
+        commands=(
+            'wallpaper:Change the wallpaper'
+            'keyboard:Change the keyboard layout'
+            'night:Night light (gammastep)'
+            'appearance:Light/dark mode, GTK and icon themes'
+            'tweaks:Desktop settings menu'
+            'sway:Sway settings'
+            'version:Print the Floatfin release'
+            'help:Show the help'
+        )
+        _describe -t commands 'floatfin command' commands
+        return 0
+    fi
+
+    case "$sub" in
+        wallpaper | wall)
+            if (( CURRENT == 3 )); then
+                subcommands=(
+                    'list:List the shipped wallpapers'
+                    'current:Print the wallpaper in use'
+                    'set:Set one by name or path'
+                    'next:Next wallpaper'
+                    'random:Random wallpaper'
+                    'pick:Pick a folder, then an image'
+                    'pictures:Pick from the pictures folder'
+                    'desktop:Pick from the desktop folder'
+                    'default:Restore the default wallpaper'
+                    'restore:Reapply the saved wallpaper'
+                    'help:Show the help'
+                )
+                _describe -t commands 'wallpaper command' subcommands
+                return 0
+            fi
+            case "${words[3]}" in
+                set)
+                    _files
+                    _floatfin_wallpapers
+                    ;;
+                pick | pictures | desktop)
+                    _files -/
+                    ;;
+            esac
+            ;;
+        keyboard | kb | kbd)
+            if (( CURRENT == 3 )); then
+                subcommands=(
+                    'show:Current layout and saved settings'
+                    'list:Layouts this system knows'
+                    'set:Switch layout'
+                    'toggle:Cycle to the next layout'
+                    'swap:Exchange primary and second layout'
+                    'options:Extra xkb options'
+                    'reset:Drop the override'
+                    'help:Show the help'
+                )
+                _describe -t commands 'keyboard command' subcommands
+                return 0
+            fi
+            case "${words[3]}" in
+                set | swap)
+                    if [[ "${words[CURRENT-1]}" == --also || "${words[CURRENT-1]}" == -a ]]; then
+                        compadd abnt2 us us-intl es es-latam pt gb fr de it jp ru
+                    elif [[ "${words[CURRENT]}" == -* ]]; then
+                        compadd -- --also --options --solo --system
+                    elif (( CURRENT == 4 )); then
+                        compadd abnt2 us us-intl es es-latam pt gb fr de it jp ru
+                    fi
+                    ;;
+                options)
+                    compadd grp:alt_shift_toggle grp:win_space_toggle none
+                    ;;
+            esac
+            ;;
+        night | nightlight | gammastep)
+            if (( CURRENT == 3 )); then
+                subcommands=(
+                    'show:Settings and whether it is running'
+                    'on:Turn the night light on'
+                    'off:Turn the night light off'
+                    'toggle:Toggle the night light'
+                    'set:Night temperature in kelvin'
+                    'warmer:500K warmer'
+                    'cooler:500K cooler'
+                    'schedule:Follow the sun at a position'
+                    'reset:Forget the settings'
+                    'help:Show the help'
+                )
+                _describe -t commands 'night command' subcommands
+                return 0
+            fi
+            case "${words[3]}" in
+                schedule)
+                    compadd off
+                    ;;
+                set)
+                    compadd 3500 4000 4500 5000
+                    ;;
+            esac
+            ;;
+        appearance | theme)
+            if (( CURRENT == 3 )); then
+                subcommands=(
+                    'show:Mode, GTK theme and icon theme'
+                    'mode:Switch light or dark mode'
+                    'theme:GTK theme'
+                    'icons:Icon theme'
+                    'reset:Return to the system defaults'
+                    'help:Show the help'
+                )
+                _describe -t commands 'appearance command' subcommands
+                return 0
+            fi
+            case "${words[3]}" in
+                mode)
+                    compadd light dark toggle
+                    ;;
+                theme)
+                    if (( CURRENT == 4 )); then
+                        compadd list set choose help
+                    elif [[ "${words[4]}" == set ]]; then
+                        _floatfin_themes
+                    fi
+                    ;;
+                icons)
+                    if (( CURRENT == 4 )); then
+                        compadd list set choose help
+                    elif [[ "${words[4]}" == set ]]; then
+                        _floatfin_icons
+                    fi
+                    ;;
+            esac
+            ;;
+        sway)
+            if (( CURRENT == 3 )); then
+                subcommands=(
+                    'show:Every setting and its value'
+                    'layout:Layout of the focused container'
+                    'gaps:Gaps preset'
+                    'borders:Border width'
+                    'toggle:Toggle smart gaps, borders or focus-follows-mouse'
+                    'bar:Bar position and visibility'
+                    'dock:Dock behaviour'
+                    'doctor:Check the session and the config'
+                    'reset:Remove the overrides'
+                    'menu:The settings menu'
+                    'help:Show the help'
+                )
+                _describe -t commands 'sway command' subcommands
+                return 0
+            fi
+            case "${words[3]}" in
+                layout)
+                    compadd tile splitv tabbed stacking cycle
+                    ;;
+                gaps)
+                    compadd off compact default roomy
+                    ;;
+                borders)
+                    compadd none thin normal
+                    ;;
+                toggle)
+                    compadd smart-gaps smart-borders focus-follows-mouse
+                    ;;
+                bar)
+                    compadd top bottom show hide toggle
+                    ;;
+                dock)
+                    compadd toggle restart status
+                    ;;
+            esac
+            ;;
+    esac
+
+    return 0
+}
+
+_floatfin "$@"

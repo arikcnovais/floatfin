@@ -3,9 +3,8 @@ set -euo pipefail
 
 # Render the Floatfin logo into ANSI art for fastfetch.
 #
-# Fedora's fastfetch build links no image library, so a PNG logo cannot be
-# shown directly. Rendering it with chafa at build time gives a real logo in
-# the login card that works in every terminal, with no runtime dependency.
+# Fedora's fastfetch has no image support, so chafa does the conversion at
+# build time.
 
 LOGO="${FLOATFIN_LOGO:-/usr/share/pixmaps/floatfin.png}"
 OUT="${FLOATFIN_LOGO_OUT:-/usr/share/floatfin/logo.ansi}"
@@ -27,8 +26,7 @@ fi
 tmp="$(mktemp)"
 trap 'rm -f "$tmp"' EXIT
 
-# chafa hides the cursor around its output; fastfetch miscounts that escape
-# sequence when padding the logo, so drop it.
+# Drop the cursor escape; fastfetch miscounts it when padding the logo.
 chafa --format symbols --symbols block --colors 256 --size 30x22 "$LOGO" \
     | sed 's/\x1b\[?25[lh]//g' >"$tmp"
 

@@ -1,11 +1,8 @@
 #!/usr/bin/bash
 set -euo pipefail
 
-# Conservative cleanup of Fedora background jobs that add no value on an
-# immutable Sway desktop. Bluetooth, ModemManager, Avahi and printing stay:
-# users expect them to work without a trip to the terminal.
-#
-# Everything is guarded so a renamed or removed unit cannot break a build.
+# Disable Fedora background jobs that do not help on an immutable Sway desktop.
+# Missing units are skipped.
 
 disable_if_present() {
     if [[ -e "/usr/lib/systemd/system/$1" || -e "/etc/systemd/system/$1" ]]; then
@@ -38,8 +35,7 @@ disable_if_present rhsmcertd.service
 disable_if_present switcheroo-control.service
 disable_if_present tuned.service
 
-# Legacy units from older Atomic bases, kept guarded in case a future base
-# still ships them.
+# Legacy units from older Atomic bases.
 for unit in \
     ublue-update.timer \
     ublue-system-setup.service \

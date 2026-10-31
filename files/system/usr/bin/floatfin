@@ -1,9 +1,8 @@
 #!/usr/bin/bash
-# floatfin — the small Floatfin command.
+# floatfin: the small Floatfin command.
 #
-# It manages wallpapers, keyboard layouts and Sway settings, and nothing else.
-# System work stays with bootc, rpm-ostree, systemctl and swaymsg; this is not a
-# second package manager.
+# It manages wallpapers, keyboard layouts, appearance, night light and Sway
+# settings. System work stays with bootc, rpm-ostree, systemctl and swaymsg.
 #
 #   floatfin wallpaper list        every wallpaper shipped in the image
 #   floatfin wallpaper current     the wallpaper in use
@@ -21,12 +20,12 @@
 #
 #   floatfin keyboard show         the layout in use and the saved settings
 #   floatfin keyboard list [text]  every layout this system knows
-#   floatfin keyboard set <name>   switch layout: abnt2, us, us-intl, es, pt…
+#   floatfin keyboard set <name>   switch layout: abnt2, us, us-intl, es, pt...
 #                                 add --also <name> for a second layout and a
 #                                 toggle key, --system to change the console too
 #   floatfin keyboard toggle       cycle to the next configured layout
 #   floatfin keyboard swap         exchange the primary and second layout
-#   floatfin keyboard options <o>  extra xkb options (grp:alt_shift_toggle…)
+#   floatfin keyboard options <o>  extra xkb options (grp:alt_shift_toggle...)
 #   floatfin keyboard reset        drop the override; the system default returns
 #
 #   floatfin night on|off|toggle   night light through gammastep
@@ -34,7 +33,13 @@
 #   floatfin night schedule <lat> <lon>  follow the sun at a position
 #   floatfin night show            settings and whether it is running
 #
-#   floatfin tweaks                the settings menu (gaps, keyboard, night…)
+#   floatfin appearance show       light/dark mode, GTK theme and icon theme
+#   floatfin appearance mode <m>   light, dark or toggle
+#   floatfin appearance theme <a>  list, set or choose the GTK theme
+#   floatfin appearance icons <a>  list, set or choose the icon theme
+#   floatfin appearance reset      return to the system defaults
+#
+#   floatfin tweaks                the settings menu (gaps, keyboard, night...)
 #
 #   floatfin sway show             every Sway setting and its current value
 #   floatfin sway layout <layout>  tile, tabbed, stacking or cycle them
@@ -51,9 +56,8 @@ set -euo pipefail
 
 WALLPAPER_DIR="${FLOATFIN_WALLPAPER_DIR:-/usr/share/backgrounds/floatfin}"
 DEFAULT_WALLPAPER="$WALLPAPER_DIR/pexels-costa-18483100.jpg"
-# Folders offered by `floatfin wallpaper pick`, and searched by the
-# `pictures` and `desktop` shortcuts. xdg-user-dir is what every other desktop
-# uses to find them; when it is missing or unset the usual fallback applies.
+# Folders used by pick, pictures and desktop. xdg-user-dir finds them when
+# it is available.
 xdg_dir() {
     local key="$1" fallback="$2" value=""
 
@@ -79,8 +83,7 @@ SWAY_BINDINGS="$SWAY_SYSTEM_DROPIN/80-floatfin-bindings.conf"
 
 KEYBOARD_STATE="$CONFIG_DIR/keyboard.conf"
 KEYBOARD_DROPIN="$SWAY_CONFIG_DIR/05-floatfin-keyboard.conf"
-# The option Sway understands for cycling layouts with two keys. Used when a
-# second layout is configured and the caller did not pass --options.
+# The xkb option for cycling layouts when a second layout is configured.
 TOGGLE_OPTION="grp:alt_shift_toggle"
 
 NIGHT_STATE="$CONFIG_DIR/night.conf"
@@ -89,6 +92,10 @@ NIGHT_TEMP_DEFAULT=4000
 NIGHT_TEMP_MIN=1000
 NIGHT_TEMP_MAX=6500
 NIGHT_STEP=500
+
+APPEARANCE_STATE="$CONFIG_DIR/appearance.conf"
+GTK3_USER="${XDG_CONFIG_HOME:-$HOME/.config}/gtk-3.0/settings.ini"
+GTK4_USER="${XDG_CONFIG_HOME:-$HOME/.config}/gtk-4.0/settings.ini"
 
 die() {
     printf 'floatfin: %s\n' "$*" >&2
@@ -112,7 +119,7 @@ Commands:
   wallpaper restore     Reapply the saved wallpaper
   keyboard show         Show the keyboard layout in use and the saved settings
   keyboard list [text]  List the layouts this system knows, filtered by text
-  keyboard set <name>   Switch layout (abnt2, us, us-intl, es, pt, fr, de…);
+  keyboard set <name>   Switch layout (abnt2, us, us-intl, es, pt, fr, de...);
                         --also <name> adds a second layout with a toggle key,
                         --options <opts> sets extra xkb options, --system also
                         changes the console and the login screen
@@ -125,6 +132,11 @@ Commands:
   night set <kelvin>    Night temperature, 1000-6500 (6500 is neutral)
   night warmer|cooler   Move the temperature by 500K at a time
   night schedule <lat> <lon>  Follow the sun at a position
+  appearance show       Light/dark mode, GTK theme and icon theme
+  appearance mode <m>   light, dark or toggle
+  appearance theme <a>  list, set or choose the GTK theme
+  appearance icons <a>  list, set or choose the icon theme
+  appearance reset      Return to the system defaults
   tweaks                The settings menu, as a launcher panel
   sway <command>        Sway settings: layout, gaps, borders, bar, dock
   version               Print the Floatfin release
@@ -137,12 +149,10 @@ for the night light, or `floatfin sway help` for the Sway settings.
 EOF
 }
 
-# ─── Saved values ────────────────────────────────────────────────────────────
+# Saved values
 #
-# Both the wallpaper choice and the Sway/keyboard settings are small `key=value`
-# files under ~/.config/floatfin. Writes go through a temporary file in the same
-# directory, so an interrupted command can never leave a half-written state and
-# a concurrent reader always sees a complete file.
+# Small key=value files under ~/.config/floatfin. Writes use a temporary file
+# and a rename, so an interrupted command cannot leave a half-written file.
 
 state_get() {
     local file="$1" key="$2" value=""
@@ -177,7 +187,7 @@ write_state() {
     mv -f "$tmp" "$file"
 }
 
-# ─── Wallpapers ──────────────────────────────────────────────────────────────
+# Wallpapers
 
 wallpapers() {
     [[ -d "$WALLPAPER_DIR" ]] || return 0
@@ -230,8 +240,7 @@ current() {
     local file=""
     [[ -f "$STATE_FILE" ]] && file="$(<"$STATE_FILE")"
 
-    # A saved wallpaper can disappear (a home folder from another machine, a
-    # deleted download); fall back instead of printing a path that is not there.
+    # Fall back when a saved wallpaper no longer exists.
     if [[ -z "$file" || ! -f "$file" ]]; then
         file="$DEFAULT_WALLPAPER"
     fi
@@ -273,8 +282,7 @@ random_wallpaper() {
     count=${#files[@]}
     [[ $count -gt 0 ]] || die "no wallpapers in $WALLPAPER_DIR"
 
-    # Never "change" to the wallpaper that is already showing unless it is the
-    # only one; a random choice that does nothing reads like a failure.
+    # Do not pick the wallpaper that is already showing unless it is the only one.
     current_file="$(basename -- "$(current)")"
     pick=$((RANDOM % count))
     if [[ $count -gt 1 && "${files[$pick]}" == "$current_file" ]]; then
@@ -293,13 +301,10 @@ restore_wallpaper() {
     apply "$file"
 }
 
-# ─── Picking an image from disk ──────────────────────────────────────────────
+# Picking an image from disk
 #
-# `pick`, `pictures` and `desktop` browse the filesystem instead of the shipped
-# collection. A folder is chosen from the launcher (rofi, or wofi as the
-# fallback), then an image from that folder and every subfolder under it.
-# Without a launcher they print what they found, so the same choice can be made
-# with `floatfin wallpaper set <path>`.
+# pick, pictures and desktop use the launcher to choose a folder and an image.
+# Without a launcher they print what they found.
 
 have_chooser() {
     [[ -x /usr/libexec/floatfin/menu ]] \
@@ -429,20 +434,14 @@ folder_wallpaper() {
     pick_image_from "$dir"
 }
 
-# ─── Sway settings ───────────────────────────────────────────────────────────
+# Sway settings
 #
-# `floatfin sway` owns the settings that belong to the person using the
-# desktop rather than to the image: gaps, borders, smart gaps and borders,
-# focus-follows-mouse, bar position and dock behaviour.
+# These settings belong to the user, not the image. Values live in
+# ~/.config/floatfin/sway.conf and are rendered into
+# ~/.config/sway/config.d/, which Fedora's layered-include loads last.
 #
-# Values live in ~/.config/floatfin/sway.conf and are rendered into
-# ~/.config/sway/config.d/. Fedora's layered-include loads that directory after
-# every system drop-in, so a choice survives a reload, a logout and an image
-# update, and `bootc` never has to be involved.
-#
-# Layouts are not a setting: in Sway a layout belongs to a container, so
-# `floatfin sway layout` sends the command to the focused container instead of
-# pretending there is a session-wide default.
+# Layouts apply to the focused container, because Sway has no session-wide
+# layout.
 
 sway_default() {
     case "$1" in
@@ -500,9 +499,8 @@ sway_render() {
     } >"$SWAY_DROPIN"
 }
 
-# A bar block cannot be shared, so a changed position is written as the user's
-# own 90-bar.conf. Same file name means layered-include lets it shadow the
-# system one instead of defining a second bar.
+# A changed bar position is written as the user's own 90-bar.conf, which
+# shadows the system one.
 sway_render_bar() {
     mkdir -p "$SWAY_CONFIG_DIR"
     {
@@ -615,9 +613,8 @@ sway_bar() {
     esac
 }
 
-# The dock is a second Waybar instance (see /etc/xdg/waybar-dock), started by
-# the Sway autostart. Its pid file is what these commands signal: Waybar toggles
-# its own visibility on SIGUSR1, there is no separate show or hide.
+# The dock is the second Waybar instance from /etc/xdg/waybar-dock. Its pid
+# file is what these commands signal.
 DOCK_PID_FILE="${XDG_RUNTIME_DIR:-/tmp}/floatfin/dock.pid"
 
 dock_pid() {
@@ -659,8 +656,7 @@ sway_dock() {
     if [[ "$action" == restart ]]; then
         if pid="$(dock_pid)"; then
             kill "$pid" 2>/dev/null || true
-            # Waybar releases the layer surface on exit; restarting too early
-            # would leave two surfaces fighting for the same edge.
+            # Give Waybar time to release the layer surface.
             for _ in 1 2 3 4 5 6 7 8 9 10; do
                 kill -0 "$pid" 2>/dev/null || break
                 sleep 0.1
@@ -671,7 +667,6 @@ sway_dock() {
         return 0
     fi
 
-    # toggle
     if ! pid="$(dock_pid)"; then
         start_dock
         printf 'dock: started\n'
@@ -703,8 +698,7 @@ sway_show() {
     fi
 }
 
-# Resolve `$term`, `$menu`, `$files` and `$browser` the way Sway does, from the
-# core drop-in, so the doctor can name the program a binding would run.
+# Resolve the core variables the way Sway does.
 sway_variable() {
     sed -n "s/^set \\\$$1[[:space:]]*//p" "$SWAY_SYSTEM_DROPIN/00-floatfin.conf" 2>/dev/null | tail -n 1
 }
@@ -820,16 +814,447 @@ sway_reset() {
     printf 'Sway settings reset to the Floatfin defaults.\n'
 }
 
-# ─── Keyboard layouts ────────────────────────────────────────────────────────
+# Appearance: light/dark mode, GTK theme and icon theme.
 #
-# Sway compiles every keyboard's keymap from xkb_layout, xkb_variant and
-# xkb_options. This writes a drop-in under ~/.config/sway/config.d/ (loaded after
-# the system ones) and applies it to every keyboard in the running session, so
-# a layout survives a reload, a logout and an image update.
+# The choice is saved in ~/.config/floatfin/appearance.conf, applied with
+# gsettings, and written to the GTK 3 and GTK 4 settings.ini files.
+
+theme_dirs() {
+    printf '%s\n' \
+        "${XDG_DATA_HOME:-$HOME/.local/share}/themes" \
+        "$HOME/.themes" \
+        /usr/local/share/themes \
+        /usr/share/themes
+}
+
+icon_dirs() {
+    printf '%s\n' \
+        "$HOME/.icons" \
+        "${XDG_DATA_HOME:-$HOME/.local/share}/icons" \
+        /usr/local/share/icons \
+        /usr/share/icons
+}
+
+theme_names() {
+    local dir entry
+
+    while IFS= read -r dir; do
+        [[ -d "$dir" ]] || continue
+        for entry in "$dir"/*/; do
+            [[ -d "$entry" ]] || continue
+            entry="${entry%/}"
+            printf '%s\n' "${entry##*/}"
+        done
+    done < <(theme_dirs) | sort -u
+}
+
+icon_names() {
+    local dir entry
+
+    while IFS= read -r dir; do
+        [[ -d "$dir" ]] || continue
+        for entry in "$dir"/*/; do
+            [[ -f "$entry/index.theme" ]] || continue
+            entry="${entry%/}"
+            printf '%s\n' "${entry##*/}"
+        done
+    done < <(icon_dirs) | sort -u
+}
+
+theme_exists() {
+    local name="${1:-}" dir
+
+    [[ -n "$name" ]] || return 1
+    while IFS= read -r dir; do
+        [[ -d "$dir/$name" ]] && return 0
+    done < <(theme_dirs)
+    return 1
+}
+
+icon_exists() {
+    local name="${1:-}" dir
+
+    [[ -n "$name" ]] || return 1
+    while IFS= read -r dir; do
+        [[ -f "$dir/$name/index.theme" ]] && return 0
+    done < <(icon_dirs)
+    return 1
+}
+
+is_dark_name() {
+    [[ "${1,,}" == *dark* ]]
+}
+
+appearance_get() {
+    local value
+
+    value="$(state_get "$APPEARANCE_STATE" "$1")"
+    printf '%s\n' "${value:-$2}"
+}
+
+appearance_system_theme() {
+    local value=""
+
+    if command -v gsettings >/dev/null 2>&1; then
+        value="$(gsettings get org.gnome.desktop.interface gtk-theme 2>/dev/null | tr -d "'" || true)"
+    fi
+    if [[ -z "$value" && -r /etc/floatfin/theme ]]; then
+        value="$(sed -n 's/^gtk_theme=//p' /etc/floatfin/theme | tail -n 1)"
+    fi
+    printf '%s\n' "${value:-deepin-dark}"
+}
+
+appearance_system_icons() {
+    local value=""
+
+    if command -v gsettings >/dev/null 2>&1; then
+        value="$(gsettings get org.gnome.desktop.interface icon-theme 2>/dev/null | tr -d "'" || true)"
+    fi
+    if [[ -z "$value" && -r /etc/floatfin/theme ]]; then
+        value="$(sed -n 's/^icon_theme=//p' /etc/floatfin/theme | tail -n 1)"
+    fi
+    printf '%s\n' "${value:-bloom-dark}"
+}
+
+appearance_theme_value() {
+    local value
+
+    value="$(appearance_get gtk_theme "")"
+    [[ -n "$value" ]] || value="$(appearance_system_theme)"
+    printf '%s\n' "$value"
+}
+
+appearance_icon_value() {
+    local value
+
+    value="$(appearance_get icon_theme "")"
+    [[ -n "$value" ]] || value="$(appearance_system_icons)"
+    printf '%s\n' "$value"
+}
+
+appearance_mode_value() {
+    local mode
+
+    mode="$(appearance_get mode "")"
+    if [[ -z "$mode" ]]; then
+        if is_dark_name "$(appearance_theme_value)"; then
+            mode=dark
+        else
+            mode=light
+        fi
+    fi
+    printf '%s\n' "$mode"
+}
+
+theme_for_mode() {
+    local mode="$1" current candidate
+
+    current="$(appearance_theme_value)"
+    if [[ "$mode" == dark ]]; then
+        is_dark_name "$current" && { printf '%s\n' "$current"; return 0; }
+        for candidate in "${current}-dark" deepin-dark adw-gtk3-dark Adwaita-dark; do
+            theme_exists "$candidate" && { printf '%s\n' "$candidate"; return 0; }
+        done
+    else
+        case "$current" in
+            *-dark) candidate="${current%-dark}" ;;
+            *-Dark) candidate="${current%-Dark}" ;;
+            *) candidate="" ;;
+        esac
+        if [[ -n "$candidate" ]] && theme_exists "$candidate"; then
+            printf '%s\n' "$candidate"
+            return 0
+        fi
+        for candidate in deepin adw-gtk3 Adwaita; do
+            theme_exists "$candidate" && { printf '%s\n' "$candidate"; return 0; }
+        done
+    fi
+    printf '%s\n' "$current"
+}
+
+icon_for_mode() {
+    local mode="$1" current candidate
+
+    current="$(appearance_icon_value)"
+    if [[ "$mode" == dark ]]; then
+        is_dark_name "$current" && { printf '%s\n' "$current"; return 0; }
+        for candidate in "${current}-dark" bloom-dark bloom-classic-dark Papirus-Dark Adwaita; do
+            icon_exists "$candidate" && { printf '%s\n' "$candidate"; return 0; }
+        done
+    else
+        case "$current" in
+            *-dark) candidate="${current%-dark}" ;;
+            *-Dark) candidate="${current%-Dark}" ;;
+            *) candidate="" ;;
+        esac
+        if [[ -n "$candidate" ]] && icon_exists "$candidate"; then
+            printf '%s\n' "$candidate"
+            return 0
+        fi
+        for candidate in bloom bloom-classic Papirus Adwaita; do
+            icon_exists "$candidate" && { printf '%s\n' "$candidate"; return 0; }
+        done
+    fi
+    printf '%s\n' "$current"
+}
+
+set_ini_key() {
+    local file="$1" key="$2" value="$3" dir tmp
+
+    dir="$(dirname "$file")"
+    mkdir -p "$dir"
+    tmp="$(mktemp "$dir/.settings.XXXXXX")"
+    if [[ -f "$file" ]]; then
+        cp "$file" "$tmp"
+    else
+        printf '[Settings]\n' >"$tmp"
+    fi
+
+    if grep -q "^${key}=" "$tmp"; then
+        sed -i "s|^${key}=.*|${key}=${value}|" "$tmp"
+    else
+        grep -q '^\[Settings\]' "$tmp" || printf '[Settings]\n' >>"$tmp"
+        printf '%s=%s\n' "$key" "$value" >>"$tmp"
+    fi
+    mv -f "$tmp" "$file"
+}
+
+remove_ini_key() {
+    local file="$1" key="$2" dir tmp
+
+    [[ -f "$file" ]] || return 0
+    dir="$(dirname "$file")"
+    tmp="$(mktemp "$dir/.settings.XXXXXX")"
+    grep -v "^${key}=" "$file" >"$tmp" || true
+    mv -f "$tmp" "$file"
+}
+
+appearance_apply() {
+    local theme icons mode dark scheme
+
+    theme="$(appearance_theme_value)"
+    icons="$(appearance_icon_value)"
+    mode="$(appearance_mode_value)"
+    [[ "$mode" == light ]] || mode=dark
+
+    if [[ "$mode" == dark ]]; then
+        dark=1
+        scheme="prefer-dark"
+    else
+        dark=0
+        scheme="prefer-light"
+    fi
+
+    set_ini_key "$GTK3_USER" gtk-theme-name "$theme"
+    set_ini_key "$GTK3_USER" gtk-icon-theme-name "$icons"
+    set_ini_key "$GTK3_USER" gtk-application-prefer-dark-theme "$dark"
+    set_ini_key "$GTK4_USER" gtk-theme-name "$theme"
+    set_ini_key "$GTK4_USER" gtk-icon-theme-name "$icons"
+    set_ini_key "$GTK4_USER" gtk-application-prefer-dark-theme "$dark"
+
+    if command -v gsettings >/dev/null 2>&1; then
+        gsettings set org.gnome.desktop.interface gtk-theme "$theme" 2>/dev/null || true
+        gsettings set org.gnome.desktop.interface icon-theme "$icons" 2>/dev/null || true
+        gsettings set org.gnome.desktop.interface color-scheme "$scheme" 2>/dev/null || true
+    else
+        printf 'floatfin: gsettings is not installed; the settings files were updated\n' >&2
+    fi
+}
+
+appearance_show() {
+    local mode theme icons live_theme live_icons live_scheme
+
+    mode="$(appearance_mode_value)"
+    theme="$(appearance_theme_value)"
+    icons="$(appearance_icon_value)"
+
+    printf 'Settings: %s\n' "$APPEARANCE_STATE"
+    printf '  %-14s %s\n' mode "$mode"
+    printf '  %-14s %s\n' gtk_theme "$theme"
+    printf '  %-14s %s\n' icon_theme "$icons"
+
+    command -v gsettings >/dev/null 2>&1 || return 0
+    live_theme="$(gsettings get org.gnome.desktop.interface gtk-theme 2>/dev/null | tr -d "'" || true)"
+    live_icons="$(gsettings get org.gnome.desktop.interface icon-theme 2>/dev/null | tr -d "'" || true)"
+    live_scheme="$(gsettings get org.gnome.desktop.interface color-scheme 2>/dev/null | tr -d "'" || true)"
+    [[ -n "$live_theme$live_icons$live_scheme" ]] || return 0
+
+    printf 'Session:\n'
+    printf '  %-14s %s\n' gtk_theme "$live_theme"
+    printf '  %-14s %s\n' icon_theme "$live_icons"
+    printf '  %-14s %s\n' color_scheme "$live_scheme"
+}
+
+appearance_mode_set() {
+    local mode="$1" theme icons
+
+    theme="$(theme_for_mode "$mode")"
+    icons="$(icon_for_mode "$mode")"
+
+    state_set "$APPEARANCE_STATE" mode "$mode"
+    state_set "$APPEARANCE_STATE" gtk_theme "$theme"
+    state_set "$APPEARANCE_STATE" icon_theme "$icons"
+    appearance_apply
+    printf 'appearance: %s mode (%s, %s icons)\n' "$mode" "$theme" "$icons"
+}
+
+appearance_mode() {
+    local mode="${1:-}"
+
+    case "$mode" in
+        light | dark) appearance_mode_set "$mode" ;;
+        toggle)
+            if [[ "$(appearance_mode_value)" == dark ]]; then
+                appearance_mode_set light
+            else
+                appearance_mode_set dark
+            fi
+            ;;
+        "" | show | status) appearance_show ;;
+        *) die "usage: floatfin appearance mode light|dark|toggle" ;;
+    esac
+}
+
+appearance_theme_set() {
+    local name="${1:-}" mode icons
+
+    [[ -n "$name" ]] || die "usage: floatfin appearance theme set <name>"
+    theme_exists "$name" \
+        || die "no GTK theme named '$name' (try: floatfin appearance theme list)"
+
+    if is_dark_name "$name"; then mode=dark; else mode=light; fi
+    icons="$(icon_for_mode "$mode")"
+
+    state_set "$APPEARANCE_STATE" mode "$mode"
+    state_set "$APPEARANCE_STATE" gtk_theme "$name"
+    state_set "$APPEARANCE_STATE" icon_theme "$icons"
+    appearance_apply
+    printf 'appearance: %s (%s mode, %s icons)\n' "$name" "$mode" "$icons"
+}
+
+appearance_icon_set() {
+    local name="${1:-}" mode theme
+
+    [[ -n "$name" ]] || die "usage: floatfin appearance icons set <name>"
+    icon_exists "$name" \
+        || die "no icon theme named '$name' (try: floatfin appearance icons list)"
+
+    if is_dark_name "$name"; then mode=dark; else mode=light; fi
+    theme="$(theme_for_mode "$mode")"
+
+    state_set "$APPEARANCE_STATE" mode "$mode"
+    state_set "$APPEARANCE_STATE" gtk_theme "$theme"
+    state_set "$APPEARANCE_STATE" icon_theme "$name"
+    appearance_apply
+    printf 'appearance: %s icons (%s mode, %s)\n' "$name" "$mode" "$theme"
+}
+
+appearance_theme() {
+    local action="${1:-list}"
+    local -a names=()
+    local choice
+
+    case "$action" in
+        list | ls) theme_names ;;
+        set)
+            shift
+            appearance_theme_set "$@" ;;
+        choose | pick)
+            mapfile -t names < <(theme_names)
+            [[ ${#names[@]} -gt 0 ]] || die "no GTK themes found"
+            choice="$(choose "GTK theme" "${names[@]}")" || return 0
+            [[ -n "$choice" ]] || return 0
+            appearance_theme_set "$choice"
+            ;;
+        help | -h | --help)
+            printf 'Usage: floatfin appearance theme list|set <name>|choose\n' ;;
+        *) die "usage: floatfin appearance theme list|set <name>|choose" ;;
+    esac
+}
+
+appearance_icons() {
+    local action="${1:-list}"
+    local -a names=()
+    local choice
+
+    case "$action" in
+        list | ls) icon_names ;;
+        set)
+            shift
+            appearance_icon_set "$@" ;;
+        choose | pick)
+            mapfile -t names < <(icon_names)
+            [[ ${#names[@]} -gt 0 ]] || die "no icon themes found"
+            choice="$(choose "Icon theme" "${names[@]}")" || return 0
+            [[ -n "$choice" ]] || return 0
+            appearance_icon_set "$choice"
+            ;;
+        help | -h | --help)
+            printf 'Usage: floatfin appearance icons list|set <name>|choose\n' ;;
+        *) die "usage: floatfin appearance icons list|set <name>|choose" ;;
+    esac
+}
+
+appearance_reset() {
+    rm -f "$APPEARANCE_STATE"
+
+    if command -v gsettings >/dev/null 2>&1; then
+        gsettings reset org.gnome.desktop.interface gtk-theme 2>/dev/null || true
+        gsettings reset org.gnome.desktop.interface icon-theme 2>/dev/null || true
+        gsettings reset org.gnome.desktop.interface color-scheme 2>/dev/null || true
+    fi
+
+    remove_ini_key "$GTK3_USER" gtk-theme-name
+    remove_ini_key "$GTK3_USER" gtk-icon-theme-name
+    remove_ini_key "$GTK3_USER" gtk-application-prefer-dark-theme
+    remove_ini_key "$GTK4_USER" gtk-theme-name
+    remove_ini_key "$GTK4_USER" gtk-icon-theme-name
+    remove_ini_key "$GTK4_USER" gtk-application-prefer-dark-theme
+
+    printf 'Appearance reset: the system defaults apply again.\n'
+}
+
+appearance_usage() {
+    cat <<'EOF'
+Usage: floatfin appearance <command>
+
+Commands:
+  show                      Light/dark mode, GTK theme and icon theme
+  mode light|dark|toggle    Switch the whole desktop between light and dark
+  theme list                Every GTK theme this system knows
+  theme set <name>          Use one GTK theme
+  theme choose              Pick a GTK theme from a menu
+  icons list                Every icon theme this system knows
+  icons set <name>          Use one icon theme
+  icons choose              Pick an icon theme from a menu
+  reset                     Forget the choice; the system defaults return
+  help                      Show this help
+
+The choice is stored in ~/.config/floatfin/appearance.conf, applied with
+gsettings and written to ~/.config/gtk-3.0/settings.ini and
+~/.config/gtk-4.0/settings.ini. Switching mode picks the light or dark
+variant of the current theme and icons when one exists.
+EOF
+}
+
+appearance() {
+    [[ $# -ge 1 ]] || { appearance_usage; exit 1; }
+
+    case "$1" in
+        show | status) appearance_show ;;
+        mode | scheme | color-scheme) shift; appearance_mode "$@" ;;
+        theme | gtk) shift; appearance_theme "$@" ;;
+        icons | icon | icon-theme) shift; appearance_icons "$@" ;;
+        reset) appearance_reset ;;
+        help | -h | --help) appearance_usage ;;
+        *) die "unknown appearance command '$1' (try: floatfin appearance help)" ;;
+    esac
+}
+
+# Keyboard layouts
 #
-# The saved values use the XKB names (`br`, `us`, `es`, `pt`); the familiar
-# short forms — abnt2, us-intl, es-latam — are resolved first, so nobody has to
-# remember that ABNT2 is `br` with the `abnt2` variant.
+# Writes a drop-in under ~/.config/sway/config.d/ and applies it to every
+# keyboard. Short names such as abnt2 and us-intl are resolved to XKB names.
 
 keyboard_get() {
     state_get "$KEYBOARD_STATE" "$1"
@@ -839,8 +1264,7 @@ keyboard_set() {
     state_set "$KEYBOARD_STATE" "$1" "$2"
 }
 
-# Familiar names to `layout|variant`. Anything else is taken as an XKB layout
-# name, or as `layout:variant`.
+# Map short names to layout|variant. Anything else is an XKB name.
 keyboard_alias() {
     case "${1,,}" in
         abnt2 | abnt | br-abnt2 | br | brazil | brasil | brazilian | pt-br | ptbr)
@@ -855,8 +1279,7 @@ keyboard_alias() {
             printf 'pt|\n' ;;
         es | spanish | espanol | español | es-es)
             printf 'es|\n' ;;
-        # Latin American Spanish is a layout of its own in xkeyboard-config
-        # (`latam`), not a variant of `es`.
+        # Latin American Spanish is its own layout (latam), not an es variant.
         es-latam | latam | es-latinoamerica | es-419 | spanish-latam)
             printf 'latam|\n' ;;
         de | german | de-de)
@@ -892,8 +1315,7 @@ keyboard_variants() {
 keyboard_valid_layout() {
     local list
     list="$(keyboard_layouts)"
-    # Without xkeyboard-config there is nothing to check against; trust the
-    # caller rather than rejecting a layout the session may still understand.
+    # Trust the caller when xkeyboard-config is missing.
     [[ -n "$list" ]] || return 0
     grep -qx -- "$1" <<<"$list"
 }
@@ -903,9 +1325,7 @@ keyboard_valid_variant() {
 
     [[ -n "$variant" ]] || return 0
 
-    # localectl reads the rules registry, which does not list every variant that
-    # xkeyboard-config defines (abnt2 for br is one of them), so the symbols
-    # file is checked first and the registry only as a fallback.
+    # Check the symbols file first; localectl does not know every variant.
     file="/usr/share/X11/xkb/symbols/$layout"
     if [[ -r "$file" ]] && grep -qE "xkb_symbols[[:space:]]+\"$variant\"" "$file"; then
         return 0
@@ -998,11 +1418,8 @@ keyboard_render() {
     } >"$KEYBOARD_DROPIN"
 }
 
-# Apply the saved layout to the running session. Each setting is its own
-# swaymsg command: `input` hands every remaining argument to one sub-command, so
-# `xkb_layout us xkb_variant intl` is rejected. The whole command is passed as a
-# single argument because swaymsg expands its arguments twice and a comma is a
-# command separator in Sway, so `xkb_layout us,br` must stay quoted.
+# Each setting is its own swaymsg command. Commas must stay quoted because
+# swaymsg expands its arguments twice.
 keyboard_apply() {
     local layouts variants options
 
@@ -1018,9 +1435,7 @@ keyboard_apply() {
     fi
     command -v swaymsg >/dev/null 2>&1 || die "swaymsg is not installed"
 
-    # Clear the variant and options first, then set layout, variant and options
-    # in that order. A variant left over from the previous layout cannot be
-    # combined with the new layout list and sway would refuse the keymap.
+    # Clear the old variant and options before setting the new layout.
     swaymsg -q 'input type:keyboard xkb_variant ""' >/dev/null 2>&1 || true
     swaymsg -q 'input type:keyboard xkb_options ""' >/dev/null 2>&1 || true
 
@@ -1068,8 +1483,7 @@ keyboard_system() {
         return 0
     fi
 
-    # localectl set-x11-keymap LAYOUT [MODEL [VARIANT [OPTIONS]]]. The model is
-    # left at the system default, which is why it is passed as an empty string.
+    # The empty model argument keeps the system default.
     if localectl set-x11-keymap "$layout" "" "$variant" "$options" 2>/dev/null \
         || localectl set-x11-keymap "$layout" 2>/dev/null; then
         printf 'system: %s %s %s\n' "$layout" "${variant:--}" "${options:--}"
@@ -1086,7 +1500,7 @@ Commands:
   show                     The layout in use and the saved settings
   list [text]              Every layout this system knows, filtered by text
   set <layout> [variant]   Switch layout. Familiar names work: abnt2, us,
-                           us-intl, es, es-latam, pt, fr, de, gb, jp…
+                           us-intl, es, es-latam, pt, fr, de, gb, jp...
                              --also <layout>   add a second layout + toggle key
                              --options <opts>  extra xkb options
                              --solo            drop the second layout
@@ -1233,7 +1647,7 @@ keyboard_set_layout() {
         keyboard_set secondary_variant "$KB_VARIANT"
         [[ -n "$options" ]] || options="$TOGGLE_OPTION"
     elif [[ "$solo" == yes ]]; then
-        # The toggle key was added by --also, so it goes away with it.
+        # The toggle key was added by --also.
         if [[ "$(keyboard_get options)" == "$TOGGLE_OPTION" ]]; then
             keyboard_set options ""
         fi
@@ -1241,8 +1655,7 @@ keyboard_set_layout() {
         keyboard_set secondary_variant ""
     fi
 
-    # A second layout identical to the primary would read "us,us" and make
-    # `toggle` a no-op, so it is dropped instead of saved.
+    # Drop a second layout identical to the primary.
     if [[ "$(keyboard_get secondary_layout)" == "$layout" ]]; then
         if [[ "$(keyboard_get options)" == "$TOGGLE_OPTION" ]]; then
             keyboard_set options ""
@@ -1341,17 +1754,13 @@ keyboard_reset() {
     printf 'Keyboard reset: the system layout applies again.\n'
 }
 
-# ─── Night light (gammastep) ─────────────────────────────────────────────────
+# Night light (gammastep)
 #
-# gammastep speaks wlroots' gamma-control protocol, which is what Sway exposes,
-# so it is the night light this session can actually use. One daemon per
-# session: two instances fight over the gamma ramps and the screen flickers, so
-# every start stops the previous one first.
+# gammastep uses wlroots' gamma-control protocol. One daemon per session, so
+# every start stops the previous one.
 #
-# Values live in ~/.config/floatfin/night.conf. A position (`schedule`) writes
-# gammastep's own ~/.config/gammastep/config.ini and follows the sun; without
-# one the temperature is fixed, because there is nothing to compute a sunset
-# from.
+# Values live in ~/.config/floatfin/night.conf. With a position, gammastep's
+# config follows the sun; without one the temperature is fixed.
 
 night_get() {
     local value
@@ -1403,7 +1812,7 @@ night_render_config() {
 }
 
 night_stop() {
-    # Reset first: a killed daemon can leave the screen warm on some versions.
+    # Reset the gamma ramps before stopping the daemon.
     if command -v gammastep >/dev/null 2>&1 && [[ -n "${WAYLAND_DISPLAY:-}" ]]; then
         gammastep -x >/dev/null 2>&1 || true
     fi
@@ -1436,8 +1845,7 @@ night_start() {
         night_render_config "$lat" "$lon" "$day" "$temp"
         setsid gammastep -c "$NIGHT_CONFIG" >"$log_dir/gammastep.log" 2>&1 &
     else
-        # The same temperature day and night: without a position there is no
-        # sunset to follow.
+        # Same temperature day and night.
         setsid gammastep -P -t "$temp:$temp" -m wayland >"$log_dir/gammastep.log" 2>&1 &
     fi
 
@@ -1545,9 +1953,7 @@ night_schedule() {
     night_set lat "$lat"
     night_set lon "$lon"
 
-    # The gammastep configuration is written even when the daemon cannot start
-    # (no gammastep installed, a text console), because it is the saved choice
-    # the next login uses.
+    # Write the saved choice even when the daemon cannot start.
     night_render_config "$lat" "$lon" "$(night_get day_temperature 6500)" \
         "$(night_get temperature "$NIGHT_TEMP_DEFAULT")"
 
@@ -1564,14 +1970,12 @@ night_reset() {
     printf 'Night light reset: off, defaults restored.\n'
 }
 
-# Called from the Sway autostart: apply the saved choice once per login,
-# without printing anything when night light has never been enabled.
+# Apply the saved choice on login, quietly.
 night_restore() {
     if [[ "$(night_get enabled no)" != yes ]]; then
         return 0
     fi
-    # A Sway reload runs the autostart lines again; keep the daemon that is
-    # already applying the right temperature instead of restarting it.
+    # A reload runs the autostart again; keep a working daemon.
     if night_running; then
         return 0
     fi
@@ -1714,6 +2118,7 @@ main() {
         wallpaper | wall) shift; wallpaper "$@" ;;
         keyboard | kb | kbd) shift; keyboard "$@" ;;
         night | nightlight | gammastep) shift; night "$@" ;;
+        appearance | theme) shift; appearance "$@" ;;
         tweaks | settings) exec /usr/libexec/floatfin/sway-menu ;;
         sway) shift; sway "$@" ;;
         version | -V | --version) version ;;

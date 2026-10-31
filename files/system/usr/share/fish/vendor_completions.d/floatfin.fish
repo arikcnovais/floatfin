@@ -1,4 +1,5 @@
-# Completions for the floatfin command (wallpaper, keyboard and sway).
+# Completions for the floatfin command (wallpaper, keyboard, night, appearance
+# and sway).
 
 function __floatfin_wallpapers
     set -l dir /usr/share/backgrounds/floatfin
@@ -10,11 +11,36 @@ function __floatfin_layouts
     printf '%s\n' abnt2 us us-intl es es-latam pt gb fr de it jp ru
 end
 
+function __floatfin_themes
+    set -l dirs $HOME/.themes /usr/local/share/themes /usr/share/themes
+    if set -q XDG_DATA_HOME
+        set -p dirs $XDG_DATA_HOME/themes
+    end
+    for dir in $dirs
+        test -d $dir; or continue
+        command ls -1 $dir 2>/dev/null
+    end
+end
+
+function __floatfin_icons
+    set -l dirs $HOME/.icons /usr/local/share/icons /usr/share/icons
+    if set -q XDG_DATA_HOME
+        set -p dirs $XDG_DATA_HOME/icons
+    end
+    for dir in $dirs
+        test -d $dir; or continue
+        for name in (command ls -1 $dir 2>/dev/null)
+            test -f $dir/$name/index.theme; and printf '%s\n' $name
+        end
+    end
+end
+
 complete -c floatfin -f
 
 complete -c floatfin -n '__fish_use_subcommand' -a wallpaper -d 'Wallpapers'
 complete -c floatfin -n '__fish_use_subcommand' -a keyboard -d 'Keyboard layouts'
 complete -c floatfin -n '__fish_use_subcommand' -a night -d 'Night light (gammastep)'
+complete -c floatfin -n '__fish_use_subcommand' -a appearance -d 'Light/dark mode, GTK and icon themes'
 complete -c floatfin -n '__fish_use_subcommand' -a tweaks -d 'The settings menu'
 complete -c floatfin -n '__fish_use_subcommand' -a sway -d 'Sway settings'
 complete -c floatfin -n '__fish_use_subcommand' -a version -d 'Print the Floatfin release'
@@ -67,6 +93,23 @@ complete -c floatfin -n '__fish_seen_subcommand_from night' -a warmer -d '500K w
 complete -c floatfin -n '__fish_seen_subcommand_from night' -a cooler -d '500K cooler'
 complete -c floatfin -n '__fish_seen_subcommand_from night' -a schedule -d 'Follow the sun at a position'
 complete -c floatfin -n '__fish_seen_subcommand_from night' -a reset -d 'Forget the settings'
+
+# appearance
+complete -c floatfin -n '__fish_seen_subcommand_from appearance' -a show -d 'Mode, GTK theme and icon theme'
+complete -c floatfin -n '__fish_seen_subcommand_from appearance' -a mode -d 'Switch light or dark mode'
+complete -c floatfin -n '__fish_seen_subcommand_from appearance' -a theme -d 'GTK theme'
+complete -c floatfin -n '__fish_seen_subcommand_from appearance' -a icons -d 'Icon theme'
+complete -c floatfin -n '__fish_seen_subcommand_from appearance' -a reset -d 'Return to the system defaults'
+complete -c floatfin -n '__fish_seen_subcommand_from appearance; and __fish_seen_subcommand_from mode' \
+    -a 'light dark toggle'
+complete -c floatfin -n '__fish_seen_subcommand_from appearance; and __fish_seen_subcommand_from theme' \
+    -a 'list set choose help'
+complete -c floatfin -n '__fish_seen_subcommand_from appearance; and __fish_seen_subcommand_from icons' \
+    -a 'list set choose help'
+complete -c floatfin -n '__fish_seen_subcommand_from appearance; and __fish_seen_subcommand_from theme; and __fish_seen_subcommand_from set' \
+    -a '(__floatfin_themes)' -d 'GTK theme'
+complete -c floatfin -n '__fish_seen_subcommand_from appearance; and __fish_seen_subcommand_from icons; and __fish_seen_subcommand_from set' \
+    -a '(__floatfin_icons)' -d 'Icon theme'
 
 # sway
 complete -c floatfin -n '__fish_seen_subcommand_from sway' -a show -d 'Every setting and its value'

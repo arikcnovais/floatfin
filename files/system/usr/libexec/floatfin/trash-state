@@ -1,11 +1,7 @@
 #!/usr/bin/bash
 set -euo pipefail
 
-# The dock's trash button, as Waybar JSON.
-#
-# Waybar polls this module, so the icon and the tooltip follow what the trash
-# actually holds without a daemon. The count is the top level of the trash
-# folder, which is what a file manager shows.
+# The dock's trash button as Waybar JSON. Counts the top level of the trash.
 
 trash="${XDG_DATA_HOME:-$HOME/.local/share}/Trash/files"
 

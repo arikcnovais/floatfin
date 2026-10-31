@@ -1,23 +1,14 @@
 #!/usr/bin/bash
 set -euo pipefail
 
-# Rewrites /usr/lib/os-release so Floatfin identifies itself everywhere:
-# Settings/About equivalents, the live installer, fastfetch, Cockpit,
-# DEFAULT_HOSTNAME and the boot experience.
+# Rewrite /usr/lib/os-release for Floatfin.
 #
-# The Fedora release is preserved from the base image, so this file keeps
-# working when a channel moves to a newer Fedora. The channel name is inferred
-# from VERSION_ID:
+# The Fedora release comes from the base image. The channel is inferred from
+# VERSION_ID: 44 is stable, 45 is latest, and anything else falls back to stable.
 #
-#   44 -> stable
-#   45 -> latest
-#
-# An older base falls back to stable, so the file keeps working on a 43 build.
-#
-# Overridable via the environment for testing or for an out-of-tree build:
-# IMAGE_NAME, IMAGE_ID, IMAGE_HOSTNAME, RELEASE_TYPE, IMAGE_HOME_URL,
-# IMAGE_DOCUMENTATION_URL, IMAGE_SUPPORT_URL, IMAGE_BUG_REPORT_URL,
-# OUT_OS_RELEASE and BASE_OS_RELEASE.
+# Overridable for testing: IMAGE_NAME, IMAGE_ID, IMAGE_HOSTNAME, RELEASE_TYPE,
+# IMAGE_HOME_URL, IMAGE_DOCUMENTATION_URL, IMAGE_SUPPORT_URL,
+# IMAGE_BUG_REPORT_URL, OUT_OS_RELEASE and BASE_OS_RELEASE.
 
 BASE_OS_RELEASE="${BASE_OS_RELEASE:-/etc/os-release}"
 OUT_OS_RELEASE="${OUT_OS_RELEASE:-/usr/lib/os-release}"

@@ -1,4 +1,4 @@
-# Floatfin — Starship prompt for bash, zsh and fish.
+# Floatfin Starship prompt for bash, zsh and fish.
 #
 # One prompt in every shell, in the Floatfin palette (the same sky, mint amber
 # and violet the fastfetch card and the Waybar use). The shell integration reads
@@ -14,8 +14,13 @@ add_newline = false
 command_timeout = 1000
 palette = "floatfin"
 
+# Starship's `os` module only accepts its own fixed list of operating systems
+# in `[os.symbols]`, and `Floatfin` is not one of them: a custom key there is a
+# hard config error that makes Starship fall back to its default prompt. The
+# name is therefore part of the format string itself, which renders in every
+# shell, over SSH and in the Linux console without a Nerd Font.
 format = """
-$os$username$hostname$directory$git_branch$git_status\
+[floatfin](bold sky) $username$hostname$directory$git_branch$git_status\
 $python$nodejs$rust$golang$java$docker_context\
 $cmd_duration$line_break$character"""
 
@@ -27,16 +32,6 @@ violet = "#c084fc"
 pink = "#f472b6"
 teal = "#2dd4bf"
 slate = "#64748b"
-
-[os]
-format = "[$symbol]($style)"
-style = "bold sky"
-
-[os.symbols]
-# /usr/lib/os-release sets ID=floatfin, so the prompt says so instead of naming
-# Fedora, whose logo Starship would otherwise print here.
-Floatfin = "floatfin"
-Fedora = "fedora"
 
 [username]
 show_always = false

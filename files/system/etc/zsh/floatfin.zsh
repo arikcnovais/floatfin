@@ -13,7 +13,7 @@ if [[ -n "${FLOATFIN_ZSH_LOADED-}" ]]; then
 fi
 typeset -g FLOATFIN_ZSH_LOADED=1
 
-# ─── History ─────────────────────────────────────────────────────────────────
+# History
 HISTFILE="${HISTFILE:-$HOME/.zsh_history}"
 HISTSIZE=100000
 SAVEHIST=100000
@@ -28,7 +28,7 @@ setopt hist_save_no_dups
 setopt hist_verify
 setopt share_history
 
-# ─── Shell behaviour ─────────────────────────────────────────────────────────
+# Shell behaviour
 setopt autocd
 setopt auto_pushd
 setopt pushd_ignore_dups
@@ -46,7 +46,7 @@ bindkey '^[[B' history-search-forward
 bindkey '^[[H' beginning-of-line
 bindkey '^[[F' end-of-line
 
-# ─── Completion ──────────────────────────────────────────────────────────────
+# Completion
 autoload -Uz compinit
 compinit -i
 
@@ -61,7 +61,7 @@ zstyle ':completion:*' squeeze-slashes true
 zstyle ':completion:*' completer _expand _complete _correct _approximate
 zstyle ':completion:*' ignored-patterns '*.o|*.pyc|__pycache__'
 
-# ─── Short names ─────────────────────────────────────────────────────────────
+# Short names
 if [[ ! -e "${HOME}/.config/floatfin/no-aliases" ]]; then
     alias ls='eza --icons --group-directories-first'
     alias ll='eza -l --icons --group-directories-first --git'
@@ -128,7 +128,41 @@ extract() {
     esac
 }
 
-# ─── Plugins ─────────────────────────────────────────────────────────────────
+# fzf helpers with the same names the fish functions use, so the three shells
+# do not disagree about what `fzf_cd` and `fzf_edit` mean.
+fzf_cd() {
+    local dir
+
+    (( $+commands[fzf] )) || { print -u2 'fzf_cd: fzf is not installed'; return 1; }
+
+    if (( $+commands[fd] )); then
+        dir="$(fd --type d --hidden --exclude .git 2>/dev/null \
+            | fzf --height 40% --reverse --prompt 'cd> ')"
+    else
+        dir="$(find . -type d -not -path '*/.git/*' 2>/dev/null \
+            | fzf --height 40% --reverse --prompt 'cd> ')"
+    fi
+
+    [[ -n "$dir" ]] && cd -- "$dir"
+}
+
+fzf_edit() {
+    local file editor="${EDITOR:-nano}"
+
+    (( $+commands[fzf] )) || { print -u2 'fzf_edit: fzf is not installed'; return 1; }
+
+    if (( $+commands[fd] )); then
+        file="$(fd --type f --hidden --exclude .git 2>/dev/null \
+            | fzf --height 40% --reverse --prompt 'edit> ')"
+    else
+        file="$(find . -type f -not -path '*/.git/*' 2>/dev/null \
+            | fzf --height 40% --reverse --prompt 'edit> ')"
+    fi
+
+    [[ -n "$file" ]] && sh -c "$editor \"\$1\"" sh "$file"
+}
+
+# Plugins
 if [ -r /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh ]; then
     ZSH_AUTOSUGGEST_HIGHLIGHT_STYLE='fg=#64748b'
     ZSH_AUTOSUGGEST_STRATEGY=(history completion)
@@ -136,16 +170,20 @@ if [ -r /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh ]; then
     . /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh
 fi
 if [ -r /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh ]; then
+    # Source first: zsh-syntax-highlighting declares ZSH_HIGHLIGHT_STYLES as an
+    # associative array. Assigning to it before that happens turns it into a
+    # plain array, and every `ZSH_HIGHLIGHT_STYLES[command]=...` line then fails
+    # with "assignment to invalid subscript range" on zsh 5.9.
+    . /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
     ZSH_HIGHLIGHT_HIGHLIGHTERS=(main brackets pattern)
     ZSH_HIGHLIGHT_STYLES[command]='fg=#38bdf8,bold'
     ZSH_HIGHLIGHT_STYLES[builtin]='fg=#38bdf8,bold'
     ZSH_HIGHLIGHT_STYLES[alias]='fg=#34d399'
     ZSH_HIGHLIGHT_STYLES[path]='fg=#2dd4bf,underline'
     ZSH_HIGHLIGHT_STYLES[globbing]='fg=#fbbf24'
-    . /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
 fi
 
-# ─── Tools ───────────────────────────────────────────────────────────────────
+# Tools
 if (( $+commands[zoxide] )); then
     eval "$(zoxide init zsh)"
 fi
@@ -156,7 +194,7 @@ if [ -r /usr/share/fzf/shell/key-bindings.zsh ]; then
     . /usr/share/fzf/shell/key-bindings.zsh
 fi
 
-# ─── Prompt ──────────────────────────────────────────────────────────────────
+# Prompt
 # Starship replaces the hand-written prompt so bash, zsh and fish show the same
 # one. The plain prompt stays as the fallback when Starship is missing.
 if (( $+commands[starship] )); then

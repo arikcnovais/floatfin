@@ -1,5 +1,5 @@
 # shellcheck shell=sh
-# Floatfin environment — shared by bash and zsh, login and non-login shells.
+# Floatfin environment, shared by bash and zsh, login and non-login shells.
 #
 # Environment only. Aliases and shell-specific initialisation live in
 # /etc/profile.d/floatfin-shell.sh (bash/zsh), /etc/zsh/floatfin.zsh and

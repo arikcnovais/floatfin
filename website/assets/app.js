@@ -1,11 +1,11 @@
-/* Floatfin — website behavior
+/* Floatfin website behavior
    Fetch the latest successful "Build Live ISOs" workflow artifact from the
    GitHub Actions API and power the download card with it, plus recent commits.
    No secrets, no frameworks; all text goes in via textContent.
 
-   If the repository is private the unauthenticated API won't answer — the
-   page then gracefully falls back to linking the CI runs page, or to an
-   optional hand-maintained latest-iso.json placed next to this page:
+   If the repository is private, the unauthenticated API will not answer.
+   The page then links to the CI runs page, or uses an optional
+   latest-iso.json placed next to this page:
      { "name": "...", "url": "...", "size": 123456, "built": "2026-09-21T00:00:00Z", "expires": "2026-09-28T00:00:00Z" }
    */
 
@@ -53,7 +53,7 @@
     return "expires in " + days + " day" + (days === 1 ? "" : "s");
   }
 
-  /* --- Download card ---------------------------------------------------- */
+  /* Download card */
 
   function render(card, title, meta, downloadData) {
     var titleEl = $id("iso-title");
@@ -90,7 +90,7 @@
     render(card, message, null, { runsHref: runsHref });
   }
 
-  // Optional hand-maintained override beats the live query when it exists.
+  // Use latest-iso.json when it exists.
   function tryOverride() {
     return fetch("latest-iso.json", { cache: "no-store" }).then(function (res) {
       if (!res.ok) { throw new Error("no override"); }
@@ -126,9 +126,7 @@
             card,
             "Latest build: " + arts[0].name,
             "run #" + run.run_number + " · built " + fmtDate(arts[0].created_at) + " · " + fmtBytes(arts[0].size_in_bytes) + " · " + fmtLifetime(arts[0].expires_at),
-            // Artifact archive URLs require authentication. The public run page
-            // is the reliable download entry point; GitHub shows the artifact
-            // there to anyone signed in.
+            // Artifact archives require authentication, so link to the run page.
             { href: run.html_url, runsHref: API + "/actions/workflows/" + ISO_WORKFLOW + "/runs" }
           );
           return true;
@@ -136,11 +134,11 @@
       })
       .catch(function (err) {
         if (err && err.status === 403) {
-          renderError("The GitHub API rate limit is exhausted right now — try again later, or check the CI runs directly.", API + "/actions/workflows/" + ISO_WORKFLOW + "/runs");
+          renderError("The GitHub API rate limit is exhausted. Try again later, or check the CI runs directly.", API + "/actions/workflows/" + ISO_WORKFLOW + "/runs");
         } else if (err && err.status === 404) {
-          renderError("The repo is private or the workflow moved — browse the CI runs directly, or run the Build Live ISOs workflow to mint a fresh artifact.", API + "/actions/workflows/" + ISO_WORKFLOW + "/runs");
+          renderError("The repo is private or the workflow moved. Browse the CI runs directly, or run the Build Live ISOs workflow.", API + "/actions/workflows/" + ISO_WORKFLOW + "/runs");
         } else {
-          renderError("No downloadable artifact found yet — run the Build Live ISOs workflow, then download the artifact from its run page.", API + "/actions/workflows/" + ISO_WORKFLOW + "/runs");
+          renderError("No downloadable artifact found yet. Run the Build Live ISOs workflow, then download the artifact from its run page.", API + "/actions/workflows/" + ISO_WORKFLOW + "/runs");
         }
         return false;
       });
@@ -153,7 +151,7 @@
     tryOverride().then(function (used) { if (!used) liveFetch(); });
   }
 
-  /* --- Latest commits --------------------------------------------------- */
+  /* Latest commits */
 
   function loadCommits() {
     var list = $id("commits");
@@ -187,7 +185,7 @@
     });
   }
 
-  /* --- Light / dark mode ------------------------------------------------------- */
+  /* Light and dark mode */
 
   function initTheme() {
     var root = document.documentElement;

@@ -6,7 +6,7 @@
 # to /home/linuxbrew on first boot through brew-setup.service, so the image
 # itself stays read-only and /home is never touched at build time. `brew
 # update` and `brew upgrade` then run from timers, and Homebrew is prepended to
-# PATH for interactive, non-root shells only — a formula can never shadow a
+# PATH for interactive, non-root shells only, so a formula cannot shadow a
 # system tool for scripts, systemd units or the session itself.
 #
 # Formulae cannot be installed at build time, because Homebrew's prefix lives in

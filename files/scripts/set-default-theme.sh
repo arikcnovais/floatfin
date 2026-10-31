@@ -1,24 +1,11 @@
 #!/usr/bin/bash
 set -euo pipefail
 
-# Make the Deepin themes the desktop default.
+# Set Deepin GTK and icon themes as the desktop default.
 #
-# deepin-gtk-theme ships /usr/share/themes/deepin and /usr/share/themes/deepin-dark
-# (GTK 2 and GTK 3), and deepin-icon-theme ships several icon sets: bloom,
-# bloom-dark, bloom-classic, bloom-classic-dark, Sea and vintage. This picks the
-# dark pair for the dark Floatfin desktop and writes it everywhere a themed app
-# looks:
-#
-#   /etc/dconf/db/local.d/00-floatfin-gtk   dconf defaults (GTK 3 and GTK 4)
-#   /etc/gtk-3.0/settings.ini               apps that read the file directly
-#   /etc/gtk-4.0/settings.ini               the same for GTK 4
-#   /etc/floatfin/theme                     what was chosen, for the wrappers
-#
-# If a package was skipped (skip-unavailable on an older channel), the existing
-# Adwaita/Papirus defaults are kept instead of leaving the desktop with a theme
-# name that does not exist.
-#
-# Every path is overridable, so the checks can run against a checkout.
+# Writes dconf defaults, both settings.ini files and /etc/floatfin/theme. If a
+# Deepin package is missing, the Adwaita/Papirus defaults stay. Paths are
+# overridable for testing.
 
 THEME_FILE="${THEME_FILE:-/etc/floatfin/theme}"
 DCONF_FILE="${DCONF_FILE:-/etc/dconf/db/local.d/00-floatfin-gtk}"
@@ -58,11 +45,8 @@ if [[ "$icon_theme" != bloom* && "$icon_theme" != Sea ]]; then
     warn "deepin-icon-theme is not installed; keeping $icon_theme"
 fi
 
-# ─── dconf defaults ──────────────────────────────────────────────────────────
-# GTK prefers the dconf value over settings.ini whenever the interface schema
-# is available, and the Waybar dock, nwg-drawer, the notification centre and every
-# file dialog resolve their icons through it, so this is the file that decides
-# what the session actually looks like.
+# dconf defaults
+# GTK reads dconf before settings.ini, so this decides what the session looks like.
 
 mkdir -p "$(dirname "$DCONF_FILE")"
 cat >"$DCONF_FILE" <<EOF
@@ -75,7 +59,7 @@ icon-theme='$icon_theme'
 color-scheme='prefer-dark'
 EOF
 
-# ─── settings.ini ────────────────────────────────────────────────────────────
+# settings.ini
 
 set_ini_key() {
     local file="$1" key="$2" value="$3"
@@ -94,9 +78,7 @@ for file in "$GTK3_FILE" "$GTK4_FILE"; do
     set_ini_key "$file" gtk-application-prefer-dark-theme 1
 done
 
-# ─── Record for the wrappers ─────────────────────────────────────────────────
-# nwg-drawer is started with an explicit theme and icon theme, so it reads the
-# same names the rest of the session uses instead of hard-coded ones.
+# Record for the wrappers
 
 mkdir -p "$(dirname "$THEME_FILE")"
 {
@@ -105,10 +87,7 @@ mkdir -p "$(dirname "$THEME_FILE")"
     printf 'icon_theme=%s\n' "$icon_theme"
 } >"$THEME_FILE"
 
-# ─── Compile the dconf database ──────────────────────────────────────────────
-# Without this the drop-in above is never read: dconf serves /etc/dconf/db/local,
-# not local.d. The apply script also does it, which keeps a classic Fedora
-# install in step.
+# Compile the dconf database
 
 if [[ "$SKIP_DCONF_UPDATE" != yes ]] && command -v dconf >/dev/null 2>&1; then
     dconf update >/dev/null 2>&1 || warn "dconf update failed; the defaults may not apply"

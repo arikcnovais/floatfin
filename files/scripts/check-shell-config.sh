@@ -1,15 +1,10 @@
 #!/usr/bin/bash
 set -euo pipefail
 
-# Verify the shell layer a login depends on, at build time.
+# Check the shell configuration at build time.
 #
-# This runs after files/system has been copied into the image and after the
-# terminal packages are installed. It checks syntax only — nothing here starts a
-# shell — so a typo in the prompt, the fish integration or the fastfetch card
-# fails the build instead of breaking every terminal on the installed system.
-#
-# Every path is overridable, so the same checks can run against a checkout
-# instead of an installed image (see the CI workflow).
+# This only parses files; it does not start a shell. Paths are overridable so
+# CI can run the same checks against a checkout.
 STARSHIP_CONFIG_FILE="${STARSHIP_CONFIG_FILE:-/etc/starship.toml}"
 FASTFETCH_CONFIG_FILE="${FASTFETCH_CONFIG_FILE:-/etc/fastfetch/config.jsonc}"
 ZSH_CONFIG_FILE="${ZSH_CONFIG_FILE:-/etc/zsh/floatfin.zsh}"
@@ -35,7 +30,7 @@ warn() {
     warnings=$((warnings + 1))
 }
 
-# ─── Prompt ──────────────────────────────────────────────────────────────────
+# Prompt
 
 if [[ ! -r "$STARSHIP_CONFIG_FILE" ]]; then
     fail "$STARSHIP_CONFIG_FILE is missing; the shells have no prompt"
@@ -58,11 +53,7 @@ PY
     fi
 fi
 
-# ─── Login card ──────────────────────────────────────────────────────────────
-#
-# /etc/fastfetch/config.jsonc is a link to the card shipped in
-# /usr/share/floatfin, so a missing target means plain `fastfetch` is back to
-# the built-in default, which is exactly what this link exists to prevent.
+# Login card
 
 if [[ ! -e "$FASTFETCH_CONFIG_FILE" ]]; then
     fail "$FASTFETCH_CONFIG_FILE does not resolve; plain fastfetch would show the built-in card"
@@ -83,7 +74,7 @@ then
     fail "$FASTFETCH_CONFIG_FILE is not valid JSONC"
 fi
 
-# ─── Shell files ─────────────────────────────────────────────────────────────
+# Shell files
 
 for file in "$SHELL_SCRIPT" "$PROFILE_DIR/floatfin-env.sh" \
     "$PROFILE_DIR/floatfin-greeting.sh" "$BASH_COMPLETION_FILE"; do
@@ -113,7 +104,7 @@ else
     done < <(find $FISH_DIRS -type f -name '*.fish' 2>/dev/null)
 fi
 
-# ─── Default shell ───────────────────────────────────────────────────────────
+# Default shell
 
 if [[ ! -x "$DEFAULT_SHELL_SCRIPT" ]]; then
     fail "$DEFAULT_SHELL_SCRIPT is missing or not executable"
@@ -125,8 +116,7 @@ if ! grep -qx '/usr/bin/fish' "$SHELLS_FILE" 2>/dev/null; then
     fail "$SHELLS_FILE does not list /usr/bin/fish, so chsh would refuse it"
 fi
 
-# Starship itself is allowed to be missing on a channel where the COPR has no
-# build yet; the shells fall back to their own prompt, so that is a warning.
+# Starship may be missing on a channel where the COPR has no build yet.
 if ! command -v starship >/dev/null 2>&1; then
     warn "starship is not installed; the shells use their built-in prompt"
 fi

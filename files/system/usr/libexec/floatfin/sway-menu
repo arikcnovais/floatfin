@@ -1,12 +1,7 @@
 #!/usr/bin/bash
-# floatfin sway menu — the same choices as `floatfin sway`, as a launcher menu.
+# floatfin sway menu: the same choices as `floatfin sway`, as a menu.
 #
-# Opened by Super + Shift + m, by the gear on the bar, or with
-# `floatfin sway menu`. Every entry is a normal `floatfin sway` call, so the
-# menu and the command line can never drift apart.
-#
-# wofi is the launcher the image ships; rofi is used when it is installed
-# instead. Without either, the menu exits and prints the command to use.
+# Every entry calls the CLI, so the menu and the command line stay in sync.
 
 set -uo pipefail
 
@@ -16,7 +11,7 @@ menu() {
     local prompt="${1:-Floatfin settings}"
 
     if command -v wofi >/dev/null 2>&1; then
-        wofi --dmenu --insensitive --prompt "$prompt" --width 360 --height 520
+        wofi --dmenu --insensitive --prompt "$prompt" --width 360 --height 620
     elif command -v rofi >/dev/null 2>&1; then
         rofi -dmenu -i -p "$prompt" -theme-str 'window {width: 26em;}'
     else
@@ -38,9 +33,7 @@ show_in_terminal() {
     fi
 }
 
-# Wallpapers get their own list: the shipped collection is read from the image,
-# so a new wallpaper in a later release shows up here without touching this
-# script. The actions on top apply to whatever is showing now.
+# Read the wallpaper list from the image, so new files show up here.
 wallpaper_menu() {
     local choice
 
@@ -71,9 +64,16 @@ entries() {
     cat <<'EOF'
 Wallpaper: next
 Wallpaper: random
-Wallpaper: choose…
+Wallpaper: choose...
 Wallpaper: default
 Wallpaper: show current
+Appearance: light mode
+Appearance: dark mode
+Appearance: toggle mode
+Appearance: GTK theme...
+Appearance: icon theme...
+Appearance: show current
+Appearance: reset
 Layout: cycle
 Layout: tile
 Layout: tabbed
@@ -119,9 +119,16 @@ while true; do
     case "$choice" in
         "Wallpaper: next") "$FLOATFIN" wallpaper next ;;
         "Wallpaper: random") "$FLOATFIN" wallpaper random ;;
-        "Wallpaper: choose…") wallpaper_menu ;;
+        "Wallpaper: choose...") wallpaper_menu ;;
         "Wallpaper: default") "$FLOATFIN" wallpaper default ;;
         "Wallpaper: show current") show_in_terminal "$FLOATFIN wallpaper current" ;;
+        "Appearance: light mode") "$FLOATFIN" appearance mode light ;;
+        "Appearance: dark mode") "$FLOATFIN" appearance mode dark ;;
+        "Appearance: toggle mode") "$FLOATFIN" appearance mode toggle ;;
+        "Appearance: GTK theme...") "$FLOATFIN" appearance theme choose ;;
+        "Appearance: icon theme...") "$FLOATFIN" appearance icons choose ;;
+        "Appearance: show current") show_in_terminal "$FLOATFIN appearance show" ;;
+        "Appearance: reset") "$FLOATFIN" appearance reset ;;
         "Layout: cycle") "$FLOATFIN" sway layout cycle ;;
         "Layout: tile") "$FLOATFIN" sway layout tile ;;
         "Layout: tabbed") "$FLOATFIN" sway layout tabbed ;;

@@ -1,5 +1,5 @@
 // -*- mode: jsonc -*-
-// Floatfin Waybar — upstream Waybar's default layout, extended.
+// Floatfin Waybar: upstream Waybar's default layout, extended.
 //
 // Fedora Sway does not ship a Waybar theme of its own: sway-config-fedora only
 // sets `bar { swaybar_command waybar }`, so Fedora Sway shows the plain default
@@ -44,7 +44,7 @@
         "custom/power"
     ],
 
-    // Buttons ---------------------------------------------------------------
+    // Buttons
     // The launcher mirrors Super + d; right-click opens the application grid.
     "custom/launcher": {
         "format": "\uf303",
@@ -82,7 +82,7 @@
         "on-click": "/usr/libexec/floatfin/sway-menu"
     },
 
-    // Sway modules ----------------------------------------------------------
+    // Sway modules
     "sway/workspaces": {
         "disable-scroll": false,
         "all-outputs": true,
@@ -108,7 +108,7 @@
         "tooltip-format": "{name}"
     },
 
-    // System ----------------------------------------------------------------
+    // System
     "idle_inhibitor": {
         "format": "{icon}",
         "format-icons": {

@@ -1,5 +1,5 @@
 /*
- * Floatfin launcher — the Waybar surface.
+ * Floatfin launcher: the Waybar surface.
  *
  * Fedora Sway launches applications with rofi, and Waybar draws the bar, so
  * both should look like the same desktop: flat slate, square corners, white

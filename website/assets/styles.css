@@ -1,9 +1,7 @@
-/* Floatfin — stylesheet.
+/* Floatfin stylesheet.
  *
- * A paper page: warm off-white, near-black ink, one teal accent taken from the
- * wallpapers. Serif for headings, system sans for text, monospace only for
- * commands and file names. No gradients, no shadows, no rounded cards, no
- * animation beyond the link underline.
+ * Paper page: warm off-white, near-black text, one teal accent from the
+ * wallpapers. Serif headings, system sans text, monospace for commands.
  */
 
 :root {
@@ -164,7 +162,7 @@ pre code {
     color: var(--paper);
 }
 
-/* Header ------------------------------------------------------------- */
+/* Header */
 
 .masthead {
     border-bottom: 1px solid var(--line);
@@ -227,7 +225,7 @@ pre code {
     border-color: var(--ink);
 }
 
-/* Intro -------------------------------------------------------------- */
+/* Intro */
 
 .intro {
     display: grid;
@@ -309,7 +307,7 @@ pre code {
     color: var(--muted);
 }
 
-/* The photograph band ------------------------------------------------ */
+/* The photograph band */
 
 .shot {
     margin: 0;
@@ -335,7 +333,7 @@ pre code {
     font-size: 0.78rem;
 }
 
-/* Sections ----------------------------------------------------------- */
+/* Sections */
 
 .band {
     padding: 3.6rem 0;
@@ -368,7 +366,7 @@ pre code {
     color: var(--ink);
 }
 
-/* Keys --------------------------------------------------------------- */
+/* Keys */
 
 .key-grid {
     display: grid;
@@ -397,7 +395,7 @@ pre code {
     padding: 0.18rem 0;
 }
 
-/* Wallpapers --------------------------------------------------------- */
+/* Wallpapers */
 
 .group {
     font-family: var(--sans);
@@ -452,7 +450,7 @@ pre code {
     max-width: 60ch;
 }
 
-/* Table -------------------------------------------------------------- */
+/* Table */
 
 .table-wrap {
     overflow-x: auto;
@@ -484,7 +482,7 @@ td code {
     font-size: 0.85rem;
 }
 
-/* Download ----------------------------------------------------------- */
+/* Download */
 
 .iso {
     border: 1px solid var(--line);
@@ -532,7 +530,7 @@ td code {
     margin-bottom: 0.55rem;
 }
 
-/* Changes ------------------------------------------------------------ */
+/* Changes */
 
 .commits {
     list-style: none;
@@ -574,7 +572,7 @@ td code {
     text-decoration: underline;
 }
 
-/* Footer ------------------------------------------------------------- */
+/* Footer */
 
 .footer {
     border-top: 1px solid var(--line);
@@ -637,7 +635,7 @@ td code {
     color: var(--muted);
 }
 
-/* Small screens ------------------------------------------------------ */
+/* Small screens */
 
 @media (max-width: 50rem) {
     body {

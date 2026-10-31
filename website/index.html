@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Floatfin — Fedora Sway Atomic, set up</title>
-  <meta name="description" content="An unofficial Fedora Sway Atomic image with the desktop already configured: Sway drop-ins, the Fedora Waybar, a Deepin-style dock, GTK apps, codecs, Deepin themes and fish as the login shell. Two channels, bootc updates.">
+  <title>Floatfin: a Fedora Sway Atomic image with the desktop set up</title>
+  <meta name="description" content="A personal Fedora Sway Atomic image with the desktop already configured: Sway drop-ins, the Fedora Waybar, a Deepin-style dock, GTK apps, codecs, Deepin themes and fish as the login shell. Two channels, bootc updates.">
   <meta name="color-scheme" content="light dark">
   <link rel="icon" type="image/png" href="assets/img/favicon.png">
-  <meta property="og:title" content="Floatfin — Fedora Sway Atomic, set up">
+  <meta property="og:title" content="Floatfin: a Fedora Sway Atomic image with the desktop set up">
   <meta property="og:description" content="Fedora Sway Atomic with the desktop, the shell and the themes already in the image.">
   <meta property="og:image" content="https://raw.githubusercontent.com/arikcnovais/floatfin/main/website/assets/img/og.jpg">
   <meta property="og:type" content="website">
@@ -41,7 +41,7 @@
   <main id="top">
     <section class="shell intro">
       <div class="intro-title">
-        <h1>Fedora Sway Atomic, set up before you log in.</h1>
+        <h1>A Fedora Sway Atomic image with the desktop already set up.</h1>
         <dl class="facts">
           <div><dt>stable</dt><dd>Fedora 44, daily</dd></div>
           <div><dt>latest</dt><dd>Fedora 44, daily</dd></div>
@@ -50,9 +50,9 @@
       <div class="intro-body">
         <p>
           Floatfin is a personal image built on Fedora Sway Atomic. Fedora's session,
-          Waybar, rofi and keybindings are all still there. What the image adds is the
-          evening of work after the install: a dock, an application drawer, notifications
-          with clipboard history, a lock screen, GTK applications, the codecs, a Deepin
+          Waybar, rofi and keybindings are all still there. The image adds the setup
+          work after an install: a dock, an application drawer, notifications with
+          clipboard history, a lock screen, GTK applications, the codecs, a Deepin
           theme and icon set, and fish as the login shell.
         </p>
         <p>
@@ -77,7 +77,7 @@
     </figure>
 
     <section class="shell band" id="inside">
-      <h2>What is in it</h2>
+      <h2>What is inside</h2>
       <div class="two-col">
         <article>
           <h3>Sway drop-ins, not patches</h3>
@@ -99,13 +99,13 @@
           </p>
         </article>
         <article>
-          <h3>Settings that are a command</h3>
+          <h3>Settings from the command line</h3>
           <p>
             Layout, gaps, borders, smart gaps, focus follows mouse, bar position, dock
-            behaviour, keyboard layout, night light and the wallpaper are
-            <code>floatfin</code> commands, or one menu away with
-            <code>floatfin tweaks</code>. Choices live in
-            <code>~/.config/sway/config.d/</code> and survive an update.
+            behaviour, keyboard layout, night light, light/dark mode, the GTK theme,
+            the icon theme and the wallpaper are <code>floatfin</code> commands, or one
+            menu away with <code>floatfin tweaks</code>. Choices live in
+            <code>~/.config/floatfin/</code> and survive an update.
           </p>
         </article>
         <article>
@@ -179,7 +179,7 @@
           <ul class="keys">
             <li><kbd>Super</kbd>+<kbd>h</kbd> <kbd>j</kbd> <kbd>k</kbd> <kbd>l</kbd> focus, or the arrows</li>
             <li>with <kbd>Shift</kbd>: move the window instead</li>
-            <li><kbd>Super</kbd>+<kbd>1</kbd>…<kbd>0</kbd> workspace</li>
+            <li><kbd>Super</kbd>+<kbd>1</kbd>...<kbd>0</kbd> workspace</li>
             <li>with <kbd>Shift</kbd>: move a window there</li>
             <li><kbd>Super</kbd>+<kbd>b</kbd> / <kbd>v</kbd> split, <kbd>Super</kbd>+<kbd>e</kbd> toggle</li>
             <li><kbd>Super</kbd>+<kbd>q</kbd> close, <kbd>Super</kbd>+<kbd>x</kbd> exit</li>
@@ -202,7 +202,7 @@
     </section>
 
     <section class="shell band" id="wallpapers">
-      <h2>The wallpapers</h2>
+      <h2>Wallpapers</h2>
       <p class="lead">
         47 files in <code>/usr/share/backgrounds/floatfin/</code>. The desktop and
         lock screen use one of them, the greeter another; the rest is one
@@ -419,7 +419,7 @@
         <code>random</code> cycle, and the choice is applied again at login. The same list is
         in the settings menu (<kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>m</kbd>), under
         <em>Wallpaper</em>. To use a picture of your own, write an
-        <code>output * bg …</code> line into <code>~/.config/sway/config.d/</code>.
+        <code>output * bg ...</code> line into <code>~/.config/sway/config.d/</code>.
       </p>
     </section>
 
@@ -463,7 +463,7 @@
       </p>
 
       <div class="iso" id="iso-card" aria-live="polite">
-        <p class="iso-title" id="iso-title">Looking for the last successful build…</p>
+        <p class="iso-title" id="iso-title">Looking for the last successful build...</p>
         <p class="iso-meta" id="iso-meta" hidden></p>
         <p class="iso-actions">
           <a class="btn" id="iso-download" hidden target="_blank" rel="noopener noreferrer">Open the latest ISO build</a>
@@ -496,7 +496,7 @@ systemctl reboot</code></pre>
       <div class="two-col">
         <div>
           <ul class="commits" id="commits" aria-live="polite">
-            <li>Loading commits…</li>
+            <li>Loading commits...</li>
           </ul>
           <p class="note"><a href="https://github.com/arikcnovais/floatfin/commits/main" target="_blank" rel="noopener noreferrer">All commits</a></p>
         </div>

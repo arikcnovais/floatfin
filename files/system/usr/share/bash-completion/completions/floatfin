@@ -1,5 +1,5 @@
 # shellcheck shell=bash
-# bash completion for floatfin (wallpaper, keyboard and sway).
+# bash completion for floatfin (wallpaper, keyboard, night, appearance and sway).
 #
 # Installed in bash-completion's vendor directory, so an interactive bash picks
 # it up without any setup. Written without _init_completion so it still works
@@ -27,8 +27,38 @@ _floatfin() {
         fi
     }
 
+    complete_themes() {
+        local dir name
+        COMPREPLY=()
+        for dir in "${XDG_DATA_HOME:-$HOME/.local/share}/themes" "$HOME/.themes" \
+            /usr/local/share/themes /usr/share/themes; do
+            [[ -d "$dir" ]] || continue
+            for name in "$dir"/*/; do
+                [[ -d "$name" ]] || continue
+                name="${name%/}"
+                name="${name##*/}"
+                [[ "$name" == "$cur"* ]] && COMPREPLY+=("$name")
+            done
+        done
+    }
+
+    complete_icons() {
+        local dir name
+        COMPREPLY=()
+        for dir in "$HOME/.icons" "${XDG_DATA_HOME:-$HOME/.local/share}/icons" \
+            /usr/local/share/icons /usr/share/icons; do
+            [[ -d "$dir" ]] || continue
+            for name in "$dir"/*/; do
+                [[ -f "${name}index.theme" ]] || continue
+                name="${name%/}"
+                name="${name##*/}"
+                [[ "$name" == "$cur"* ]] && COMPREPLY+=("$name")
+            done
+        done
+    }
+
     if (( COMP_CWORD == 1 )); then
-        complete_words 'wallpaper keyboard night tweaks sway version help'
+        complete_words 'wallpaper keyboard night appearance tweaks sway version help'
         return 0
     fi
 
@@ -65,7 +95,7 @@ _floatfin() {
             esac
             return 0
             ;;
-        night | nightlight)
+        night | nightlight | gammastep)
             if (( COMP_CWORD == 2 )); then
                 complete_words 'show on off toggle set warmer cooler schedule reset help'
                 return 0
@@ -73,6 +103,30 @@ _floatfin() {
             case "${COMP_WORDS[2]}" in
                 schedule) complete_words 'off' ;;
                 set) complete_words '3500 4000 4500 5000' ;;
+            esac
+            return 0
+            ;;
+        appearance | theme)
+            if (( COMP_CWORD == 2 )); then
+                complete_words 'show mode theme icons reset help'
+                return 0
+            fi
+            case "${COMP_WORDS[2]}" in
+                mode) complete_words 'light dark toggle' ;;
+                theme)
+                    if (( COMP_CWORD == 3 )); then
+                        complete_words 'list set choose help'
+                    elif [[ "${COMP_WORDS[3]}" == set ]]; then
+                        complete_themes
+                    fi
+                    ;;
+                icons)
+                    if (( COMP_CWORD == 3 )); then
+                        complete_words 'list set choose help'
+                    elif [[ "${COMP_WORDS[3]}" == set ]]; then
+                        complete_icons
+                    fi
+                    ;;
             esac
             return 0
             ;;

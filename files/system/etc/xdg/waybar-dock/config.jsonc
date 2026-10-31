@@ -1,5 +1,5 @@
 // -*- mode: jsonc -*-
-// Floatfin dock — a second Waybar instance, along the bottom edge.
+// Floatfin dock: a second Waybar instance, along the bottom edge.
 //
 // It is a separate process from the Fedora bar at the top, with its own config
 // and stylesheet, so the Fedora look up there is untouched and this one can be
@@ -10,8 +10,8 @@
 // `width` is what makes it a dock: without it Waybar stretches the surface
 // across the whole output, which is a second taskbar. 720px holds the launcher,
 // three workspaces, a handful of windows and the right-hand buttons, and the
-// compositor centres it. Everything else — the colours, the fonts, the square
-// modules — is Fedora's own Waybar styling.
+// compositor centres it. Everything else (the colours, the fonts, the square
+// modules) is Fedora's own Waybar styling.
 //
 // The dock is attached to the bottom edge: no gap under it, and `exclusive`
 // keeps windows out of its strip instead of letting them draw underneath.
@@ -46,7 +46,7 @@
         "custom/shutdown"
     ],
 
-    // Launcher ---------------------------------------------------------------
+    // Launcher
     // Left click opens the application drawer, right click the launcher.
     "custom/launcher": {
         "format": "\uf00a",
@@ -55,14 +55,14 @@
         "on-click-right": "/usr/libexec/floatfin/menu"
     },
 
-    // Workspaces -------------------------------------------------------------
+    // Workspaces
     "sway/workspaces": {
         "format": "{name}",
         "disable-scroll": false,
         "all-outputs": false
     },
 
-    // Running applications ---------------------------------------------------
+    // Running applications
     "wlr/taskbar": {
         "format": "{icon}",
         "icon-size": 32,
@@ -73,7 +73,7 @@
         "on-click-right": "close"
     },
 
-    // Right-hand side --------------------------------------------------------
+    // Right-hand side
     "clock": {
         "format": "{:%H:%M}",
         "tooltip-format": "<big>{:%H:%M}</big>\n<tt><small>{calendar}</small></tt>"

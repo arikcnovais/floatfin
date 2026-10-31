@@ -17,7 +17,7 @@ fi
 FLOATFIN_SHELL_LOADED=1
 export FLOATFIN_SHELL_LOADED
 
-# ─── History ─────────────────────────────────────────────────────────────────
+# History
 # A shared, de-duplicated history is what zsh and fish already give out of the
 # box, so bash gets the same: appended instead of overwritten, duplicates
 # removed, no leading-space commands, and timestamps in `history`.
@@ -42,7 +42,7 @@ if [ -n "${BASH_VERSION-}" ]; then
     bind '"\e[B": history-search-forward' 2>/dev/null || true
 fi
 
-# ─── Short names ─────────────────────────────────────────────────────────────
+# Short names
 
 if [ ! -e "${HOME}/.config/floatfin/no-aliases" ]; then
     alias ls='eza --icons --group-directories-first'
@@ -71,13 +71,13 @@ if [ ! -e "${HOME}/.config/floatfin/no-aliases" ]; then
 fi
 
 # `neofetch` was the old name for this card and is no longer packaged, so the
-# command still works and still shows the Floatfin config — not a bare system
+# command still works and still shows the Floatfin config, not a bare system
 # report or a "command not found".
 if ! command -v neofetch >/dev/null 2>&1 && command -v fastfetch >/dev/null 2>&1; then
     neofetch() { fastfetch --config /usr/share/floatfin/fastfetch.jsonc "$@"; }
 fi
 
-# ─── Small functions ─────────────────────────────────────────────────────────
+# Small functions
 
 mkcd() {
     [ $# -eq 1 ] || { printf 'usage: mkcd <directory>\n' >&2; return 2; }
@@ -102,7 +102,44 @@ extract() {
     esac
 }
 
-# ─── Tools ───────────────────────────────────────────────────────────────────
+# fzf helpers, the same two the fish functions provide. They are guarded so a
+# shell without fzf still behaves normally instead of printing "command not
+# found" on a keypress.
+fzf_cd() {
+    local dir
+
+    command -v fzf >/dev/null 2>&1 \
+        || { printf 'fzf_cd: fzf is not installed\n' >&2; return 1; }
+
+    if command -v fd >/dev/null 2>&1; then
+        dir="$(fd --type d --hidden --exclude .git 2>/dev/null \
+            | fzf --height 40% --reverse --prompt 'cd> ')"
+    else
+        dir="$(find . -type d -not -path '*/.git/*' 2>/dev/null \
+            | fzf --height 40% --reverse --prompt 'cd> ')"
+    fi
+
+    [ -n "$dir" ] && cd -- "$dir"
+}
+
+fzf_edit() {
+    local file editor="${EDITOR:-nano}"
+
+    command -v fzf >/dev/null 2>&1 \
+        || { printf 'fzf_edit: fzf is not installed\n' >&2; return 1; }
+
+    if command -v fd >/dev/null 2>&1; then
+        file="$(fd --type f --hidden --exclude .git 2>/dev/null \
+            | fzf --height 40% --reverse --prompt 'edit> ')"
+    else
+        file="$(find . -type f -not -path '*/.git/*' 2>/dev/null \
+            | fzf --height 40% --reverse --prompt 'edit> ')"
+    fi
+
+    [ -n "$file" ] && sh -c "$editor \"\$1\"" sh "$file"
+}
+
+# Tools
 
 if [ -n "${BASH_VERSION-}" ]; then
     if command -v zoxide >/dev/null 2>&1; then
@@ -116,7 +153,7 @@ if [ -n "${BASH_VERSION-}" ]; then
     fi
 fi
 
-# ─── Prompt ──────────────────────────────────────────────────────────────────
+# Prompt
 # Starship reads /etc/starship.toml unless the user wrote a config of their own
 # or pointed STARSHIP_CONFIG somewhere else.
 
