@@ -1,0 +1,45 @@
+#!/usr/bin/bash
+set -euo pipefail
+
+# Start the dock: the second Waybar instance, along the bottom edge.
+#
+# The Fedora bar is started by the bar block in 90-bar.conf. This one is a plain
+# Waybar process with its own config and stylesheet, so it can look like the
+# Deepin 15 dock without touching the Fedora bar on top.
+#
+# The Sway autostart starts it once per session; `floatfin sway dock restart`
+# uses the same script. The pid file in the runtime directory stops a reload
+# from stacking a second dock, and is what `floatfin sway dock show|hide|toggle`
+# signals.
+
+WAYBAR="${FLOATFIN_DOCK_WAYBAR:-/usr/bin/waybar}"
+CONFIG="${FLOATFIN_DOCK_CONFIG:-/etc/xdg/waybar-dock/config.jsonc}"
+STYLE="${FLOATFIN_DOCK_STYLE:-/etc/xdg/waybar-dock/style.css}"
+runtime="${XDG_RUNTIME_DIR:-/tmp}/floatfin"
+pid_file="$runtime/dock.pid"
+log_dir="${XDG_CACHE_HOME:-$HOME/.cache}/floatfin"
+log_file="$log_dir/dock.log"
+
+mkdir -p "$runtime" "$log_dir"
+chmod 700 "$runtime" 2>/dev/null || true
+
+# Already running: a reload must not start a second dock.
+if [[ -r "$pid_file" ]]; then
+    pid="$(<"$pid_file")"
+    if [[ -n "$pid" ]] && kill -0 "$pid" 2>/dev/null; then
+        exit 0
+    fi
+    rm -f "$pid_file"
+fi
+
+if [[ ! -r "$CONFIG" ]]; then
+    printf 'floatfin: the dock config is missing: %s\n' "$CONFIG" >&2
+    exit 0
+fi
+
+# $$ survives the exec below, so the pid file always names the running Waybar.
+printf '%s\n' "$$" >"$pid_file"
+
+# Waybar writes its complaints here instead of losing them in the session
+# journal, which is what an empty dock usually needs to be diagnosed.
+exec "$WAYBAR" -c "$CONFIG" -s "$STYLE" 2>>"$log_file"

@@ -4,7 +4,7 @@
 # Papirus Dark icons, but GTK prefers the dconf value whenever the
 # org.gnome.desktop.interface schema is available. On a stock Fedora Sway
 # install nothing sets it, so it falls back to the schema default (Adwaita) and
-# the theme from settings.ini is ignored. nwg-dock is the clearest example: it
+# the theme from settings.ini is ignored. The Waybar dock is the clearest example: it
 # has no icon-theme flag of its own and follows whichever theme GTK reports.
 #
 # Setting the defaults here is what makes `deepin-dark` and `bloom-dark` the

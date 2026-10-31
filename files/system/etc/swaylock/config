@@ -2,7 +2,7 @@
 #
 # Users can override every value in $XDG_CONFIG_HOME/swaylock/config.
 
-image=/usr/share/backgrounds/floatfin/riolus-stance-drawn-by-nullma.png
+image=/usr/share/backgrounds/floatfin/pexels-costa-18483100.jpg
 scaling=fill
 color=0f172a
 

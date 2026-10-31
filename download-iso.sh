@@ -3,7 +3,7 @@
 # Usage:
 #   ./download-iso.sh [IMAGE_TAG] [OUTPUT_DIR]
 #
-#   IMAGE_TAG   gts (default), stable or latest
+#   IMAGE_TAG   stable (default) or latest
 #
 # Generates a live installer ISO locally from an already published Floatfin
 # image. This uses the archived build-container-installer image, which is still
@@ -17,8 +17,7 @@ usage() {
     cat <<'EOF'
 Usage: ./download-iso.sh [IMAGE_TAG]
 
-  IMAGE_TAG    image channel (default: gts):
-                 gts      Fedora 43, slow and conservative
+  IMAGE_TAG    image channel (default: stable):
                  stable   Fedora 44, the recommended channel
                  latest   Fedora 44, newest image build
 
@@ -46,14 +45,14 @@ if ! command -v podman >/dev/null 2>&1; then
 fi
 
 IMAGE_NAME=floatfin
-IMAGE_TAG=${1:-gts}
+IMAGE_TAG=${1:-stable}
 OUTPUT_DIR=${OUTPUT_DIR:-./output}
 VARIANT=${VARIANT:-Sericea}
 
 case "$IMAGE_TAG" in
-    gts | stable | latest) ;;
+    stable | latest) ;;
     *)
-        echo "error: unknown channel '$IMAGE_TAG' (expected gts, stable or latest)" >&2
+        echo "error: unknown channel '$IMAGE_TAG' (expected stable or latest)" >&2
         exit 1
         ;;
 esac

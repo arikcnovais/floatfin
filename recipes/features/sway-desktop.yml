@@ -12,13 +12,12 @@ modules:
         - sway-config-fedora
         - sway-systemd
         - xorg-x11-server-Xwayland
-        # Bar, launcher, dock, notifications and session UI
+        # Bar, launcher, dock (a second Waybar instance), notifications and UI
         - waybar
         - foot
         # Fedora Sway's launcher, themed like Waybar; wofi is the fallback
         - rofi-wayland
         - wofi
-        - nwg-dock
         - nwg-drawer
         - SwayNotificationCenter
         - wlogout

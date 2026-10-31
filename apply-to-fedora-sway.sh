@@ -139,7 +139,7 @@ install_packages() {
 
     install_group "sway-desktop" \
         sway sway-config-fedora sway-systemd xorg-x11-server-Xwayland \
-        waybar foot rofi wofi nwg-dock nwg-drawer SwayNotificationCenter \
+        waybar foot rofi wofi nwg-drawer SwayNotificationCenter \
         wlogout swaylock swayidle swaybg brightnessctl playerctl gammastep \
         grim slurp grimshot wl-clipboard cliphist \
         lxqt-policykit gnome-keyring gnome-keyring-pam libsecret \
@@ -269,7 +269,8 @@ copy_payload() {
     # Make sure the entry points are executable.
     chmod 755 /usr/bin/floatfin
     chmod 755 /usr/libexec/floatfin/menu \
-        /usr/libexec/floatfin/nwg-dock-start \
+        /usr/libexec/floatfin/dock-start \
+        /usr/libexec/floatfin/trash-state \
         /usr/libexec/floatfin/sway-menu \
         /usr/libexec/floatfin/toggle-waybar \
         /usr/libexec/floatfin/set-default-shell \

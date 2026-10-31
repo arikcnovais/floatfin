@@ -60,7 +60,7 @@ fi
 
 # ─── dconf defaults ──────────────────────────────────────────────────────────
 # GTK prefers the dconf value over settings.ini whenever the interface schema
-# is available, and nwg-dock, nwg-drawer, the notification centre and every
+# is available, and the Waybar dock, nwg-drawer, the notification centre and every
 # file dialog resolve their icons through it, so this is the file that decides
 # what the session actually looks like.
 

@@ -9,9 +9,10 @@ set -euo pipefail
 # working when a channel moves to a newer Fedora. The channel name is inferred
 # from VERSION_ID:
 #
-#   43 -> gts
 #   44 -> stable
 #   45 -> latest
+#
+# An older base falls back to stable, so the file keeps working on a 43 build.
 #
 # Overridable via the environment for testing or for an out-of-tree build:
 # IMAGE_NAME, IMAGE_ID, IMAGE_HOSTNAME, RELEASE_TYPE, IMAGE_HOME_URL,
@@ -38,7 +39,6 @@ IMAGE_HOSTNAME="${IMAGE_HOSTNAME:-floatfin}"
 
 if [[ -z "${RELEASE_TYPE:-}" ]]; then
     case "$BASE_VERSION_ID" in
-        43) RELEASE_TYPE=gts ;;
         44) RELEASE_TYPE=stable ;;
         45) RELEASE_TYPE=latest ;;
         *)  RELEASE_TYPE=stable ;;

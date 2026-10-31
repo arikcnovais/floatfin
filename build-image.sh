@@ -4,7 +4,7 @@
 # Usage:
 #   ./build-image.sh [recipe.yml]
 #
-# With no recipe, the gts image is built. Recipes live in recipes/.
+# With no recipe, the stable image is built. Recipes live in recipes/.
 
 set -euo pipefail
 
@@ -12,7 +12,7 @@ if [[ ${1:-} == "-h" || ${1:-} == "--help" ]]; then
     cat <<'EOF'
 Usage: ./build-image.sh [recipe.yml]
 
-  recipe.yml   BlueBuild recipe to build (default: recipes/floatfin-gts.yml)
+  recipe.yml   BlueBuild recipe to build (default: recipes/floatfin-stable.yml)
 
 Examples:
   ./build-image.sh
@@ -27,7 +27,7 @@ EOF
     exit 0
 fi
 
-recipe="${1:-recipes/floatfin-gts.yml}"
+recipe="${1:-recipes/floatfin-stable.yml}"
 
 if [[ ! -f "$recipe" ]]; then
     echo "error: recipe not found: $recipe" >&2

@@ -23,16 +23,13 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # All three Floatfin channels, one ISO each.
+          # Both Floatfin channels, one ISO each.
           - name: floatfin
             tag: stable
             label: Floatfin-Live
           - name: floatfin
             tag: latest
             label: Floatfin-Latest-Live
-          - name: floatfin
-            tag: gts
-            label: Floatfin-GTS-Live
     steps:
       - name: Free Disk Space (Ubuntu)
         uses: jlumbroso/free-disk-space@54081f138730dfa15788a46383842cd2f914a1be # v1.3.1

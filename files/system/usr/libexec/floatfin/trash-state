@@ -1,0 +1,28 @@
+#!/usr/bin/bash
+set -euo pipefail
+
+# The dock's trash button, as Waybar JSON.
+#
+# Waybar polls this module, so the icon and the tooltip follow what the trash
+# actually holds without a daemon. The count is the top level of the trash
+# folder, which is what a file manager shows.
+
+trash="${XDG_DATA_HOME:-$HOME/.local/share}/Trash/files"
+
+count=0
+if [[ -d "$trash" ]]; then
+    count="$(find "$trash" -mindepth 1 -maxdepth 1 -printf '.' 2>/dev/null | wc -c)"
+fi
+
+if (( count == 0 )); then
+    printf '{"text":"\\uf1f8","tooltip":"Trash is empty","class":"empty"}\n'
+    exit 0
+fi
+
+if (( count == 1 )); then
+    label="1 item"
+else
+    label="$count items"
+fi
+
+printf '{"text":"\\uf1f8","tooltip":"Trash: %s","class":"full"}\n' "$label"

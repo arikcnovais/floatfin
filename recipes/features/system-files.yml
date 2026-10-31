@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=https://schema.blue-build.org/module-stage-list-v1.json
 # Image signing plus the complete `/etc`, `/usr` and `/usr/share` payload that
-# makes Floatfin feel finished on first boot: Sway drop-ins, Waybar, nwg-dock,
-# GTK/Qt settings, shell integration, wallpapers and the Floatfin logo.
+# makes Floatfin feel finished on first boot: Sway drop-ins, the Waybar bar and
+# dock, GTK/Qt settings, shell integration, wallpapers and the Floatfin logo.
 modules:
   - type: signing
 

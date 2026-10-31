@@ -87,7 +87,7 @@ _floatfin() {
                 borders) complete_words 'none thin normal' ;;
                 toggle) complete_words 'smart-gaps smart-borders focus-follows-mouse' ;;
                 bar) complete_words 'top bottom show hide toggle' ;;
-                dock) complete_words 'autohide always toggle' ;;
+                dock) complete_words 'toggle restart status' ;;
             esac
             return 0
             ;;

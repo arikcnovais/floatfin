@@ -16,7 +16,7 @@
 #   floatfin wallpaper pictures    choose an image from the XDG pictures folder
 #   floatfin wallpaper desktop     choose an image from the XDG desktop folder
 #   floatfin wallpaper default     go back to the shipped default
-#                                 (riolus-stance-drawn-by-nullma.png)
+#                                 (pexels-costa-18483100.jpg)
 #   floatfin wallpaper restore     reapply the saved choice (used on login)
 #
 #   floatfin keyboard show         the layout in use and the saved settings
@@ -42,7 +42,7 @@
 #   floatfin sway borders <size>   none, thin or normal
 #   floatfin sway toggle <setting> smart gaps/borders, focus follows mouse
 #   floatfin sway bar <action>     top, bottom, show or hide
-#   floatfin sway dock <mode>      autohide, always or toggle
+#   floatfin sway dock <action>    toggle, restart or status
 #   floatfin sway doctor           check the session, config and bindings
 #   floatfin sway reset            drop the overrides and reload
 #   floatfin sway menu             the same choices, as a launcher menu
@@ -50,7 +50,7 @@
 set -euo pipefail
 
 WALLPAPER_DIR="${FLOATFIN_WALLPAPER_DIR:-/usr/share/backgrounds/floatfin}"
-DEFAULT_WALLPAPER="$WALLPAPER_DIR/riolus-stance-drawn-by-nullma.png"
+DEFAULT_WALLPAPER="$WALLPAPER_DIR/pexels-costa-18483100.jpg"
 # Folders offered by `floatfin wallpaper pick`, and searched by the
 # `pictures` and `desktop` shortcuts. xdg-user-dir is what every other desktop
 # uses to find them; when it is missing or unset the usual fallback applies.
@@ -453,7 +453,6 @@ sway_default() {
         smart_borders) printf '%s\n' on ;;
         focus_follows_mouse) printf '%s\n' no ;;
         bar_position) printf '%s\n' top ;;
-        dock_autohide) printf '%s\n' yes ;;
         *) printf '\n' ;;
     esac
 }
@@ -616,31 +615,71 @@ sway_bar() {
     esac
 }
 
-sway_dock() {
-    local value
+# The dock is a second Waybar instance (see /etc/xdg/waybar-dock), started by
+# the Sway autostart. Its pid file is what these commands signal: Waybar toggles
+# its own visibility on SIGUSR1, there is no separate show or hide.
+DOCK_PID_FILE="${XDG_RUNTIME_DIR:-/tmp}/floatfin/dock.pid"
 
-    value="$(sway_get dock_autohide)"
-    case "${1:-}" in
-        autohide) value=yes ;;
-        always) value=no ;;
-        toggle)
-            if [[ "$value" == yes ]]; then value=no; else value=yes; fi ;;
-        *) die "usage: floatfin sway dock autohide|always|toggle" ;;
+dock_pid() {
+    local pid=""
+
+    if [[ -r "$DOCK_PID_FILE" ]]; then
+        pid="$(<"$DOCK_PID_FILE")"
+    fi
+    if [[ -n "$pid" ]] && kill -0 "$pid" 2>/dev/null; then
+        printf '%s\n' "$pid"
+        return 0
+    fi
+    return 1
+}
+
+start_dock() {
+    command -v setsid >/dev/null 2>&1 \
+        && setsid /usr/libexec/floatfin/dock-start >/dev/null 2>&1 \
+        || /usr/libexec/floatfin/dock-start >/dev/null 2>&1
+}
+
+sway_dock() {
+    local pid action="${1:-toggle}"
+
+    case "$action" in
+        toggle | restart | status) ;;
+        *) die "usage: floatfin sway dock toggle|restart|status" ;;
     esac
 
-    sway_set dock_autohide "$value"
-
-    if [[ -n "${SWAYSOCK:-}" ]]; then
-        pkill -x -u "$USER" nwg-dock >/dev/null 2>&1 || true
-        sleep 0.3
-        setsid /usr/libexec/floatfin/nwg-dock-start >/dev/null 2>&1 &
+    if [[ "$action" == status ]]; then
+        if pid="$(dock_pid)"; then
+            printf 'dock: running (pid %s)\n' "$pid"
+        else
+            printf 'dock: stopped\n'
+        fi
+        return 0
     fi
 
-    if [[ "$value" == yes ]]; then
-        printf 'dock: hidden until the bottom edge is touched\n'
-    else
-        printf 'dock: always visible\n'
+    if [[ "$action" == restart ]]; then
+        if pid="$(dock_pid)"; then
+            kill "$pid" 2>/dev/null || true
+            # Waybar releases the layer surface on exit; restarting too early
+            # would leave two surfaces fighting for the same edge.
+            for _ in 1 2 3 4 5 6 7 8 9 10; do
+                kill -0 "$pid" 2>/dev/null || break
+                sleep 0.1
+            done
+        fi
+        start_dock
+        printf 'dock: restarted\n'
+        return 0
     fi
+
+    # toggle
+    if ! pid="$(dock_pid)"; then
+        start_dock
+        printf 'dock: started\n'
+        return 0
+    fi
+
+    kill -s USR1 "$pid" 2>/dev/null || die "could not signal the dock (pid $pid)"
+    printf 'dock: toggled\n'
 }
 
 sway_show() {
@@ -651,9 +690,14 @@ sway_show() {
     printf 'Session: %s\n' "$state"
     printf 'Settings: %s\n' "$SWAY_STATE"
     for key in gaps_inner gaps_outer border_px smart_gaps smart_borders \
-        focus_follows_mouse bar_position dock_autohide; do
+        focus_follows_mouse bar_position; do
         printf '  %-22s %s\n' "$key" "$(sway_get "$key")"
     done
+    if dock_pid >/dev/null; then
+        printf 'Dock: running (second Waybar instance)\n'
+    else
+        printf 'Dock: stopped (start it with `floatfin sway dock toggle`)\n'
+    fi
     if [[ -r "$KEYBOARD_DROPIN" ]]; then
         printf 'Keyboard: %s\n' "$KEYBOARD_DROPIN"
     fi
@@ -708,7 +752,7 @@ sway_doctor() {
         fail=1
     fi
 
-    for name in waybar nwg-dock swaync; do
+    for name in waybar swaync; do
         if pgrep -x "$name" >/dev/null 2>&1; then
             printf '  ok    %s is running\n' "$name"
         else
@@ -717,9 +761,17 @@ sway_doctor() {
         fi
     done
 
+    if dock_pid >/dev/null; then
+        printf '  ok    dock is running (second Waybar instance)\n'
+    else
+        printf '  FAIL  the dock is not running\n'
+        fail=1
+    fi
+
     printf 'Configuration\n'
     for file in "$SWAY_SYSTEM_DROPIN/00-floatfin.conf" "$SWAY_BINDINGS" \
-        /etc/xdg/waybar/config.jsonc; do
+        /etc/xdg/waybar/config.jsonc /etc/xdg/waybar-dock/config.jsonc \
+        /etc/xdg/waybar-dock/style.css; do
         if [[ -r "$file" ]]; then
             printf '  ok    %s\n' "$file"
         else
@@ -1622,7 +1674,7 @@ Commands:
   borders <size>        none, thin or normal
   toggle <setting>      smart_gaps, smart_borders, focus_follows_mouse
   bar <action>          top, bottom, show, hide or toggle
-  dock <mode>           autohide, always or toggle
+  dock <action>         toggle, restart or status
   doctor                Check the session, the config and every keybinding
   reset                 Remove the overrides and reload
   menu                  The same choices as a launcher menu

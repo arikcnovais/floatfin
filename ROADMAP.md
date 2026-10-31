@@ -7,9 +7,9 @@ This page is a plan, not a promise. Fedora release dates, package availability a
 ## Principles
 
 - **Fedora is the base.** Every channel is built from `quay.io/fedora-ostree-desktops/sway-atomic` and Fedora repositories. Two third-party repositories are used: RPM Fusion, for codecs, Steam and hardware video decode, and `atim/starship`, because Starship is not packaged in Fedora and one prompt is shared by bash, zsh and fish.
-- **Three channels, one desktop.** `gts`, `stable` and `latest` differ only in the Fedora version. A feature that works on one channel should work on all three.
+- **Two channels, one desktop.** `stable` and `latest` share the Fedora 44 base, and a feature that works on one channel should work on both.
 - **No custom meta-command.** System work belongs to `bootc`, `rpm-ostree`, `systemctl`, `swaymsg` and the desktop applications themselves. `floatfin` is the one exception and stays narrow: `wallpaper` wraps `swaymsg output '*' bg`, `keyboard` writes an XKB layout drop-in, `sway` writes desktop settings. It is not a package manager and does not switch shells.
-- **Configure, do not fork.** Sway, Waybar, nwg-dock and the rest are stock Fedora packages, extended through `/etc` drop-ins and XDG configuration.
+- **Configure, do not fork.** Sway, Waybar, foot and the rest are stock Fedora packages, extended through `/etc` drop-ins and XDG configuration.
 - **Measure before claiming.** Performance or memory improvements need numbers from real hardware.
 
 ## Done
@@ -17,20 +17,19 @@ This page is a plan, not a promise. Fedora release dates, package availability a
 ### Channels and builds
 
 - Retired the Budgie, Floatite, Silverblue, MacBook and latency editions, and every recipe, feature, script and asset that belonged only to them.
-- Three recipes now share one feature set:
-  - `floatfin-gts.yml` → Fedora 43, weekly.
+- Two recipes share one feature set:
   - `floatfin-stable.yml` → Fedora 44, daily.
   - `floatfin-latest.yml` → Fedora 44, daily.
 - `set-os-release.sh` derives the channel from the Fedora version, so moving a channel to a new Fedora release needs no recipe rewrite.
-- Image signing, cosign verification, the daily/weekly workflows and the three-ISO matrix are wired up.
+- Image signing, cosign verification, the daily workflow and the two-ISO matrix are wired up.
 
 ### Sway desktop
 
 - Eight drop-ins in `/etc/sway/config.d/` cover variables, input, window rules, look, keybindings, autostart, the bar and idle/lock.
 - The keymap is a superset of Fedora's: every Fedora default keeps its Fedora meaning, and Floatfin adds launchers, clipboard history, screenshots, multi-output movement, gaps and a power menu on keys Fedora leaves free. Closing a window, exiting the session and locking the screen need no Shift, and a resize mode with a Waybar mode indicator is part of it.
 - Waybar keeps Fedora's stock layout and stylesheet — flat bar, square modules, one colour per readout — expanded with a launcher, notifications, caffeine, power profile, disk, keyboard state, settings and power buttons.
-- nwg-dock is a flat shelf on the same surface as Waybar, pinned and styled on first login, with a Trash applet (pinned in place, including on pin lists that predate it) and autohide as a setting; nwg-drawer uses a matching stylesheet, opens Nemo or the current window manager, and takes its GTK and icon theme from the session.
-- `floatfin sway` configures the desktop at runtime — layout, gaps, borders, smart gaps and borders, focus-follows-mouse, bar position and dock behaviour — and persists each choice in `~/.config/sway/config.d/`, with a menu on Super + Shift + m and a `doctor` that checks every binding.
+- The dock is a second Waybar instance in `/etc/xdg/waybar-dock/`, styled after Deepin 15 and attached to the bottom edge: a translucent slab that reserves its strip, launcher and workspaces left, `wlr/taskbar` centred, tray, clock, a trash button with a live count and log out/restart/shut down on the right. The Fedora bar keeps its own config and stylesheet. `floatfin sway dock toggle|restart` controls it. nwg-drawer uses a matching stylesheet, opens Nemo or the current window manager, and takes its GTK and icon theme from the session.
+- `floatfin sway` configures the desktop at runtime — layout, gaps, borders, smart gaps and borders, focus-follows-mouse, bar position and the dock — and persists each choice in `~/.config/sway/config.d/`, with a menu on Super + Shift + m and a `doctor` that checks every binding.
 - `floatfin keyboard` changes the layout for every keyboard and remembers it: ABNT2 to English and back, Spanish to Portuguese and back, `--also` for a second layout with a toggle key, `--system` for the console and greeter, and the same choices in the settings menu.
 - A build-time check validates the layered Sway configuration, resolves every keybinding `exec` against the image, and parses the Waybar JSONC, so a broken binding fails the build instead of shipping.
 - SwayNotificationCenter, wlogout, swaylock, swayidle, cliphist, grim/slurp/grimshot, PolicyKit and GNOME Keyring are part of the session.
@@ -54,12 +53,12 @@ This page is a plan, not a promise. Fedora release dates, package availability a
 
 ### Branding
 
-- `/usr/share/backgrounds/floatfin/riolus-stance-drawn-by-nullma.png` is the default desktop wallpaper used by Sway and swaylock, and is the Riolu artwork used for the project logo.
-- The SDDM greeter runs Fedora's Sway theme with `riolu-on-vacation-drawn-by-nullma.png` as its background, set at build time in the theme's `theme.conf`.
+- `/usr/share/backgrounds/floatfin/pexels-costa-18483100.jpg` is the default desktop wallpaper used by Sway and swaylock; the rest of the 47-file collection is Pexels photographs, Wallhaven wallpapers and the El Capitan wallpaper.
+- The SDDM greeter runs Fedora's Sway theme with `pexels-udatommo-34346989.jpg` as its background, set at build time in the theme's `theme.conf`.
 - The Plymouth watermark, fastfetch card, OS identity, installer labels and website all use the Floatfin name.
-- `branding/floatfin.png` is the single logo source, copied into `/usr/share/pixmaps/floatfin.png` and the Plymouth spinner watermark.
-- `floatfin wallpaper` lists, sets, cycles, randomises and restores the shipped wallpapers, and survives login.
-- The installer builds `Floatfin-Live`, `Floatfin-Latest-Live` and `Floatfin-GTS-Live` ISOs.
+- `branding/floatfin-tux.png` is the single logo source, copied into `/usr/share/pixmaps/floatfin.png`, the Plymouth spinner watermark, the fastfetch ANSI card and the website assets.
+- `floatfin wallpaper` lists, sets, cycles, randomises and restores the shipped wallpapers, and survives login. The same list is in the settings menu, under **Wallpaper**.
+- The installer builds `Floatfin-Live` and `Floatfin-Latest-Live` ISOs.
 
 ## Next
 
@@ -73,13 +72,13 @@ This page is a plan, not a promise. Fedora release dates, package availability a
 ### Desktop polish
 
 - Add a first-login “welcome” action that points at the cheat sheet and the wallpaper directory without becoming a wizard. A static `.desktop` file or a one-line notification is enough.
-- Review `nwg-dock` pin IDs against every installed desktop file, and keep the pinned list aligned with the GTK application set.
+- Check the dock's taskbar and tray icons against the Bloom and Papirus themes on each channel.
 - Give the lock screen and power menu a final pass with the new wallpaper art.
 - Add per-output scale examples to the documentation for 1080p, 1440p and 4K displays.
 
 ### Branding
 
-- The website uses the Riolu artwork for its mark, its favicon (64×64) and its social preview (1200×630), and shows every wallpaper that ships in the image.
+- The website uses the Tux mark for its header, its favicon (64×64) and its social preview (1200×630), and shows every wallpaper that ships in the image.
 
 ### Packaging
 
@@ -90,7 +89,7 @@ This page is a plan, not a promise. Fedora release dates, package availability a
 
 ### Fedora 45 and beyond
 
-- Move `stable` and `latest` to Fedora 45 only after the base has settled, then move `gts` to 44. The channel names stay the same; the base versions move.
+- Move `stable` and `latest` to Fedora 45 only after the base has settled. The channel names stay the same; the base versions move.
 - Re-check package renames, systemd unit names and Sway defaults before each move.
 - Rebuild and boot every ISO after the move, then re-run `cosign verify` against a freshly published image.
 

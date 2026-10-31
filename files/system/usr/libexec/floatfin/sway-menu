@@ -13,10 +13,12 @@ set -uo pipefail
 FLOATFIN="${FLOATFIN_CLI:-/usr/bin/floatfin}"
 
 menu() {
+    local prompt="${1:-Floatfin settings}"
+
     if command -v wofi >/dev/null 2>&1; then
-        wofi --dmenu --insensitive --prompt "Floatfin settings" --width 360 --height 520
+        wofi --dmenu --insensitive --prompt "$prompt" --width 360 --height 520
     elif command -v rofi >/dev/null 2>&1; then
-        rofi -dmenu -i -p "Floatfin settings" -theme-str 'window {width: 26em;}'
+        rofi -dmenu -i -p "$prompt" -theme-str 'window {width: 26em;}'
     else
         printf 'floatfin: install wofi or rofi to use the settings menu\n' >&2
         printf 'floatfin: try `floatfin sway help` instead\n' >&2
@@ -36,8 +38,42 @@ show_in_terminal() {
     fi
 }
 
+# Wallpapers get their own list: the shipped collection is read from the image,
+# so a new wallpaper in a later release shows up here without touching this
+# script. The actions on top apply to whatever is showing now.
+wallpaper_menu() {
+    local choice
+
+    choice="$(
+        {
+            printf '%s\n' \
+                'Next wallpaper' \
+                'Random wallpaper' \
+                'Default wallpaper' \
+                'Pictures folder' \
+                'Desktop folder'
+            "$FLOATFIN" wallpaper list 2>/dev/null
+        } | menu "Wallpaper"
+    )" || return 0
+    [[ -n "$choice" ]] || return 0
+
+    case "$choice" in
+        'Next wallpaper') "$FLOATFIN" wallpaper next ;;
+        'Random wallpaper') "$FLOATFIN" wallpaper random ;;
+        'Default wallpaper') "$FLOATFIN" wallpaper default ;;
+        'Pictures folder') "$FLOATFIN" wallpaper pictures ;;
+        'Desktop folder') "$FLOATFIN" wallpaper desktop ;;
+        *) "$FLOATFIN" wallpaper set "$choice" ;;
+    esac
+}
+
 entries() {
     cat <<'EOF'
+Wallpaper: next
+Wallpaper: random
+Wallpaper: choose…
+Wallpaper: default
+Wallpaper: show current
 Layout: cycle
 Layout: tile
 Layout: tabbed
@@ -68,8 +104,8 @@ Bar: top
 Bar: bottom
 Bar: show
 Bar: hide
-Dock: autohide
-Dock: always visible
+Dock: toggle
+Dock: restart
 Check configuration
 Show current settings
 Reset to Floatfin defaults
@@ -81,6 +117,11 @@ while true; do
     [[ -n "$choice" ]] || exit 0
 
     case "$choice" in
+        "Wallpaper: next") "$FLOATFIN" wallpaper next ;;
+        "Wallpaper: random") "$FLOATFIN" wallpaper random ;;
+        "Wallpaper: choose…") wallpaper_menu ;;
+        "Wallpaper: default") "$FLOATFIN" wallpaper default ;;
+        "Wallpaper: show current") show_in_terminal "$FLOATFIN wallpaper current" ;;
         "Layout: cycle") "$FLOATFIN" sway layout cycle ;;
         "Layout: tile") "$FLOATFIN" sway layout tile ;;
         "Layout: tabbed") "$FLOATFIN" sway layout tabbed ;;
@@ -111,8 +152,8 @@ while true; do
         "Bar: bottom") "$FLOATFIN" sway bar bottom ;;
         "Bar: show") "$FLOATFIN" sway bar show ;;
         "Bar: hide") "$FLOATFIN" sway bar hide ;;
-        "Dock: autohide") "$FLOATFIN" sway dock autohide ;;
-        "Dock: always visible") "$FLOATFIN" sway dock always ;;
+        "Dock: toggle") "$FLOATFIN" sway dock toggle ;;
+        "Dock: restart") "$FLOATFIN" sway dock restart ;;
         "Check configuration") show_in_terminal "$FLOATFIN sway doctor" ;;
         "Show current settings") show_in_terminal "$FLOATFIN sway show" ;;
         "Reset to Floatfin defaults") "$FLOATFIN" sway reset ;;

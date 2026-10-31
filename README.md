@@ -2,27 +2,26 @@
 
 **A polished, immutable Fedora Sway desktop.**
 
-Floatfin is a small, opinionated layer on top of [Fedora Sway Atomic](https://fedoraproject.org/atomic-desktops/sway/). It keeps Fedora's bootc-based, image-updated system model and replaces the stock Sway session with a finished desktop: a configured Waybar, a dock and application grid, working media keys, clipboard history, notifications, screenshots, a lock screen, a power menu, GTK 3 applications, full codecs, and a terminal that is useful on first login.
+Floatfin is a small, opinionated layer on top of [Fedora Sway Atomic](https://fedoraproject.org/atomic-desktops/sway/). It keeps Fedora's bootc-based, image-updated system model and replaces the stock Sway session with a finished desktop: a configured Waybar, a Deepin-style dock and an application grid, working media keys, clipboard history, notifications, screenshots, a lock screen, a power menu, GTK 3 applications, full codecs, and a terminal that is useful on first login.
 
 There is no setup wizard. A small `floatfin` command changes wallpapers, keyboard layouts, the night light and Sway settings; everything else is already configured or one ordinary Sway command away.
 
 - **Immutable and reversible.** Updates replace the whole OS image. The previous deployment stays in the boot menu.
 - **Sway, not a GNOME imitation.** Tiling, keyboard-driven, and light on resources, with a curated set of native Wayland tools.
-- **One identity, Fedora's own.** Window borders, Waybar and the dock share the palette Fedora Sway already ships — slate `#2b303b`, grey-blue `#64727D`, steel `#4c7899` — instead of a second theme painted over Fedora's.
+- **One identity, Fedora's own.** Window borders and the Waybar at the top share the palette Fedora Sway already ships — slate `#2b303b`, grey-blue `#64727D`, steel `#4c7899` — instead of a second theme painted over Fedora's. The dock is the one deliberate exception: a dark, rounded slab in Deepin's style, on its own Waybar instance.
 - **Ready to use.** Browser, files, editor, archives, PDF and image viewers, calculator, disk tools, scanner, password manager, media player, torrent client and network/Bluetooth front-ends are installed as RPMs.
 - **Ready to work.** Codecs, fonts, containers, virtualization, Cockpit, SSH, developer tooling and a modern shell environment are part of the image.
 
 ## Channels
 
-Floatfin tracks Fedora Sway Atomic directly. There are three channels and no editions.
+Floatfin tracks Fedora Sway Atomic directly. There are two channels and no editions.
 
 | Channel | Fedora | Image | Updates | Best for |
 | :--- | :--- | :--- | :--- | :--- |
-| `gts` | 43 | `ghcr.io/arikcnovais/floatfin:gts` | Weekly | Machines you do not want to think about |
 | `stable` | 44 | `ghcr.io/arikcnovais/floatfin:stable` | Daily | Everyday use (recommended) |
 | `latest` | 44 | `ghcr.io/arikcnovais/floatfin:latest` | Daily | Always the newest build of the Fedora 44 base |
 
-`gts` means "good to stay": one Fedora release behind, rebuilt once a week. All three channels ship the same desktop and feature set; only the Fedora base differs. If a package has not landed in an older Fedora release yet, that channel skips it instead of failing the build.
+Both channels ship the same desktop and feature set on the Fedora 44 base. `stable` is the release channel; `latest` follows every successful build. A package that has not landed in the base yet is skipped instead of failing the build.
 
 ## The desktop
 
@@ -43,7 +42,7 @@ Floatfin does not patch Fedora's Sway package. It layers drop-ins into `/etc/swa
 
 ### Changing the desktop
 
-`floatfin sway` changes the settings that belong to you rather than to the image, and applies them immediately: `layout` (tile, splitv, tabbed, stacking, cycle), `gaps` (off, compact, default, roomy), `borders` (none, thin, normal), `smart-gaps`, `smart-borders`, `focus-follows-mouse`, `bar` (top, bottom, show, hide) and `dock` (autohide or always visible). The same choices are in the menu on **Super + Shift + m** or the gear on the bar, and `floatfin sway doctor` checks the session, the configuration and every keybinding when something does not respond.
+`floatfin sway` changes the settings that belong to you rather than to the image, and applies them immediately: `layout` (tile, splitv, tabbed, stacking, cycle), `gaps` (off, compact, default, roomy), `borders` (none, thin, normal), `smart-gaps`, `smart-borders`, `focus-follows-mouse`, `bar` (top, bottom, show, hide) and `dock` (toggle, restart, status). The same choices are in the menu on **Super + Shift + m** or the gear on the bar, and `floatfin sway doctor` checks the session, the configuration and every keybinding when something does not respond.
 
 Values are stored in `~/.config/floatfin/sway.conf` and rendered into `~/.config/sway/config.d/`, which Fedora's `layered-include` loads after the system drop-ins, so a choice survives a reload, a logout and an image update. Layouts apply to the focused container, because in Sway a layout belongs to a container rather than to the session.
 
@@ -87,11 +86,11 @@ With a position, `floatfin night` writes `~/.config/gammastep/config.ini` (day a
 ### The rest of the shell
 
 - **Waybar** across the top in Fedora's stock style — flat translucent bar, 3px rule, square modules, one colour per readout — expanded with a launcher button, the notification bell, a caffeine toggle, the power profile, disk usage, keyboard-lock state, the system tray, a settings gear and a power button, alongside workspaces, window title, volume, network, Bluetooth, CPU, memory, temperature, battery and a calendar clock.
-- **nwg-dock** as a flat shelf on the same surface as Waybar, sized to its contents, hidden until the bottom edge is touched, with pinned Firefox, terminal, files, editor, archives, PDF viewer, calculator, disks, media player and a **Trash** applet that opens the trash in Nemo. Pins and CSS are seeded from `/usr/share/floatfin/nwg-dock/` on first login (the Trash pin is added to an existing pin list without touching the others), and the dock can be made always visible with `floatfin sway dock always`.
+- **The dock** is a second Waybar instance, attached to the bottom edge and configured in `/etc/xdg/waybar-dock/`: a dark, translucent slab with softly squared top corners that reserves its own strip, so windows never draw underneath it. The launcher and the workspaces sit on the left, the running applications are centred through `wlr/taskbar`, and the tray, the clock, a **Trash** button that counts what is in the trash and three power actions (log out, restart, shut down) sit on the right. `floatfin sway dock toggle|restart` controls it; the Fedora bar on top is untouched.
 - **nwg-drawer** as the full application grid, with search, categories, file manager and window-manager integration.
 - **SwayNotificationCenter** for notifications and the control centre.
 - **wlogout** for lock, logout, suspend, reboot and shutdown.
-- **SDDM** for the login screen, on Fedora's own Sway greeter theme with `riolu-on-vacation-drawn-by-nullma.png` as the background.
+- **SDDM** for the login screen, on Fedora's own Sway greeter theme with `pexels-udatommo-34346989.jpg` as the background.
 - **swaylock** with the Floatfin wallpaper and palette; **swayidle** locks after five minutes, blanks the display after ten, and locks before suspend.
 - **cliphist** keeps clipboard history for text and images.
 - **grim**, **slurp** and **grimshot** handle screenshots.
@@ -110,7 +109,7 @@ GVfs backends for MTP, AFC, SMB, FUSE and cameras are included, so phones, netwo
 
 ### GTK and Qt
 
-GTK applications use the **Deepin** theme by default: `deepin-gtk-theme` provides `/usr/share/themes/deepin-dark` and `deepin-icon-theme` provides `bloom-dark`, with Noto Sans. `files/scripts/set-default-theme.sh` picks the installed Deepin theme at build time, writes it into the dconf defaults, `/etc/gtk-3.0/settings.ini`, `/etc/gtk-4.0/settings.ini` and `/etc/floatfin/theme` (what `nwg-drawer` reads), and keeps `adw-gtk3-dark` with Papirus Dark as the fallback when a package is missing. The Deepin packages also install the light `deepin` GTK theme and the `bloom`, `bloom-classic` and `Sea` icon sets, which `lxappearance` and `gsettings` can select per user; `lxappearance` is installed for exactly that. Because GTK prefers the dconf value over `settings.ini` whenever the schema is present, the two defaults are also set in `/etc/dconf/db/local.d/00-floatfin-gtk`; without that, programs with no theme flag of their own — `nwg-dock` in particular — fall back to Adwaita and the dock and application grid disagree with the rest of the desktop. The dock, the drawer, the notification centre, the tray and every file dialog resolve their icons through those settings, so the Deepin icons are what the whole shell shows. The drawer is started through `/usr/libexec/floatfin/drawer`, which reads the session's GTK and icon theme, so it follows the Deepin default and any per-user change instead of naming a theme itself.
+GTK applications use the **Deepin** theme by default: `deepin-gtk-theme` provides `/usr/share/themes/deepin-dark` and `deepin-icon-theme` provides `bloom-dark`, with Noto Sans. `files/scripts/set-default-theme.sh` picks the installed Deepin theme at build time, writes it into the dconf defaults, `/etc/gtk-3.0/settings.ini`, `/etc/gtk-4.0/settings.ini` and `/etc/floatfin/theme` (what `nwg-drawer` reads), and keeps `adw-gtk3-dark` with Papirus Dark as the fallback when a package is missing. The Deepin packages also install the light `deepin` GTK theme and the `bloom`, `bloom-classic` and `Sea` icon sets, which `lxappearance` and `gsettings` can select per user; `lxappearance` is installed for exactly that. Because GTK prefers the dconf value over `settings.ini` whenever the schema is present, the two defaults are also set in `/etc/dconf/db/local.d/00-floatfin-gtk`; without that, programs with no theme flag of their own — the Waybar dock and the application grid in particular — fall back to Adwaita and disagree with the rest of the desktop. The dock, the drawer, the notification centre, the tray and every file dialog resolve their icons through those settings, so the Deepin icons are what the whole shell shows. The drawer is started through `/usr/libexec/floatfin/drawer`, which reads the session's GTK and icon theme, so it follows the Deepin default and any per-user change instead of naming a theme itself.
 
 Qt 6 applications run natively on Wayland through `qt6-qtwayland` and use the Adwaita decoration plugin, so their window frames do not look out of place. `QT_QPA_PLATFORM=wayland` is set for the session. There is no global `QT_QPA_PLATFORMTHEME` override.
 
@@ -120,7 +119,7 @@ Qt 6 applications run natively on Wayland through `qt6-qtwayland` and use the Ad
 
 All three shells share one prompt and one set of tools:
 
-- **foot**, themed from `/etc/xdg/foot/foot.ini`: JetBrains Mono at 11pt, 14px padding, 1.1 line height, a translucent slate background with the Floatfin 16-colour palette, a beam cursor, 10,000 lines of scrollback, and copy/paste, font zoom, search and URL keys. A `~/.config/foot/foot.ini` replaces it.
+- **foot**, themed from `/etc/xdg/foot/foot.ini`: JetBrains Mono at 11pt, 14px padding, a beam cursor, 10,000 lines of scrollback, and copy/paste, font zoom, search and URL keys. Colours live in `[colors-dark]` and `[colors-light]` — a translucent slate background with the Floatfin 16-colour palette in the dark, paper and deep teal in the light — so the terminal follows the system appearance instead of being pinned to one. Fedora 43 was the reason this was one palette: its foot 1.24 did not know those sections. A `~/.config/foot/foot.ini` replaces it.
 - **Starship**, themed from `/etc/starship.toml` in the Floatfin palette: OS, directory, git branch and status, language versions and command duration, with no emoji so it renders the same over SSH and in the console. A `~/.config/starship.toml` replaces it; `/etc/starship.toml` is only the default.
 - **fish** with abbreviations, built-in autosuggestions and syntax highlighting, the `fzf` key bindings, `zoxide`, `atuin`, and the same history and shortcuts as the others.
 - **bash** with appended, de-duplicated, timestamped history, history search on Up/Down, `bash-completion`, `fzf`, `zoxide` and `atuin`.
@@ -189,19 +188,19 @@ The two packages come from the `ublue-os/packages` COPR and Starship from the `a
 
 ### Wallpapers
 
-The wallpaper collection lives in `/usr/share/backgrounds/floatfin/`. The default is `/usr/share/backgrounds/floatfin/riolus-stance-drawn-by-nullma.png`, the Riolu artwork that also supplies the project logo; Sway and swaylock both read that path.
+The wallpaper collection lives in `/usr/share/backgrounds/floatfin/`: 47 files, four photographs from Pexels, 42 from Wallhaven and the El Capitan wallpaper. The default is `/usr/share/backgrounds/floatfin/pexels-costa-18483100.jpg`; Sway and swaylock both read that path, and the greeter uses `pexels-udatommo-34346989.jpg`. The project logo is Tux, shipped separately in `branding/`.
 
-`floatfin wallpaper` changes it without editing any config:
+`floatfin wallpaper` changes it without editing any config, and the settings menu (`floatfin tweaks`, the gear on the bar, or **Super + Shift + m**) lists the same collection under **Wallpaper**:
 
 ```bash
 floatfin wallpaper list        # everything shipped in the image
 floatfin wallpaper next        # next wallpaper
 floatfin wallpaper random      # surprise me
-floatfin wallpaper set riolus-stance-drawn-by-nullma.png
+floatfin wallpaper set pexels-costa-18483100.jpg
 floatfin wallpaper pick        # choose a folder, then an image inside it
 floatfin wallpaper pictures    # choose an image from the XDG pictures folder
 floatfin wallpaper desktop     # choose an image from the XDG desktop folder
-floatfin wallpaper default     # back to riolus-stance-drawn-by-nullma.png
+floatfin wallpaper default     # back to pexels-costa-18483100.jpg
 ```
 
 `pick`, `pictures` and `desktop` browse the filesystem instead of the shipped collection: they search the chosen folder **and every subfolder under it** for images, then ask the launcher (rofi, or wofi) which one to use. `pick` with no argument first offers the pictures folder, the desktop folder, the home directory and each folder directly under Pictures; `pick <dir>` skips straight to that folder. Without a launcher they print the images they found, so the choice can be made with `floatfin wallpaper set <path>`. Any chosen image, wherever it lives, is remembered in `~/.config/floatfin/wallpaper` and reapplied on login.
@@ -221,11 +220,11 @@ sudo bootc switch ghcr.io/arikcnovais/floatfin:stable
 systemctl reboot
 ```
 
-Replace `stable` with `gts` or `latest` if you prefer. Your home directory and personal files are untouched. The previous deployment remains available in the boot menu, so `sudo bootc rollback` (or picking it at boot) takes you back.
+Replace `stable` with `latest` if you prefer. Your home directory and personal files are untouched. The previous deployment remains available in the boot menu, so `sudo bootc rollback` (or picking it at boot) takes you back.
 
 ### Live ISO
 
-The **Build Live ISOs** GitHub Actions workflow produces three ISOs, one per channel: `floatfin-stable-live-amd64.iso`, `floatfin-latest-live-amd64.iso` and `floatfin-gts-live-amd64.iso`, each with a SHA-256 checksum. Download the artifact from the latest successful run, verify it, and write it to a USB stick with Ventoy, Rufus or balenaEtcher.
+The **Build Live ISOs** GitHub Actions workflow produces two ISOs, one per channel: `floatfin-stable-live-amd64.iso` and `floatfin-latest-live-amd64.iso`, each with a SHA-256 checksum. Download the artifact from the latest successful run, verify it, and write it to a USB stick with Ventoy, Rufus or balenaEtcher.
 
 The installer is Fedora's Anaconda live installer. It installs the Floatfin container image with `ostreecontainer`, keeps automatic partitioning simple by default, and offers the usual storage, user and network spokes.
 
@@ -258,15 +257,14 @@ Left out on purpose: branding, `usr/share/pixmaps`, the plymouth watermark and t
 ./build-image.sh recipes/floatfin-stable.yml
 ```
 
-The default is `recipes/floatfin-gts.yml`. `build-image.sh` uses Podman and the [BlueBuild CLI](https://blue-build.org); it does not need `sudo` when your user can run rootless Podman. Set `BUILD_DRIVER=docker` to use Docker instead.
+The default is `recipes/floatfin-stable.yml`. `build-image.sh` uses Podman and the [BlueBuild CLI](https://blue-build.org); it does not need `sudo` when your user can run rootless Podman. Set `BUILD_DRIVER=docker` to use Docker instead.
 
 Recipes:
 
-- `recipes/floatfin-gts.yml` — Fedora 43, `gts`
 - `recipes/floatfin-stable.yml` — Fedora 44, `stable`
 - `recipes/floatfin-latest.yml` — Fedora 44, `latest`
 
-All three include `recipes/features/floatfin.yml`. The features are split by concern: `sway-desktop`, `desktop-apps`, `codecs`, `fonts`, `terminal`, `devops`, `integration`, `virtualization`, `gaming`, `universal-blue`, `brew`, `cockpit`, `system-files` and `overrides`.
+Both include `recipes/features/floatfin.yml`. The features are split by concern: `sway-desktop`, `desktop-apps`, `codecs`, `fonts`, `terminal`, `devops`, `integration`, `virtualization`, `gaming`, `universal-blue`, `brew`, `cockpit`, `system-files` and `overrides`.
 
 Verify a signed image:
 
@@ -284,7 +282,8 @@ recipes/features/         Feature modules shared by all channels
 files/scripts/            Build-time scripts (identity, cleanup, service policy)
 files/system/             Files copied into the image at /
   etc/sway/config.d/      Floatfin Sway drop-ins
-  etc/xdg/waybar/         Waybar layout and theme
+  etc/xdg/waybar/         Fedora bar layout and theme
+  etc/xdg/waybar-dock/    The dock: second Waybar instance, Deepin-style
   etc/xdg/foot/           foot terminal configuration
   etc/xdg/swaylock/       Lock screen theme
   etc/wlogout/            Power menu layout and theme
@@ -294,11 +293,12 @@ files/system/             Files copied into the image at /
   etc/starship.toml       The prompt shared by bash, zsh and fish
   etc/fastfetch/          Link that makes the Floatfin card the default
   usr/share/fish/         fish functions and floatfin completions
-  usr/share/applications/ Trash applet pinned in the dock
-  usr/libexec/floatfin/    Dock, drawer, settings menu, shell default, Waybar toggle
-  usr/share/floatfin/      Fastfetch, keybind cheatsheet, dock/drawer assets, Brewfile
+  usr/share/applications/ Trash entry used by the dock button
+  usr/libexec/floatfin/    Dock, drawer, settings menu, shell default, bar toggle
+  usr/share/floatfin/      Fastfetch, keybind cheatsheet, drawer assets, Brewfile
   usr/bin/floatfin         Wallpaper, keyboard and Sway CLI
-  usr/share/backgrounds/  Wallpapers, default is riolus-stance-drawn-by-nullma.png
+  usr/share/backgrounds/  Wallpapers, default is pexels-costa-18483100.jpg
+branding/                 Logo source (Tux), the source for the pixmap and watermark
 installer/                Live ISO payload build and Anaconda hooks
 website/                  Static project page
 ```
@@ -308,7 +308,7 @@ website/                  Static project page
 - **Fedora first.** Floatfin depends only on Fedora Sway Atomic, Fedora repositories, RPM Fusion, the `ublue-os/packages` COPR (two device and virtualization packages) and the `atim/starship` COPR, because Starship is not packaged in Fedora and the prompt is shared by all three shells. It does not rebase on Bluefin, Bazzite, Silverblue or Budgie.
 - **No custom meta-CLI.** System operations use `bootc`, `rpm-ostree`, `systemctl` and `swaymsg`. Floatfin adds one command with three jobs: `floatfin wallpaper` wraps `swaymsg output '*' bg` and remembers the choice, `floatfin keyboard` writes an XKB layout drop-in and applies it, and `floatfin sway` writes desktop settings into `~/.config/sway/config.d/` and reloads. The previous Floatfin `float` meta-command and its shell switcher stay gone; changing shells is `chsh`.
 - **Config over patching.** Sway is extended with drop-ins and `layered-include`; Fedora's package stays intact.
-- **One palette, Fedora's, on the bar; Deepin's on the windows.** The Waybar palette stays Fedora's — slate `#2b303b`, grey-blue `#64727D`, steel `#4c7899`, the stock colours for CPU, memory, disk, audio and temperature, and urgency red `#eb4d4b` — while GTK applications and the dock use the Deepin dark theme and the bloom-dark icons, which is what the dock shelf was styled after.
+- **One palette, Fedora's, on the bar; Deepin's on the windows and the dock.** The Waybar bar keeps Fedora's palette — slate `#2b303b`, grey-blue `#64727D`, steel `#4c7899`, the stock colours for CPU, memory, disk, audio and temperature, and urgency red `#eb4d4b` — while GTK applications use the Deepin dark theme and the bloom-dark icons, and the dock borrows Deepin 15's shape: a rounded translucent slab, white icons, a soft highlight on the active window.
 
 ## Credits
 

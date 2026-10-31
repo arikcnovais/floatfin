@@ -88,4 +88,4 @@ complete -c floatfin -n '__fish_seen_subcommand_from sway; and __fish_seen_subco
 complete -c floatfin -n '__fish_seen_subcommand_from sway; and __fish_seen_subcommand_from bar' \
     -a 'top bottom show hide toggle'
 complete -c floatfin -n '__fish_seen_subcommand_from sway; and __fish_seen_subcommand_from dock' \
-    -a 'autohide always toggle'
+    -a 'toggle restart status'
