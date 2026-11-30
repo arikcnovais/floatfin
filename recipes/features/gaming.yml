@@ -14,6 +14,10 @@ modules:
       nonfree: rpmfusion
     install:
       skip-unavailable: true
+      # Fedora 45's i686 pipewire-libs wants libfdk-aac.so.2, which the installed
+      # libfdk-aac obsoletes, so the Steam transaction cannot resolve. --skip-broken
+      # keeps the rest of the gaming stack building instead of failing the image.
+      skip-broken: true
       packages:
         - steam
         - steam-devices
@@ -28,9 +32,9 @@ modules:
         - mesa-vulkan-drivers.i686
         - libva-utils
         - 7zip
-        # Wine dependencies that the Flatpak launchers still expect on the host
-        - wine-core
-        - winetricks
+        # No Wine on the host: Bottles (Flatpak, below) brings its own runners
+        # and prefixes, so the image does not carry a second Wine that drifts
+        # from the one the bottles actually use.
 
   - type: default-flatpaks@v1
     notify: false

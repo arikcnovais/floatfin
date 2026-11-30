@@ -106,37 +106,52 @@ extract() {
 # shell without fzf still behaves normally instead of printing "command not
 # found" on a keypress.
 fzf_cd() {
-    local dir
+    _floatfin_dir=
 
     command -v fzf >/dev/null 2>&1 \
         || { printf 'fzf_cd: fzf is not installed\n' >&2; return 1; }
 
     if command -v fd >/dev/null 2>&1; then
-        dir="$(fd --type d --hidden --exclude .git 2>/dev/null \
+        _floatfin_dir="$(fd --type d --hidden --exclude .git 2>/dev/null \
             | fzf --height 40% --reverse --prompt 'cd> ')"
     else
-        dir="$(find . -type d -not -path '*/.git/*' 2>/dev/null \
+        _floatfin_dir="$(find . -type d -not -path '*/.git/*' 2>/dev/null \
             | fzf --height 40% --reverse --prompt 'cd> ')"
     fi
 
-    [ -n "$dir" ] && cd -- "$dir"
+    # No `local` here: this file is sourced by bash, zsh and a POSIX shell, and
+    # an emptied prefixed variable keeps fzf's variables out of the user's.
+    if [ -z "$_floatfin_dir" ]; then
+        unset _floatfin_dir
+        return 1
+    fi
+
+    cd -- "$_floatfin_dir" || { unset _floatfin_dir; return 1; }
+    unset _floatfin_dir
 }
 
 fzf_edit() {
-    local file editor="${EDITOR:-nano}"
+    _floatfin_editor="${EDITOR:-nano}"
+    _floatfin_file=
 
     command -v fzf >/dev/null 2>&1 \
         || { printf 'fzf_edit: fzf is not installed\n' >&2; return 1; }
 
     if command -v fd >/dev/null 2>&1; then
-        file="$(fd --type f --hidden --exclude .git 2>/dev/null \
+        _floatfin_file="$(fd --type f --hidden --exclude .git 2>/dev/null \
             | fzf --height 40% --reverse --prompt 'edit> ')"
     else
-        file="$(find . -type f -not -path '*/.git/*' 2>/dev/null \
+        _floatfin_file="$(find . -type f -not -path '*/.git/*' 2>/dev/null \
             | fzf --height 40% --reverse --prompt 'edit> ')"
     fi
 
-    [ -n "$file" ] && sh -c "$editor \"\$1\"" sh "$file"
+    if [ -z "$_floatfin_file" ]; then
+        unset _floatfin_editor _floatfin_file
+        return 1
+    fi
+
+    sh -c "$_floatfin_editor \"\$1\"" sh "$_floatfin_file"
+    unset _floatfin_editor _floatfin_file
 }
 
 # Tools

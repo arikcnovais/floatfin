@@ -12,9 +12,9 @@
 gtk-theme='Material-Gnome'
 icon-theme='Tela-circle-dark'
 color-scheme='prefer-dark'
-font-name='Noto Sans 11'
-document-font-name='Noto Sans 11'
-monospace-font-name='JetBrains Mono 11'
+font-name='Comic Relief 11'
+document-font-name='Comic Relief 11'
+monospace-font-name='Comic Mono 11'
 cursor-theme='Adwaita'
 cursor-size=24
 clock-show-weekday=true
@@ -32,7 +32,7 @@ primary-color='#0f1416'
 
 [org/gnome/desktop/wm/preferences]
 button-layout='appmenu:minimize,maximize,close'
-titlebar-font='Noto Sans Bold 11'
+titlebar-font='Comic Relief Bold 11'
 
 [org/gnome/desktop/peripherals/touchpad]
 tap-to-click=true

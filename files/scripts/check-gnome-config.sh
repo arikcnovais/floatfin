@@ -20,6 +20,7 @@ GDM_DCONF="${GDM_DCONF:-/etc/dconf/db/gdm.d/01-floatfin-login}"
 WALLPAPER_FILE="${WALLPAPER_FILE:-/usr/share/backgrounds/floatfin/minimal-lake-vector-art.jpg}"
 PIXMAP="${PIXMAP:-/usr/share/pixmaps/floatfin.png}"
 ANSI_LOGO="${ANSI_LOGO:-/usr/share/floatfin/logo.ansi}"
+FONTS_DIR="${FONTS_DIR:-/usr/share/fonts/floatfin}"
 APP="${APP:-/usr/bin/floatfin-material}"
 CENTRE="${CENTRE:-/usr/bin/floatfin-control-centre}"
 NEWS="${NEWS:-/usr/bin/floatfin-news}"
@@ -114,6 +115,12 @@ grep -Fq "file://$WALLPAPER_FILE" "$DCONF_DIR/00-floatfin-gnome" \
     || fail "$DCONF_DIR/00-floatfin-gnome does not use $WALLPAPER_FILE"
 [[ -s "$PIXMAP" ]] || fail "$PIXMAP is missing or empty"
 [[ -s "$ANSI_LOGO" ]] || fail "$ANSI_LOGO is missing or empty"
+# The desktop defaults name Comic Relief and Comic Mono; a missing file means
+# every app silently falls back to another face.
+for font in comic-relief/ComicRelief-Regular.ttf comic-relief/ComicRelief-Bold.ttf \
+    comic-mono/ComicMono.ttf comic-mono/ComicMono-Bold.ttf; do
+    [[ -s "$FONTS_DIR/$font" ]] || warn "$FONTS_DIR/$font is missing; fontconfig substitutes it"
+done
 
 for file in "$APP" "$CENTRE" "$NEWS"; do
     [[ -x "$file" ]] || continue

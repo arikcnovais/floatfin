@@ -43,7 +43,7 @@ login screen and the fastfetch card.
 | | |
 | :--- | :--- |
 | Desktop | GNOME on Wayland, GDM, User Themes, Dash to Dock, AppIndicator, Caffeine, Just Perfection, GSConnect |
-| Look | Material GNOME theme, Tela Circle icons, matugen, `floatfin-material` (GTK4) |
+| Look | Material GNOME theme, Tela Circle icons, Comic Relief and Comic Mono fonts, matugen, `floatfin-material` (GTK4) |
 | Every day | Files, Console, Text Editor, Papers, Loupe, Calculator, Clocks, Weather, Maps, Disks, Firefox, Transmission |
 | Productivity | LibreOffice, Thunderbird, GIMP, Inkscape, OBS Studio, Snapshot |
 | Gaming | Steam, GameMode, Gamescope, MangoHud, Vulkan tools, Heroic, Lutris, Bottles, ProtonUp-Qt, GOverlay |

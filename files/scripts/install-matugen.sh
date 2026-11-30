@@ -4,10 +4,12 @@ set -euo pipefail
 # Install matugen from its upstream release.
 #
 # matugen is not in Fedora's repositories, and a COPR for one small binary is
-# more moving parts than a pinned tarball. The release API is asked first so
-# the image keeps working when a new version appears; if that fails the known
-# release URL is tried. If both fail the build continues: the shipped colour
-# presets still apply, and only the wallpaper-driven mode is unavailable.
+# more moving parts than a pinned tarball. Upstream renamed its archives in
+# v4: releases ship `matugen-<version>-<arch>.tar.gz` (x86_64 only so far),
+# while older tags used `matugen-<arch>-unknown-linux-gnu.tar.gz`. Both
+# spellings are tried, newest tag first, so a rename cannot break the build
+# again. If nothing downloads, the build continues: the shipped presets still
+# apply and only wallpaper-driven colours are unavailable.
 #
 # Overridable for testing: MATUGEN_VERSION, MATUGEN_DEST, WORK_DIR.
 MATUGEN_VERSION="${MATUGEN_VERSION:-4.2.0}"
@@ -25,39 +27,44 @@ if [[ -x "$MATUGEN_DEST" ]]; then
 fi
 
 case "$(uname -m)" in
-    x86_64) triple="x86_64-unknown-linux-gnu" ;;
-    aarch64) triple="aarch64-unknown-linux-gnu" ;;
+    x86_64 | amd64) arch=x86_64 ;;
+    aarch64 | arm64) arch=aarch64 ;;
     *)
         echo "warning: no matugen release for $(uname -m); colours use presets" >&2
         exit 0
         ;;
 esac
 
-url=""
-if command -v jq >/dev/null 2>&1; then
-    api="$(curl -fsSL --retry 2 https://api.github.com/repos/InioX/matugen/releases/latest 2>/dev/null || true)"
-    if [[ -n "$api" ]]; then
-        url="$(printf '%s' "$api" \
-            | jq -r '.assets[]?.browser_download_url' \
-            | grep -E "/matugen-${triple}\.(tar\.gz|zip)$" \
-            | head -1 || true)"
-    fi
-fi
-if [[ -z "$url" ]]; then
-    url="https://github.com/InioX/matugen/releases/download/v${MATUGEN_VERSION}/matugen-${triple}.tar.gz"
-fi
+# The latest tag, from the redirect of /releases/latest. Falls back to the
+# pinned version when the API or the redirect is unavailable.
+tag="v${MATUGEN_VERSION}"
+latest="$(curl -fsSL -o /dev/null -w '%{url_effective}' \
+    https://github.com/InioX/matugen/releases/latest 2>/dev/null || true)"
+case "$latest" in
+    */tag/v*) tag="${latest##*/}" ;;
+esac
+version="${tag#v}"
 
 archive="$WORK_DIR/matugen.archive"
-if ! curl -fsSL --retry 3 -o "$archive" "$url"; then
-    echo "warning: could not download matugen from $url; colours use presets" >&2
+url=""
+for candidate in \
+    "https://github.com/InioX/matugen/releases/download/${tag}/matugen-${version}-${arch}.tar.gz" \
+    "https://github.com/InioX/matugen/releases/download/${tag}/matugen-${arch}-unknown-linux-gnu.tar.gz" \
+    "https://github.com/InioX/matugen/releases/download/v${MATUGEN_VERSION}/matugen-${MATUGEN_VERSION}-${arch}.tar.gz" \
+    "https://github.com/InioX/matugen/releases/download/v${MATUGEN_VERSION}/matugen-${arch}-unknown-linux-gnu.tar.gz"; do
+    if curl -fsSL --retry 3 -o "$archive" "$candidate"; then
+        url="$candidate"
+        break
+    fi
+done
+
+if [[ -z "$url" ]]; then
+    echo "warning: no matugen archive for ${arch} in ${tag}; colours use presets" >&2
     exit 0
 fi
 
 install -d "$WORK_DIR/extract"
-case "$url" in
-    *.zip) unzip -q "$archive" -d "$WORK_DIR/extract" ;;
-    *) tar -xf "$archive" -C "$WORK_DIR/extract" ;;
-esac
+tar -xf "$archive" -C "$WORK_DIR/extract"
 
 binary=""
 while IFS= read -r candidate; do
@@ -77,7 +84,7 @@ fi
 
 install -D -m 755 "$binary" "$MATUGEN_DEST"
 if "$MATUGEN_DEST" --version >/dev/null 2>&1; then
-    echo "matugen installed: $("$MATUGEN_DEST" --version)"
+    echo "matugen installed: $("$MATUGEN_DEST" --version) from $url"
 else
     echo "warning: $MATUGEN_DEST does not run; colours use presets" >&2
     rm -f "$MATUGEN_DEST"

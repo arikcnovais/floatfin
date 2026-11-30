@@ -102,7 +102,8 @@ untouched; Floatfin changes appearance, the dock and a few sensible settings:
   starts with.
 - **AppIndicator** for tray icons, **Caffeine** for keeping the screen awake,
   **Just Perfection** for hiding shell elements, **GSConnect** for phones.
-- Dark mode by default, Noto Sans 11, weekday and battery percentage in the
+- Dark mode by default, Comic Relief 11 (Comic Mono 11 for anything
+  monospaced), weekday and battery percentage in the
   clock, tap-to-click on touchpads.
 - Night light off until you turn it on, screen blank after 5 minutes, suspend
   after 15 on AC.

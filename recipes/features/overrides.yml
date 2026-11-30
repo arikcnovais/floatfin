@@ -60,6 +60,9 @@ modules:
       - set-os-release.sh
       - clean-base-motd.sh
       - render-fastfetch-logo.sh
+      # Comic Relief for the interface and Comic Mono for code; neither is in
+      # Fedora, so they come from upstream at build time.
+      - install-fonts.sh
       # Material-Gnome GTK and icon defaults, chosen from whatever installed.
       - set-default-theme.sh
       # Background jobs an immutable GNOME desktop does not need.
