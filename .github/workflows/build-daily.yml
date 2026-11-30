@@ -32,6 +32,24 @@ jobs:
           - floatfin-stable.yml
           - floatfin-latest.yml
     steps:
+      # BlueBuild runs `sudo -E bluebuild build` when rechunk is enabled.
+      # Ubuntu 26.04 defaults to sudo-rs, which ignores -E and strips the
+      # BB_REGISTRY/BB_BUILD_PUSH/credentials variables, so the image only
+      # lands in the runner's local cache instead of being pushed to GHCR.
+      # Switch back to the classic sudo when both are installed.
+      - name: Restore classic sudo for BlueBuild
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -x /usr/bin/sudo.ws ]]; then
+            sudo update-alternatives --set sudo /usr/bin/sudo.ws
+          fi
+          if sudo --version | head -n 1 | grep -qi 'sudo-rs'; then
+            echo "::error::sudo-rs ignores -E, so BlueBuild cannot push to GHCR" >&2
+            exit 1
+          fi
+          FOO=bar sudo -E -- printenv FOO | grep -qx bar
+
       # the build is fully handled by the reusable github action
       - name: Build Custom Image
         uses: blue-build/github-action@v1.13
