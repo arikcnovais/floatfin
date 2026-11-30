@@ -31,9 +31,10 @@ mask_if_present dnf-makecache.timer
 # Red Hat subscription tooling is irrelevant on Fedora.
 disable_if_present rhsmcertd.service
 
-# tuned fights power-profiles-daemon, whose switch GNOME shows in quick
-# settings. swichroo-control is left alone: GNOME uses it to launch apps on the
-# right GPU, which matters for games.
+# The tuning daemon duplicates work the desktop does not need. The power
+# profile switch in GNOME's quick settings is served by tuned-ppd, which is a
+# separate, standalone unit and stays enabled. switcheroo-control is left alone:
+# GNOME uses it to launch apps on the right GPU, which matters for games.
 mask_if_present tuned.service
 
 # One updater, not two. rpm-ostreed-automatic.timer and the Flatpak update

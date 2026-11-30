@@ -109,7 +109,8 @@ GOG, and ProtonUp-Qt installs Proton-GE.
   shell, the session, PipeWire or systemd.
 - Performance mode turns off GNOME and dock animations.
 
-The power profile switch in quick settings comes from power-profiles-daemon.
+The power profile switch in quick settings comes from tuned-ppd, which
+implements the power-profiles-daemon interface.
 
 ## Updates and rollback
 

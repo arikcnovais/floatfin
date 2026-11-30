@@ -1,13 +1,17 @@
 # yaml-language-server: $schema=https://schema.blue-build.org/module-stage-list-v1.json
 # Older and low-memory hardware.
 #
-# GNOME is usable on 4 GB, and with these three pieces it stays responsive when
-# a browser and a game compete for memory:
+# GNOME is usable on 4 GB, and with these pieces it stays responsive when a
+# browser and a game compete for memory:
 #
 #   zram-generator   compressed swap in RAM instead of disk thrashing
 #   earlyoom         kills the largest offender before the machine freezes
-#   power-profiles   a balanced/power-saver switch that GNOME exposes in the
-#                    quick settings menu
+#
+# The balanced/power-saver switch in GNOME's quick settings comes from the
+# ppd-service interface, which the Fedora base already provides through
+# tuned-ppd. Installing power-profiles-daemon here would only add a second
+# provider of that interface and fail the transaction with a file conflict, so
+# the image keeps the base's provider and makes sure its unit is enabled below.
 #
 # thermald only acts on Intel laptops that need it; on other hardware the unit
 # is inactive, which is harmless.
@@ -18,7 +22,6 @@ modules:
       packages:
         - zram-generator
         - earlyoom
-        - power-profiles-daemon
         - thermald
         - libva-utils
         - vulkan-tools
@@ -31,7 +34,10 @@ modules:
         set -euo pipefail
         systemctl enable earlyoom.service >/dev/null 2>&1 || true
         systemctl enable thermald.service >/dev/null 2>&1 || true
+        # Either provider may ship in a given base image; enable whichever is
+        # present. tuned-ppd is Fedora's current ppd-service implementation.
         systemctl enable power-profiles-daemon.service >/dev/null 2>&1 || true
+        systemctl enable tuned-ppd.service >/dev/null 2>&1 || true
         for unit in earlyoom.service zram-generator.service; do
             if [[ -e "/usr/lib/systemd/system/$unit" ]] || systemctl list-unit-files "$unit" >/dev/null 2>&1; then
                 echo "low-end: $unit available"

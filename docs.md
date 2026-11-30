@@ -404,8 +404,9 @@ GNOME is comfortable on 4 GB with three additions, all in the image:
 floatfin performance on
 ```
 
-The power profile switch in quick settings comes from
-`power-profiles-daemon`; `thermald` handles Intel laptops that need it. For
+The power profile switch in quick settings comes from Fedora's
+`tuned-ppd`, which implements the `power-profiles-daemon` interface; `thermald`
+handles Intel laptops that need it. For
 weak GPUs, keep the default Fedora Mesa stack and use Gamescope's FSR rather
 than upscaling in-game.
 

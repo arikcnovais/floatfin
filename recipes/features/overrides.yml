@@ -36,6 +36,7 @@ modules:
         enable_unit fstrim.timer
         enable_unit bluetooth.service
         enable_unit earlyoom.service
+        enable_unit tuned-ppd.service
         enable_unit power-profiles-daemon.service
         enable_unit firewalld.service
         # First boot: switch existing accounts to fish, then never run again.
