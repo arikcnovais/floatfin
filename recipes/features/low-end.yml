@@ -1,0 +1,40 @@
+# yaml-language-server: $schema=https://schema.blue-build.org/module-stage-list-v1.json
+# Older and low-memory hardware.
+#
+# GNOME is usable on 4 GB, and with these three pieces it stays responsive when
+# a browser and a game compete for memory:
+#
+#   zram-generator   compressed swap in RAM instead of disk thrashing
+#   earlyoom         kills the largest offender before the machine freezes
+#   power-profiles   a balanced/power-saver switch that GNOME exposes in the
+#                    quick settings menu
+#
+# thermald only acts on Intel laptops that need it; on other hardware the unit
+# is inactive, which is harmless.
+modules:
+  - type: dnf
+    install:
+      skip-unavailable: true
+      packages:
+        - zram-generator
+        - earlyoom
+        - power-profiles-daemon
+        - thermald
+        - libva-utils
+        - vulkan-tools
+
+  # The zram and earlyoom configuration ships with the rest of /etc through
+  # features/system-files.yml.
+  - type: script
+    snippets:
+      - |
+        set -euo pipefail
+        systemctl enable earlyoom.service >/dev/null 2>&1 || true
+        systemctl enable thermald.service >/dev/null 2>&1 || true
+        systemctl enable power-profiles-daemon.service >/dev/null 2>&1 || true
+        for unit in earlyoom.service zram-generator.service; do
+            if [[ -e "/usr/lib/systemd/system/$unit" ]] || systemctl list-unit-files "$unit" >/dev/null 2>&1; then
+                echo "low-end: $unit available"
+            fi
+        done
+        echo 'Low-memory and thermal defaults installed.'

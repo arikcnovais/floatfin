@@ -1,100 +1,121 @@
 # Roadmap
 
-Floatfin is a small layer on Fedora Sway Atomic. The plan is to keep the base current, keep the desktop working, and avoid adding a second package manager or a parallel desktop stack.
+Floatfin is a small layer on Universal Blue's Silverblue main: a GNOME desktop
+that is themed, equipped and usable on first boot. The plan is to keep the base
+current, keep the desktop working, and avoid a second desktop stack.
 
-This is a plan, not a promise. Fedora release dates, package availability and hardware testing can change the order.
+This is a plan, not a promise. Fedora, Universal Blue and GNOME release
+schedules, package availability and hardware testing can change the order.
 
 ## Rules
 
-- Fedora is the base. Every channel is built from `quay.io/fedora-ostree-desktops/sway-atomic` and Fedora repositories. RPM Fusion provides codecs, Steam and hardware video decode. The `atim/starship` COPR provides Starship, because Fedora does not package it and all three shells share one prompt.
-- Two channels, one desktop. `stable` and `latest` use the same Fedora 44 base, and a feature that works on one should work on both.
-- No custom meta-command. System work belongs to `bootc`, `rpm-ostree`, `systemctl`, `swaymsg` and the applications themselves. `floatfin` is the exception and stays small: it changes the wallpaper, keyboard, night light and Sway settings.
-- Configure, do not fork. Sway, Waybar, foot and the rest are stock Fedora packages, extended through `/etc` drop-ins and XDG configuration.
+- Silverblue main is the base. Fedora and Universal Blue packages are not
+  patched. RPM Fusion provides codecs and Steam; the theme, the icons and
+  matugen are fetched at build time and pinned by commit or version.
+- Two channels, one desktop. `stable` and `latest` share every feature module;
+  a feature that works on one should work on both.
+- No custom system meta-command. System work belongs to `bootc`, `rpm-ostree`,
+  `systemctl` and `gsettings`. `floatfin` is the exception and stays small: it
+  changes user settings, colours and performance.
+- Simple apps win. Prefer one GTK4/libadwaita app over two overlapping ones, and
+  a Flatpak over a pinned image package when the software updates often.
+- Configure, do not fork. GNOME, GDM and the extensions are stock packages,
+  extended through dconf, `/etc` and the theme.
 - Measure before claiming performance is better.
 
 ## Done
 
 ### Channels and builds
 
-- Removed the Budgie, Floatite, Silverblue, MacBook and latency editions, and the files that only belonged to them.
-- Two recipes share one feature set:
-  - `floatfin-stable.yml`: Fedora 44, daily.
-  - `floatfin-latest.yml`: Fedora 44, daily.
-- `set-os-release.sh` derives the channel from the Fedora version.
-- Image signing, cosign verification, the daily workflow and the two-ISO matrix are set up.
-
-### Sway desktop
-
-- Eight drop-ins in `/etc/sway/config.d/` cover variables, input, window rules, look, keybindings, autostart, the bar and idle/lock.
-- The keymap is a superset of Fedora's. Fedora defaults keep their meaning, and Floatfin adds launchers, clipboard history, screenshots, multi-output movement, gaps and a power menu on free keys.
-- Waybar keeps Fedora's layout and stylesheet, with extra modules for the launcher, notifications, caffeine, power profile, disk, keyboard state, settings and power.
-- The dock is a second Waybar instance in `/etc/xdg/waybar-dock/`, styled after Deepin 15. It has the launcher and workspaces on the left, `wlr/taskbar` in the middle, and tray, clock, trash count and power actions on the right.
-- `floatfin sway` changes layout, gaps, borders, smart gaps and borders, focus-follows-mouse, bar position and the dock. Choices persist in `~/.config/sway/config.d/`. There is a menu on **Super + Shift + m** and a `doctor` command that checks bindings.
-- `floatfin keyboard` changes the layout for every keyboard and remembers it. It supports a second layout with a toggle key, and `--system` for the console and greeter.
-- A build-time check validates the Sway configuration, resolves every binding `exec` against the image, and parses the Waybar JSONC. A broken binding fails the build.
-- SwayNotificationCenter, wlogout, swaylock, swayidle, cliphist, grim/slurp/grimshot, PolicyKit and GNOME Keyring are part of the session.
-- The launcher is rofi, themed to match Waybar, with wofi as fallback. One wrapper serves **Super + d**, the bar button and clipboard history.
-- The full keybinding list is at `/usr/share/floatfin/keybinds.txt` and opens with **Super + Shift + /**.
-
-### Applications and integration
-
-- GTK apps: Nemo, Pluma, Engrampa, Atril, Eye of MATE, Galculator, GParted, GNOME Disk Utility, Simple Scan, Seahorse, LXAppearance, Yad, Pavucontrol, Blueman, NetworkManager connection editor, Transmission GTK and Celluloid.
-- Deepin dark GTK theme and Bloom icons as the default, applied at build time to the dconf defaults, both `settings.ini` files and `/etc/floatfin/theme`. Adwaita and Papirus are the fallback.
-- Noto Sans and matching GTK 3 and GTK 4 settings. `lxappearance` handles per-user changes.
-- Night light through gammastep. `floatfin night` saves the choice, writes gammastep's config for a position, keeps one instance running, and restores it on login.
-- Qt 6 on Wayland with the Adwaita decoration plugin. Portals handle file dialogs, screenshots and screencasting.
-- FUSE 2 and 3, `fuse-overlayfs`, `sshfs` and NTFS-3G.
-- RPM Fusion codecs, with a build check that fails if a required package is missing.
-- One shell environment for bash, zsh and fish: fish as the login shell, Starship for all three, zsh autosuggestions and syntax highlighting, bash history search and completion, fish functions and completions, and a Floatfin fastfetch card.
-- SSH, Cockpit, Podman/Buildah/Skopeo, Distrobox, libvirt/virt-manager, Steam, GameMode, Gamescope and MangoHud.
-- A service policy that enables what Floatfin needs and disables noisy or irrelevant Fedora units, with checks before each change.
-- Homebrew through Universal Blue's brew module: baked into the image, copied on first boot, added to `PATH` for interactive shells only, updated daily, with a Brewfile at `/usr/share/floatfin/homebrew/floatfin-cli.Brewfile`.
-- Universal Blue extras: `ublue-os-udev-rules`, `ublue-os-libvirt-workarounds` and `flatpak-appstream-refresh.service`. `uupd`, `ujust` and the Universal Blue branding helpers stay out.
-
-### Branding
-
-- `/usr/share/backgrounds/floatfin/pexels-costa-18483100.jpg` is the default wallpaper for Sway and swaylock. The collection has 47 files from Pexels and Wallhaven.
-- The SDDM greeter uses Fedora's Sway theme with `pexels-udatommo-34346989.jpg`.
-- `branding/floatfin-tux.png` is the logo source for the pixmap, Plymouth watermark, fastfetch card and website.
-- `floatfin wallpaper` lists, sets, cycles, randomises and restores wallpapers, and reapplies the choice on login.
-- The installer builds `Floatfin-Live` and `Floatfin-Latest-Live` ISOs.
-
-## Next
-
-### Test on real hardware
-
-- Boot each live ISO in UEFI mode, install to disk, and confirm the installed system reaches Sway, Waybar and the dock.
-- Test hybrid graphics, external displays, HiDPI scaling, touchpads, suspend/resume and Bluetooth audio.
-- Confirm that `bootc switch`, `bootc upgrade` and `bootc rollback` preserve `/etc` and home, and that the previous deployment still boots.
-- Check the installer with plain partitions, LVM, Btrfs and an existing Windows dual-boot.
+- Recipes build on `ghcr.io/ublue-os/silverblue-main`; `stable` follows Fedora
+  44 and `latest` the newest Universal Blue tag.
+- Image signing, cosign verification, the daily workflow, recipe validation and
+  the two-ISO matrix are set up.
+- `set-os-release.sh` stamps the channel from the Fedora version.
 
 ### Desktop
 
-- Add a first-login notification that points at the cheat sheet and the wallpaper folder. No wizard.
-- Check the dock's taskbar and tray icons against Bloom and Papirus on each channel.
-- Review the lock screen and power menu with the current wallpaper.
-- Add per-output scale examples for 1080p, 1440p and 4K displays.
+- GNOME on Wayland with GDM. Universal Blue's codecs, RPM Fusion, controller
+  rules and automatic updates come from the base.
+- User Themes, Dash to Dock, AppIndicator, Caffeine, GSConnect, Just Perfection
+  and background-logo are installed as Fedora packages and enabled on first
+  login.
+- dconf defaults set the Material theme, Tela Circle icons, dark mode, fonts,
+  touchpad behaviour, the dock and the favourites. Nothing is locked.
+- `floatfin-theme-setup.service` copies the theme into `~/.themes`, links the
+  GTK4 stylesheets, enables the shell theme and extensions, and grants Flatpak
+  apps read-only theme access once per user.
 
-### Packaging
+### Material look
 
-- Audit every feature for packages that exist on Fedora 43 and 44. `skip-unavailable` keeps older channels building, but dropped packages should be documented or replaced.
-- Re-check RPM Fusion package names after each Fedora release, especially `libavcodec-freeworld`, `mesa-va-drivers-freeworld` and `steam`.
-- Confirm that `libva-intel-media-driver` is the right choice for current Intel GPUs and document the AMD equivalent.
-- Compare `xdg-desktop-portal-gnome` with `-gtk` and `-wlr` for screen sharing in Firefox and Chromium.
+- Material GNOME (GTK3, GTK4/libadwaita and Shell) is installed system-wide;
+  Tela Circle is the icon theme, since it is what the theme's index.theme names.
+- matugen is installed from its release and wired to the theme's own colour
+  templates, so one palette reaches all three toolkits.
+- `floatfin theme` and the Floatfin Appearance GTK4 app generate colours from a
+  wallpaper or a colour, apply the shipped presets, switch the top-bar layouts,
+  and set mode and scheme.
+- Fourteen preset palettes and thirteen top-bar layouts ship with the theme.
 
-### Fedora 45 and later
+### Branding
 
-- Move `stable` and `latest` to Fedora 45 after the base settles. The channel names stay the same.
-- Re-check package renames, systemd unit names and Sway defaults before each move.
-- Rebuild and boot every ISO after the move, then run `cosign verify` against the new image.
+- The Floatfin dog is the mascot. It is the pixmap set (including the Fedora
+  logo names GDM and apps look for), the Plymouth watermark, the website logo
+  and favicon, and the fastfetch card.
+- `ansi-logo.py` renders the terminal art with half blocks and truecolour, so
+  the build no longer depends on chafa; chafa is still used when present.
+- The desktop, lock screen and greeter start on `minimal-lake-vector-art.jpg`.
+  `floatfin wallpaper` changes it, and `floatfin gdm apply` carries the choice to
+  the greeter when asked.
 
-## Known gaps
+### Applications
 
-- The wallpapers ship as supplied. Artwork credits belong with the images.
-- The desktop has not been tested on physical hardware across every channel.
-- The live ISO uses the titanoboa installer. Secure Boot enrollment of a custom key is not part of Floatfin, because the image uses Fedora's signed kernel and shim.
-- `download-iso.sh` depends on the archived `build-container-installer` image. The supported path is the titanoboa workflow.
-- Encrypted DVDs are not supported because `libdvdcss` is not distributed by RPM Fusion.
-- Sway uses static wallpapers. The day/night XML files are included for compatibility but are not used by the session.
-- The website download card depends on GitHub Actions artifacts, which expire after seven days.
-- There is no automated test that boots an image. CI checks the build and syntax; runtime testing is manual.
+- Everyday apps are GTK4: Files, Console, Text Editor, Papers, Loupe, Clocks,
+  Weather, Maps, Connections, Disks.
+- Productivity and creative work: LibreOffice, Thunderbird, GIMP, Inkscape, OBS
+  Studio, Snapshot.
+- Immutable-system tools: GNOME Tweaks, Extensions, Flatseal, Extension
+  Manager, Warehouse, Refine, Mission Center, Cockpit.
+- fish is the login shell, with Starship, fastfetch and the modern CLI set.
+
+### Gaming and low-end hardware
+
+- Steam, GameMode, Gamescope, MangoHud, Vulkan tools and Universal Blue's
+  controller rules.
+- Heroic, Lutris, Bottles, ProtonUp-Qt, GOverlay and RetroArch as Flatpaks.
+- zram swap, earlyoom with session protection, power profiles and thermald.
+- `floatfin performance on` disables GNOME and dock animations on old hardware.
+
+### System tools
+
+- Floatfin Control Centre is a GTK4 window for deployment state, updates,
+  rollback, the firewall, Flatpak maintenance, autostart entries, user services
+  and the offline guide. System actions confirm, then use polkit; no command is
+  built from typed text.
+- Floatfin News reads bundled release notes and notifies once per image version.
+- firewalld is enabled in the image, and there is no telemetry.
+
+### Verification
+
+- `check-gnome-config.sh` fails the build when the theme, the icon theme, the
+  dconf defaults, the GTK4 app, the `floatfin` command or the matugen config is
+  missing or invalid.
+- Shell files are parsed and shellchecked in CI, including the new command and
+  the three completions.
+
+## Next
+
+- Test the image on Intel HD 4000-era laptops and 4 GB machines, and record
+  measured boot times and memory use before and after performance mode.
+- Ship a curated set of GNOME extensions as a build-time download for the ones
+  Fedora does not package (Blur my Shell, Vitals), with the same
+  warn-and-continue policy as the icon theme.
+- Add a Bazzite-style gamescope session for couch gaming, if it can be done
+  without forking Universal Blue's session files.
+- Grow the Control Centre with a kernel and driver page once bootc exposes a
+  stable way to pin kernels on an immutable base.
+- Add an NVIDIA channel based on silverblue-nvidia, with the same feature set.
+- Offer a `ujust` recipe for the most common layered packages, so users do not
+  need to remember the `rpm-ostree` incantation.
+- Keep the theme pinned and bump it deliberately, reviewing upstream changes to
+  the GTK4 and Shell templates first.

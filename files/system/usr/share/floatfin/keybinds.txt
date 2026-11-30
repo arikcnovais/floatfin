@@ -1,74 +1,45 @@
-Floatfin Sway keybindings
+Floatfin GNOME shortcuts
 
-Modifier: Super (the Windows / Command key), written as Mod below.
+GNOME keeps its own shortcuts, and Floatfin leaves them alone: everything
+Fedora documents still works. These are the ones worth knowing on day one, plus
+what the floatfin tools add. `floatfin help` lists the commands.
 
-Fedora's own keybindings are all still here and still do what Fedora's
-documentation says. Floatfin adds keys Fedora leaves free, and deliberately
-changes exactly two:
+Windows and workspaces
+  Super                     Activities overview
+  Super + type              Search apps, files and settings
+  Super + A                 Application grid
+  Super + 1..9              Switch to a dock app
+  Super + Left/Right        Tile the window to that half
+  Super + Up                Maximise
+  Alt + F8                  Resize a window with the keyboard
+  Super + Shift + Page Up   Move the window to the workspace above
+  Super + Shift + Page Down Move the window to the workspace below
 
-  Mod + e        is "layout toggle split" (Fedora), not the file manager
-  Mod + v        is "split vertically" (Fedora), not clipboard history
+The desktop
+  Super + L                 Lock the screen
+  Super + D                 Show the desktop
+  Super + M                 Notification list
+  Print                     Screenshot (GNOME's own dialog)
+  Super + Shift + S         Screenshot of an area (GNOME 45 and newer)
 
-Applications
-  Mod + Return         Terminal (foot)
-  Mod + d              Application launcher (rofi, wofi as fallback)
-  Mod + Shift + d      Application grid (nwg-drawer)
-  Mod + Shift + f      Files (Nemo)
-  Mod + Shift + b      Browser (Firefox)
-  Mod + t              Text editor (Pluma)
-  Mod + n              Notification centre
-  Mod + Shift + v      Clipboard history
-  Mod + p              Power menu (wlogout)
+Floatfin
+  floatfin                  Help
+  floatfin theme apply      Recolour the desktop from the wallpaper (matugen)
+  floatfin theme preset     Pick one of the shipped palettes
+  floatfin theme layout     Change the top bar style
+  floatfin appearance mode  Light, dark or follow the system
+  floatfin night            Night light, the GNOME setting
+  floatfin keyboard         Keyboard layouts
+  floatfin performance      Turn animations off on older hardware
+  floatfin doctor           Check the theme, the shell and the extensions
+  floatfin-material         The same things as a GTK4 window
 
-Windows
-  Mod + h / j / k / l        Focus left / down / up / right
-  Mod + arrows               Focus left / down / up / right
-  Mod + Shift + h / j / k / l   Move window
-  Mod + Shift + arrows          Move window
-  Mod + b                    Split horizontally
-  Mod + v                    Split vertically
-  Mod + e                    Toggle split layout
-  Mod + s                    Stacking layout
-  Mod + w                    Tabbed layout
-  Mod + f                    Fullscreen
-  Mod + Shift + Space        Toggle floating
-  Mod + Space                Toggle focus between tiled and floating
-  Mod + a                    Focus parent container
-  Mod + r                    Enter resize mode (arrows to resize, Esc to leave)
-  Mod + q                    Close window
+Gaming
+  Gamescope                 Use it as a Steam launch option for FSR and
+                            frame limiting: gamescope -W 1920 -H 1080 -f -- %command%
+  MangoHud                  Prefix a launch option with mangohud to see FPS:
+                            mangohud %command%
+  GameMode                  Installed and used by Steam automatically
 
-Workspaces
-  Mod + 1 ... 0                Switch to workspace 1 ... 10
-  Mod + Shift + 1 ... 0        Move window to workspace 1 ... 10
-  Mod + Tab                  Previous workspace
-  Mod + Ctrl + Left / Right  Previous / next workspace
-  Mod + Ctrl + Up / Down     Focus output above / below
-  Mod + Ctrl + Shift + arrows  Move window to another output
-  Mod + Shift + minus        Move window to scratchpad
-  Mod + minus                Show scratchpad
-
-Layout
-  Mod + Shift + g            Remove gaps
-  Mod + Ctrl + g             Restore gaps
-
-Screenshots
-  Print                      Save the active output to Pictures
-  Alt + Print                Save the active window
-  Shift + Print              Save the active window (same as Alt + Print)
-  Ctrl + Print               Select an area and save it
-  Mod + Shift + s            Select an area and copy it to the clipboard
-
-Session
-  Mod + Shift + m            Sway settings: layout, gaps, borders, bar, dock
-  Mod + Escape               Lock the screen
-  Mod + Shift + c            Reload the Sway configuration
-  Mod + Shift + r            Restart Sway in place
-  Mod + x                    Exit Floatfin (with confirmation)
-  Mod + Shift + w            Show or hide the status bar
-  Mod + Shift + /            Show this cheat sheet
-
-Fedora's own Shift versions still work as aliases: Shift + q closes the
-window and Shift + e asks before exiting.
-
-Media and hardware keys are handled by Fedora's Sway defaults: volume,
-microphone mute, brightness and player controls work out of the box.
+Terms
+  Mod is Super (the Windows / Command key).

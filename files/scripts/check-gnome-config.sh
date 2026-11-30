@@ -1,0 +1,164 @@
+#!/usr/bin/bash
+set -euo pipefail
+
+# Last check before the image is committed.
+#
+# The desktop is a set of files across several packages, so a missing stylesheet
+# or a typo in the GTK4 app would otherwise only surface at login. This script
+# fails the build on anything the user would notice immediately.
+#
+# Overridable for testing: THEME_DIR, ICONS_DIR, DCONF_DIR, GTK3_FILE, GTK4_FILE,
+# APP, CLI, LIBEXEC_DIR, UNIT_DIR, MATUGEN_PRESETS_DIR.
+
+THEME_DIR="${THEME_DIR:-/usr/share/themes/Material-Gnome}"
+ICONS_DIR="${ICONS_DIR:-/usr/share/icons}"
+DCONF_DIR="${DCONF_DIR:-/etc/dconf/db/local.d}"
+GTK3_FILE="${GTK3_FILE:-/etc/gtk-3.0/settings.ini}"
+GTK4_FILE="${GTK4_FILE:-/etc/gtk-4.0/settings.ini}"
+GDM_HELPER="${GDM_HELPER:-/usr/libexec/floatfin/gdm-wallpaper}"
+GDM_DCONF="${GDM_DCONF:-/etc/dconf/db/gdm.d/01-floatfin-login}"
+WALLPAPER_FILE="${WALLPAPER_FILE:-/usr/share/backgrounds/floatfin/minimal-lake-vector-art.jpg}"
+PIXMAP="${PIXMAP:-/usr/share/pixmaps/floatfin.png}"
+ANSI_LOGO="${ANSI_LOGO:-/usr/share/floatfin/logo.ansi}"
+APP="${APP:-/usr/bin/floatfin-material}"
+CENTRE="${CENTRE:-/usr/bin/floatfin-control-centre}"
+NEWS="${NEWS:-/usr/bin/floatfin-news}"
+CLI="${CLI:-/usr/bin/floatfin}"
+LIBEXEC_DIR="${LIBEXEC_DIR:-/usr/libexec/floatfin}"
+UNIT_DIR="${UNIT_DIR:-/usr/lib/systemd/user}"
+PRESETS_DIR="${PRESETS_DIR:-$THEME_DIR/themes}"
+DESKTOP_DIR="${DESKTOP_DIR:-/usr/share/applications}"
+THEMES_DIR="${THEMES_DIR:-/usr/share/themes}"
+MATUGEN_TOML="${MATUGEN_TOML:-/usr/share/floatfin/matugen.toml}"
+
+warnings=0
+failures=0
+
+fail() {
+    printf 'error: %s\n' "$*" >&2
+    failures=$((failures + 1))
+}
+
+warn() {
+    printf 'warning: %s\n' "$*" >&2
+    warnings=$((warnings + 1))
+}
+
+# Theme
+
+for file in gtk-3.0/gtk.css gtk-4.0/gtk.css gtk-4.0/colors.css \
+    gnome-shell/gnome-shell.css gnome-shell/layouts/active-layout.css index.theme; do
+    [[ -r "$THEME_DIR/$file" ]] || fail "$THEME_DIR/$file is missing"
+done
+
+if [[ -d "$PRESETS_DIR" ]]; then
+    count="$(find "$PRESETS_DIR" -maxdepth 1 -name '*.json' | wc -l)"
+    (( count > 0 )) || fail "$PRESETS_DIR has no preset palettes"
+else
+    fail "$PRESETS_DIR is missing; the preset pickers would be empty"
+fi
+
+if [[ -x "$THEME_DIR/scripts/apply-theme.py" || -r "$THEME_DIR/scripts/apply-theme.py" ]]; then
+    :
+else
+    fail "$THEME_DIR/scripts/apply-theme.py is missing; presets cannot be applied"
+fi
+
+# Icons
+
+icon_variant=0
+for dir in "$ICONS_DIR"/Tela-circle*; do
+    [[ -d "$dir" ]] && icon_variant=1
+done
+if (( icon_variant == 0 )); then
+    warn "Tela Circle is not installed; Papirus is the fallback"
+fi
+[[ -d "$ICONS_DIR/Papirus-Dark" || -d "$ICONS_DIR/Papirus" ]] \
+    || warn "Papirus is not installed either; icons fall back to Adwaita"
+
+# GTK settings point at something that exists
+
+for file in "$GTK3_FILE" "$GTK4_FILE"; do
+    [[ -r "$file" ]] || { fail "$file is missing"; continue; }
+    theme="$(sed -n 's/^gtk-theme-name=//p' "$file" | tail -1)"
+    icons="$(sed -n 's/^gtk-icon-theme-name=//p' "$file" | tail -1)"
+    [[ -n "$theme" && -d "$THEMES_DIR/$theme" ]] \
+        || fail "$file names a GTK theme that is not installed ($theme)"
+    [[ -n "$icons" && -d "$ICONS_DIR/$icons" ]] \
+        || fail "$file names an icon theme that is not installed ($icons)"
+done
+
+# dconf defaults
+
+for file in "$DCONF_DIR"/00-floatfin-gnome "$DCONF_DIR"/01-floatfin-extensions; do
+    [[ -r "$file" ]] || fail "$file is missing"
+done
+
+# The GTK4 app and the command
+
+for file in "$APP" "$CENTRE" "$NEWS" "$CLI" "$GDM_HELPER" \
+    "$LIBEXEC_DIR/theme-setup" "$LIBEXEC_DIR/set-default-shell"; do
+    [[ -x "$file" ]] || fail "$file is missing or not executable"
+done
+if [[ -x "$GDM_HELPER" ]]; then
+    bash -n "$GDM_HELPER" || fail "$GDM_HELPER does not parse"
+fi
+# The login screen has its own dconf database; without this file the greeter
+# falls back to whatever GDM was built with.
+[[ -r "$GDM_DCONF" ]] || fail "$GDM_DCONF is missing"
+
+# Branding: a dconf default that points at a file nobody installed is a black
+# desktop, and an empty fastfetch logo is a blank card.
+[[ -r "$WALLPAPER_FILE" ]] || fail "$WALLPAPER_FILE is missing"
+grep -Fq "file://$WALLPAPER_FILE" "$DCONF_DIR/00-floatfin-gnome" \
+    || fail "$DCONF_DIR/00-floatfin-gnome does not use $WALLPAPER_FILE"
+[[ -s "$PIXMAP" ]] || fail "$PIXMAP is missing or empty"
+[[ -s "$ANSI_LOGO" ]] || fail "$ANSI_LOGO is missing or empty"
+
+for file in "$APP" "$CENTRE" "$NEWS"; do
+    [[ -x "$file" ]] || continue
+    python3 -m py_compile "$file" || fail "$file does not compile"
+done
+if [[ -x "$CLI" ]]; then
+    bash -n "$CLI" || fail "$CLI does not parse"
+fi
+for unit in floatfin-theme-setup.service floatfin-news.service; do
+    [[ -r "$UNIT_DIR/$unit" ]] || fail "$UNIT_DIR/$unit is missing"
+done
+
+# Release notes and the offline guide are read by the GTK4 apps; a broken file
+# there is a blank window on first login.
+python3 - "${NEWS_FILE:-/usr/share/floatfin/news.json}" <<'PY' || fail "news.json is not valid"
+import json
+import sys
+
+with open(sys.argv[1], encoding="UTF-8") as handle:
+    data = json.load(handle)
+releases = data.get("releases")
+if not isinstance(releases, list) or not releases:
+    raise SystemExit(f"{sys.argv[1]}: no releases")
+for release in releases:
+    if not release.get("version") or not isinstance(release.get("items"), list):
+        raise SystemExit(f"{sys.argv[1]}: a release is missing version or items")
+PY
+[[ -r "${GUIDE_FILE:-/usr/share/floatfin/help/guide.md}" ]] \
+    || fail "the offline guide is missing"
+for file in io.github.floatfin.Material.desktop io.github.floatfin.ControlCentre.desktop io.github.floatfin.News.desktop; do
+    [[ -r "$DESKTOP_DIR/$file" ]] || fail "$DESKTOP_DIR/$file is missing"
+done
+
+# Colours
+
+if command -v matugen >/dev/null 2>&1; then
+    matugen --version >/dev/null 2>&1 || warn "matugen does not run"
+else
+    warn "matugen is not installed; colours fall back to the shipped presets"
+fi
+[[ -r "$MATUGEN_TOML" ]] || fail "$MATUGEN_TOML is missing"
+
+if (( failures > 0 )); then
+    printf 'error: %d desktop problem(s) found, failing the build\n' "$failures" >&2
+    exit 1
+fi
+
+printf 'GNOME desktop, Material theme and floatfin tools verified (%d warning(s)).\n' "$warnings"

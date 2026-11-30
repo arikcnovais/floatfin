@@ -1,23 +1,26 @@
 # Floatfin user guide
 
-Floatfin is a Fedora Sway Atomic image with the desktop already set up. Fedora's
-Sway session, Waybar, rofi and keybindings are still there. Floatfin adds a dock,
-an application drawer, notifications, clipboard history, screenshots, a lock
-screen, GTK applications, codecs, a Deepin theme and icon set, light and dark
-mode, and fish as the login shell.
+Floatfin is an immutable Fedora GNOME desktop built with
+[BlueBuild](https://blue-build.org) on
+[Universal Blue](https://universal-blue.org)'s Silverblue main. The desktop
+comes set up: Material You colours from your wallpaper, the apps a normal day
+needs, a gaming and retrogaming stack, and small tools for a system you cannot
+edit by hand.
 
-This guide covers installation, the desktop, the `floatfin` command, updates and
-common problems. It is written for the person using the machine, not for the
-build system.
+This is a personal project, not an official Fedora or Universal Blue image.
 
 ## Contents
 
 - [Install](#install)
 - [First login](#first-login)
 - [The desktop](#the-desktop)
-- [Keybindings](#keybindings)
+- [Colours and theming](#colours-and-theming)
+- [The Floatfin Appearance app](#the-floatfin-appearance-app)
+- [The Control Centre, news and the offline guide](#the-control-centre-news-and-the-offline-guide)
 - [The floatfin command](#the-floatfin-command)
 - [Applications](#applications)
+- [Gaming and retrogaming](#gaming-and-retrogaming)
+- [Older and low-memory hardware](#older-and-low-memory-hardware)
 - [Updates and rollback](#updates-and-rollback)
 - [Home, Flatpaks and Homebrew](#home-flatpaks-and-homebrew)
 - [Troubleshooting](#troubleshooting)
@@ -27,457 +30,508 @@ build system.
 
 ## Install
 
-### From Fedora Atomic or bootc
+### From Fedora Atomic, bootc or Universal Blue
 
 ```bash
 sudo bootc switch ghcr.io/arikcnovais/floatfin:stable
 systemctl reboot
 ```
 
-Replace `stable` with `latest` for the newest build. Both channels have the same
-desktop. `stable` is the release channel; `latest` follows every successful
-build.
+`latest` is the other channel; it follows every successful build. Your home
+directory is not touched. The previous deployment stays in the boot menu.
 
-Your home directory is not touched. The previous deployment stays in the boot
-menu, so you can pick it there if something goes wrong.
-
-To verify a published image:
+If you are on a non-bootc rpm-ostree system (an older Fedora Silverblue):
 
 ```bash
-cosign verify --key cosign.pub ghcr.io/arikcnovais/floatfin:stable
+sudo rpm-ostree rebase ostree-image-signed:docker://ghcr.io/arikcnovais/floatfin:stable
+systemctl reboot
 ```
-
-On an older rpm-ostree system, use `sudo rpm-ostree rebase` with the same image
-reference instead of `bootc switch`.
 
 ### Live ISO
 
-Download the ISO artifact from the latest successful **Build Live ISOs** run.
-The two files are:
-
-- `floatfin-stable-live-amd64.iso`
-- `floatfin-latest-live-amd64.iso`
-
-Check it with `sha256sum -c *.iso-CHECKSUM`, then write it to a USB stick with
-Ventoy, Rufus or balenaEtcher. Boot the stick and choose **Launch Floatfin
-Installer**. To try the desktop without touching a disk, boot it in a virtual
-machine.
-
-To build an ISO locally from a published image:
+Download `floatfin-stable-live-amd64.iso` from the **Build Live ISOs** workflow
+artifact, verify it, and write it to a USB stick:
 
 ```bash
-./download-iso.sh stable
+sha256sum -c floatfin-stable-live-amd64.iso-CHECKSUM
+sudo dd if=floatfin-stable-live-amd64.iso of=/dev/sdX bs=4M status=progress oflag=sync
 ```
 
-### Apply to an existing Fedora Sway
+The live session is a normal GNOME desktop with Anaconda. Install with the
+installer and reboot into the installed system.
 
-`apply-to-fedora-sway.sh` gives a normal dnf-based Fedora Sway install the same
-packages and configuration:
+### On an existing Fedora GNOME
+
+You do not need the image to try the look. On Fedora Workstation or Silverblue,
+run the helper in this repository; it installs the theme, icons, matugen and the
+`floatfin` tools for the current user:
 
 ```bash
-sudo ./apply-to-fedora-sway.sh            # packages, files and post-install
-sudo ./apply-to-fedora-sway.sh packages   # packages only
-sudo ./apply-to-fedora-sway.sh files      # configuration only
-sudo ./apply-to-fedora-sway.sh post       # services, shells, caches, checks
+./apply-to-fedora-gnome.sh
 ```
 
-Replaced files are backed up to `/var/backups/floatfin-<timestamp>/`, and the
-script logs to `/var/log/floatfin-apply.log`. Branding, Homebrew and the
-first-boot Flatpaks are left out. RPM Fusion is enabled if it is missing.
+It does not install packages, change repositories or rebuild the image.
 
 ## First login
 
-The session starts Sway, the top Waybar, the dock on the bottom edge and the
-SwayNotificationCenter daemon. There is no setup wizard.
+Everything is already in place; three things happen once, per user, so that the
+look belongs to the account rather than the read-only image:
 
-Fish is the login shell. Existing accounts are switched on first boot by
-`floatfin-set-shell.service`. New accounts get fish from `/etc/default/useradd`.
+1. The Material theme is copied to `~/.themes/Material-Gnome`, and the GTK4
+   stylesheets are linked into `~/.config/gtk-4.0`.
+2. The User Themes extension is pointed at the theme, and the desktop
+   extensions (Dash to Dock, AppIndicator, Caffeine, Just Perfection) are
+   enabled.
+3. Flatpak apps are granted read-only access to the GTK config and theme
+   directories, so they follow the same theme instead of falling back to
+   Adwaita.
 
-If you want to keep another shell, create the opt-out file before the first
-boot, or switch back afterwards:
+The system ones run as `floatfin-theme-setup.service` in your user session and
+write `~/.config/floatfin/theme-setup.done` when done. Re-run by hand with
+`/usr/libexec/floatfin/theme-setup --force`.
 
-```bash
-mkdir -p ~/.config/floatfin
-touch ~/.config/floatfin/keep-shell
-chsh -s /usr/bin/bash
-```
-
-The shell layer is shared by bash, zsh and fish. All three get Starship,
-zoxide, fzf, atuin, eza, bat and the same shortcuts. The `~` login card appears
-once per login; `~/.config/floatfin/no-greeting` turns it off, and
-`~/.config/floatfin/no-aliases` disables the aliases.
-
-The first boot also copies Homebrew into `/home/linuxbrew` and installs the
-GOverlay and ProtonUp-Qt Flatpaks. These are one-time steps, not something you
-need to run.
+The shell stylsheet is loaded at login. If the panel does not look Material on
+the very first boot, log out and back in once.
 
 ## The desktop
 
-- **Top bar:** Fedora's Waybar layout with launcher, notifications, caffeine,
-  power profile, disk, keyboard layout, settings and power.
-- **Dock:** a second Waybar instance along the bottom edge. It has the launcher
-  and workspaces on the left, the taskbar in the middle, and the tray, clock,
-  trash count and power actions on the right.
-- **Drawer:** nwg-drawer shows the application grid.
-- **Launcher:** rofi, themed to match Waybar. wofi is the fallback.
-- **Notifications:** SwayNotificationCenter. Use **Super + n** to open it.
-- **Clipboard:** cliphist stores text and images. Use **Super + Shift + v**.
-- **Lock and idle:** swaylock locks the session after five minutes and blanks
-  the screen after ten. **Super + Escape** locks immediately.
-- **Power menu:** wlogout on **Super + p**, and the power buttons in the bar and
-  dock.
+GNOME on Wayland, with GDM as the login screen. Fedora's GNOME defaults are
+untouched; Floatfin changes appearance, the dock and a few sensible settings:
 
-The dock, the drawer, notifications, file dialogs and GTK applications follow
-the GTK theme and icon theme. The top Waybar keeps Fedora's palette.
+- **Dash to Dock** at the bottom, auto-hiding, with the favourites a normal day
+  starts with.
+- **AppIndicator** for tray icons, **Caffeine** for keeping the screen awake,
+  **Just Perfection** for hiding shell elements, **GSConnect** for phones.
+- Dark mode by default, Noto Sans 11, weekday and battery percentage in the
+  clock, tap-to-click on touchpads.
+- Night light off until you turn it on, screen blank after 5 minutes, suspend
+  after 15 on AC.
 
-### Light and dark mode
+Everything is a normal GNOME setting: **Settings**, **GNOME Tweaks** and
+`gsettings` all work.
 
-The settings menu has light, dark and toggle entries. From a terminal:
+### Light, dark and auto
+
+`floatfin appearance mode dark`, `light` or `toggle` switches the colour scheme.
+`auto` follows whatever the system reports. The theme is designed dark-first,
+but includes full light stylesheets.
+
+### Keybindings
+
+`/usr/share/floatfin/keybinds.txt` lists the shortcuts worth knowing, including
+the Floatfin commands and the gaming launch options. GNOME's own shortcuts are
+unchanged.
+
+## Colours and theming
+
+Three pieces make the look:
+
+| Layer | Installed at | What it styles |
+| :--- | :--- | :--- |
+| Material GNOME | `/usr/share/themes/Material-Gnome` | GTK3, GTK4/libadwaita, GNOME Shell |
+| Tela Circle | `/usr/share/icons/Tela-circle-dark` | application and folder icons |
+| matugen | `/usr/bin/matugen` | generates the palette and renders the templates |
+
+Material GNOME declares its colours once per toolkit from the same templates,
+so the shell, legacy apps and modern apps cannot drift apart. Its presets live
+in `themes/`, its top-bar layouts in `gnome-shell/layouts/`.
+
+### Generate colours from a wallpaper
 
 ```bash
-floatfin appearance mode dark
-floatfin appearance mode light
-floatfin appearance mode toggle
+floatfin theme apply
 ```
 
-Switching mode picks the light or dark variant of the current GTK theme and
-icon theme when one exists. The Deepin themes and Bloom icons are the default,
-with adw-gtk3 and Papirus as fallbacks.
-
-### GTK and icon themes
+This reads the current wallpaper, generates a Material 3 palette with matugen,
+and rewrites the GTK3, GTK4 and GNOME Shell colour files in your user theme.
+GTK apps change immediately; the shell picks it up at the next login. A
+different image:
 
 ```bash
-floatfin appearance theme list
-floatfin appearance theme set deepin-dark
-floatfin appearance theme choose
-floatfin appearance icons list
-floatfin appearance icons set bloom-dark
-floatfin appearance icons choose
-floatfin appearance show
-floatfin appearance reset
+floatfin theme apply ~/Pictures/some-photo.jpg
 ```
 
-`floatfin appearance reset` removes the saved choice and returns to the system
-defaults. The choice is stored in `~/.config/floatfin/appearance.conf`, applied
-with `gsettings`, and written to `~/.config/gtk-3.0/settings.ini` and
-`~/.config/gtk-4.0/settings.ini`.
+### Generate colours from one colour
 
-## Keybindings
+```bash
+floatfin theme color '#4f6f52'
+```
 
-Super is the Windows or Command key. Mod means Super below.
+### Use a shipped palette
 
-Fedora's own bindings keep their meaning. Floatfin only adds keys Fedora leaves
-free. Two Fedora bindings are worth remembering:
+```bash
+floatfin theme preset              # list them
+floatfin theme preset Aqua-Abyss   # apply one
+```
 
-- **Mod + e** is "layout toggle split", not the file manager.
-- **Mod + v** is "split vertically", not clipboard history.
+Presets do not need matugen; they are the theme's own ready-made palettes.
 
-The file manager is on **Mod + Shift + f**, and clipboard history is on
-**Mod + Shift + v**.
+### Shape the palette
 
-| Keys | Action |
-| :--- | :--- |
-| Mod + Return | Terminal (foot) |
-| Mod + d | Application launcher |
-| Mod + Shift + d | Application grid |
-| Mod + Shift + f | Files (Nemo) |
-| Mod + Shift + b | Browser (Firefox) |
-| Mod + t | Text editor (Pluma) |
-| Mod + n | Notification centre |
-| Mod + Shift + v | Clipboard history |
-| Mod + p | Power menu |
-| Mod + h, j, k, l | Focus left, down, up, right |
-| Mod + Shift + h, j, k, l | Move window |
-| Mod + b, v | Split horizontally, vertically |
-| Mod + e, s, w | Toggle split, stacking, tabbed |
-| Mod + f | Fullscreen |
-| Mod + Shift + Space | Toggle floating |
-| Mod + r | Resize mode; arrows resize, Escape leaves |
-| Mod + q | Close window |
-| Mod + 1 to 0 | Switch workspace |
-| Mod + Shift + 1 to 0 | Move window to workspace |
-| Mod + Tab | Previous workspace |
-| Mod + minus | Show scratchpad |
-| Mod + Shift + minus | Move window to scratchpad |
-| Mod + Shift + g | Remove gaps |
-| Mod + Ctrl + g | Restore gaps |
-| Print | Save the active output |
-| Alt + Print | Save the active window |
-| Ctrl + Print | Select an area and save it |
-| Mod + Shift + s | Select an area and copy it |
-| Mod + Shift + m | Settings menu |
-| Mod + Escape | Lock the screen |
-| Mod + Shift + c | Reload the Sway configuration |
-| Mod + Shift + r | Restart Sway in place |
-| Mod + x | Exit Floatfin |
-| Mod + Shift + w | Show or hide the status bar |
-| Mod + Shift + / | Show the cheat sheet |
+```bash
+floatfin theme scheme vibrant    # tonal-spot (default), expressive, content,
+                                 # fidelity, monochrome, neutral, rainbow
+floatfin theme mode dark         # dark, light or auto
+```
 
-The full list is at `/usr/share/floatfin/keybinds.txt`. Volume, microphone,
-brightness and player keys use Fedora's Sway defaults.
+The scheme and mode apply the next time you generate colours.
+
+### Change the top bar
+
+```bash
+floatfin theme layout              # list the layouts
+floatfin theme layout unified-pill
+```
+
+The chosen layout is copied over `active-layout.css`, which the shell
+stylesheet imports at its end. Log out and back in to see it.
+
+### Refresh the theme copy
+
+After an image update, the shipped theme may be newer than your copy. This
+replaces `~/.themes/Material-Gnome` with the image's copy:
+
+```bash
+floatfin theme update
+```
+
+Your generated colours are replaced; generate them again afterwards.
+
+### Why the shell needs a logout
+
+GNOME Shell on Wayland cannot be restarted like a normal process. The User
+Themes extension reloads when its theme name changes, which Floatfin triggers,
+but the visible panel needs a new session to be reliable. GTK apps never need a
+logout.
+
+### Flatpaks
+
+Flatpak apps cannot see `~/.themes` unless the sandbox is allowed to. Floatfin
+grants read-only access once per user:
+
+```bash
+flatpak override --user --filesystem=xdg-config/gtk-4.0:ro \
+  --filesystem=xdg-config/gtk-3.0:ro --filesystem=xdg-data/themes:ro \
+  --filesystem="$HOME/.themes:ro"
+```
+
+There is deliberately no `GTK_THEME` environment override: it breaks apps that
+ignore it and freezes the theme for the rest.
+
+## The Floatfin Appearance app
+
+**Floatfin Appearance** (`floatfin-material`) is a GTK4/libadwaita window over
+the same commands:
+
+- colour from the wallpaper, from a picked colour, or from a shipped palette;
+- mode and matugen scheme;
+- wallpaper from the shipped set or any image, with an option to recolour in the
+  same step;
+- top-bar layout;
+- performance mode and night light, with a temperature;
+- one-click access to GNOME Tweaks, Extensions, Flatseal, Extension Manager and
+  Disks.
+
+It reads and writes user settings only. It never asks for a password and never
+touches the immutable system.
+
+## The Control Centre, news and the offline guide
+
+**Floatfin Control Centre** (`floatfin-control-centre`) covers the system side
+that usually needs a terminal on an immutable desktop:
+
+- Edition, kernel, architecture and the current deployment, read from
+  `bootc status` (or `rpm-ostree status` on an older deployment).
+- Check for updates, download and stage an update, restart, or roll back to the
+  previous deployment. The previous deployment always stays bootable.
+- Firewall state, with a switch that enables `firewalld` (it is on in the
+  image).
+- Flatpak updates and removal of unused runtimes.
+- Autostart entries from `~/.config/autostart` as switches.
+- Per-user systemd services, enabled or disabled without root.
+- The offline guide, searchable, with no browser and no network.
+
+Every system change shows a confirmation dialog first, then asks for the
+password through polkit. The app never builds a command from typed text.
+
+**Floatfin News** (`floatfin-news`) opens the release notes bundled in the
+image. The `floatfin-news.service` user unit shows one notification per image
+version at login, and the notification opens the window. The news file is
+`/usr/share/floatfin/news.json`.
+
+The offline guide is also on disk at `/usr/share/floatfin/help/guide.md`, and
+`docs.md` in the repository is the long version.
+
+### Login screen wallpaper
+
+GDM draws its background from its own account, from a file that account can
+read, and from the system dconf database `/etc/dconf/db/gdm` — not from your
+session. To put your wallpaper on the login screen:
+
+```bash
+floatfin gdm apply     # asks for your password once
+floatfin gdm status    # what the login screen uses
+floatfin gdm reset     # back to the image default
+```
+
+The helper copies the picture into `/var/lib/gdm/.local/share/backgrounds/`,
+fixes its owner and SELinux label, writes
+`/etc/dconf/db/gdm.d/99-floatfin-wallpaper` and recompiles the database with
+`dconf update`. That path needs no gdm session bus, which is why it works from
+a normal session. `floatfin gdm apply` reads the wallpaper from
+`org.gnome.desktop.background picture-uri`, so it always matches what GNOME is
+showing now. The Control Centre has the same two buttons.
+
+The image also ships `/etc/dconf/db/gdm.d/01-floatfin-login`, so the login
+screen is themed and uses the Floatfin wallpaper before any user applies their
+own. That default is a separate database: it never overrides your choice.
+
+The helper finds the account itself, so it works on Fedora (`gdm`,
+`/var/lib/gdm`) and on Debian/Ubuntu (`Debian-gdm`, `/var/lib/gdm3`). Run it
+directly if you prefer:
+
+```bash
+sudo /usr/libexec/floatfin/gdm-wallpaper
+sudo /usr/libexec/floatfin/gdm-wallpaper --status
+sudo /usr/libexec/floatfin/gdm-wallpaper --uri file:///home/you/Pictures/wall.png
+sudo /usr/libexec/floatfin/gdm-wallpaper --dry-run
+```
+
+It does not run on every wallpaper change: that would ask for a password each
+time. Apply it when you are happy with the wallpaper.
 
 ## The floatfin command
 
-`floatfin` handles settings that belong to the user. It is not a package
-manager and it does not switch shells.
-
-```bash
-floatfin wallpaper list|current|set|next|random|pick|pictures|desktop|default|restore
-floatfin keyboard show|list|set|toggle|swap|options|reset
-floatfin night show|on|off|toggle|set|warmer|cooler|schedule|reset
+```text
+floatfin wallpaper list|current|set|next|random|default
+floatfin theme apply [image]
+floatfin theme color <#RRGGBB>
+floatfin theme preset [name]
+floatfin theme layout [name]
+floatfin theme mode dark|light|auto
+floatfin theme scheme <type>
+floatfin theme update
 floatfin appearance show|mode|theme|icons|reset
-floatfin sway show|layout|gaps|borders|toggle|bar|dock|doctor|reset|menu
-floatfin tweaks
+floatfin night on|off|toggle|set|show
+floatfin keyboard show|list|set|reset
+floatfin performance on|off|status
+floatfin doctor
+floatfin material
+floatfin centre
+floatfin news
+floatfin gdm apply
 ```
 
-Run `floatfin help` or `floatfin <command> help` for the full list.
+Wallpapers live in `/usr/share/backgrounds/floatfin`; `wallpaper set` accepts
+any path. The default is `minimal-lake-vector-art.jpg`: the desktop, the lock
+screen and the login screen all start there, and `wallpaper default` returns to
+it after you have picked something else. `wallpaper set` and `wallpaper next`
+change the desktop and the lock screen; the greeter follows only when you run
+`floatfin gdm apply`, and `floatfin gdm reset` puts it back on the lake. Nothing
+is locked, so **Settings → Appearance** works exactly the same way. Night light
+is GNOME's own setting, so it also appears in **Settings → Displays**. Keyboard layouts use `gsettings` on
+`org.gnome.desktop.input-sources`, which is what GNOME Settings edits.
 
-### Wallpapers
+`floatfin doctor` checks the theme files, the user copy, the GTK4 links, the
+shell, the extension count and matugen, and exits non-zero if something is
+missing.
 
-```bash
-floatfin wallpaper list
-floatfin wallpaper set pexels-costa-18483100.jpg
-floatfin wallpaper next
-floatfin wallpaper random
-floatfin wallpaper pick
-floatfin wallpaper pictures
-floatfin wallpaper desktop
-floatfin wallpaper default
-```
-
-There are 47 wallpapers in `/usr/share/backgrounds/floatfin/`. `set` accepts a
-name from that folder or any image path. `pick` chooses a folder and then an
-image inside it. The choice is reapplied on login.
-
-### Keyboard
-
-```bash
-floatfin keyboard show
-floatfin keyboard list
-floatfin keyboard set abnt2
-floatfin keyboard set us-intl --also abnt2
-floatfin keyboard toggle
-floatfin keyboard swap
-floatfin keyboard options grp:alt_shift_toggle
-floatfin keyboard reset
-```
-
-`--also <layout>` adds a second layout and a toggle key. Add `--system` to change
-the console and the login screen too. `reset` removes the override and lets the
-system layout apply again.
-
-### Night light
-
-```bash
-floatfin night on
-floatfin night set 3500
-floatfin night warmer
-floatfin night cooler
-floatfin night schedule -23.55 -46.63
-floatfin night schedule off
-floatfin night show
-floatfin night reset
-```
-
-Night light uses gammastep. A temperature between 1000K and 6500K is allowed;
-6500K is neutral. With a position, the temperature follows the sun. Without
-one, the chosen temperature stays fixed.
-
-### Sway settings
-
-```bash
-floatfin sway show
-floatfin sway layout tile
-floatfin sway gaps compact
-floatfin sway borders thin
-floatfin sway smart-gaps toggle
-floatfin sway smart-borders toggle
-floatfin sway focus-follows-mouse toggle
-floatfin sway bar top
-floatfin sway bar bottom
-floatfin sway bar show
-floatfin sway bar hide
-floatfin sway dock toggle
-floatfin sway dock restart
-floatfin sway dock status
-floatfin sway doctor
-floatfin sway reset
-```
-
-Layouts apply to the focused container, because Sway has no session-wide layout.
-Gaps presets are `off`, `compact`, `default` and `roomy`. Borders are `none`,
-`thin` and `normal`.
-
-### The settings menu
-
-`floatfin tweaks`, `floatfin sway menu` and **Super + Shift + m** open the same
-menu. It covers wallpaper, light and dark mode, GTK and icon themes, layout,
-gaps, borders, keyboard, night light, bar, dock and the configuration check.
-
-The menu and the command line call the same code, so a setting made in one is
-visible in the other.
-
-### Where settings live
-
-| Path | Contents |
-| :--- | :--- |
-| `~/.config/floatfin/wallpaper` | Saved wallpaper |
-| `~/.config/floatfin/keyboard.conf` | Keyboard layout and options |
-| `~/.config/floatfin/appearance.conf` | Mode, GTK theme, icon theme |
-| `~/.config/floatfin/night.conf` | Night light settings |
-| `~/.config/floatfin/sway.conf` | Gaps, borders, bar and dock |
-| `~/.config/sway/config.d/` | Sway drop-ins written by `floatfin` |
-| `~/.config/gtk-3.0/settings.ini` | User GTK 3 settings |
-| `~/.config/gtk-4.0/settings.ini` | User GTK 4 settings |
-
-The system defaults are in `/etc/floatfin/` and `/etc/sway/config.d/`.
+Settings live in `~/.config/floatfin/` (`settings.conf`, plus
+`theme-setup.done`).
 
 ## Applications
 
-The image includes:
+The image favours simple, native GTK4 apps, because a desktop with one visual
+language is easier to use than a pile of toolkits:
 
-- **Files and documents:** Nemo, Pluma, Engrampa, Atril, Eye of MATE,
-  Galculator, GParted, GNOME Disk Utility, Simple Scan, Seahorse, LXAppearance.
-- **Media:** Celluloid, Transmission GTK, MPV and GStreamer codecs from RPM
-  Fusion, with VA-API decode.
-- **System:** Cockpit, GNOME Keyring, NetworkManager connection editor,
-  Blueman, Pavucontrol, PolicyKit.
-- **Containers and virtual machines:** Podman, Buildah, Skopeo, Distrobox,
-  libvirt and virt-manager.
-- **Gaming:** Steam, GameMode, Gamescope, MangoHud, plus GOverlay and
-  ProtonUp-Qt as Flatpaks.
-- **Development:** git, helix, uv, ruff, just, hyperfine, tokei and the usual
-  build tools.
-- **Terminal:** foot with the Floatfin theme, fish as the login shell, Starship,
-  zoxide, fzf, atuin, eza, bat, ripgrep, fd, btop and fastfetch.
+- **Every day**: Files, Console, Text Editor, Papers (PDF), Loupe (images),
+  Calculator, Characters, Clocks, Weather, Maps, Connections, Disks, System
+  Monitor, Software, Disk Usage, Firmware, Seahorse, File Roller, Simple Scan,
+  GParted, Firefox, Clapper, MPV, Celluloid, Transmission.
+- **Productivity**: LibreOffice, Thunderbird, GIMP, Inkscape, OBS Studio,
+  Snapshot.
+- **Immutable-system tools**: GNOME Tweaks, Extensions, Flatseal, Extension
+  Manager, Warehouse, Refine, Mission Center, Cockpit (browser at
+  `https://localhost:9090`).
+- **Terminal**: fish as the login shell, Starship, fastfetch, eza, bat, ripgrep,
+  fd, fzf, zoxide, atuin, btop, helix, distrobox, podman.
+
+For the system itself, **Floatfin Control Centre** handles updates, rollbacks,
+the firewall, Flatpak maintenance, startup and the offline guide.
+
+Install more apps with **Software** (Flatpak) or **Warehouse**. Fedora packages
+can be layered:
+
+```bash
+sudo rpm-ostree install package-name
+systemctl reboot
+```
+
+## Gaming and retrogaming
+
+Installed: Steam, GameMode, Gamescope, MangoHud (with the 32-bit build), Vulkan
+tools, Heroic, Lutris, Bottles, ProtonUp-Qt, GOverlay, RetroArch, and Universal
+Blue's udev rules for 8BitDo, DualSense, DualShock, Switch Pro and Xbox pads.
+
+Steam launch options that matter:
+
+```text
+mangohud %command%                                   # FPS overlay
+gamescope -W 1920 -H 1080 -f -- %command%             # FSR, scaling, frame limit
+gamemoderun %command%                                # priority (Steam does this)
+```
+
+Use ProtonUp-Qt for Proton-GE, GOverlay for MangoHud and vkBasalt profiles, and
+RetroArch's **Online Updater** for emulator cores. Heroic handles Epic and GOG.
+
+GameMode, MangoHud and Gamescope are native packages, so they match the kernel
+and Mesa in the image. The launchers are Flatpaks, so a new Proton or emulator
+release does not wait for an image build.
+
+## Older and low-memory hardware
+
+GNOME is comfortable on 4 GB with three additions, all in the image:
+
+- **zram** (`/etc/systemd/zram-generator.conf`) gives compressed swap in RAM:
+  half of memory, at most 4 GB, zstd.
+- **earlyoom** (`/etc/default/earlyoom`) kills the largest offender when memory
+  and swap are nearly gone, and is told never to prefer the shell, the session,
+  PipeWire or systemd.
+- **Performance mode** turns off GNOME animations and Dash to Dock animations:
+
+```bash
+floatfin performance on
+```
+
+The power profile switch in quick settings comes from
+`power-profiles-daemon`; `thermald` handles Intel laptops that need it. For
+weak GPUs, keep the default Fedora Mesa stack and use Gamescope's FSR rather
+than upscaling in-game.
 
 ## Updates and rollback
 
-On a bootc system:
+Updates arrive as a new image:
 
 ```bash
-sudo bootc upgrade
-sudo bootc status
+sudo bootc update       # or: sudo rpm-ostree update
 systemctl reboot
 ```
 
-On an older rpm-ostree system:
+`rpm-ostreed-automatic.timer` and the Flatpak timers are enabled, so this can
+also happen on its own. Flatpaks update separately through Software or
+`flatpak update`.
 
-```bash
-sudo rpm-ostree upgrade
-sudo rpm-ostree status
-systemctl reboot
-```
-
-Automatic image updates and Flatpak updates are enabled. Your home directory,
-`/etc` changes and user configuration are kept. If an update causes a problem,
-roll back:
+Roll back from the boot menu, or:
 
 ```bash
 sudo bootc rollback
 systemctl reboot
 ```
 
-or choose the previous deployment in the boot menu. The same works with
-`sudo rpm-ostree rollback`.
+The previous deployments are kept. Layered packages and `/etc` changes survive
+an update; `/usr` is replaced wholesale.
 
-To move between channels, switch the image reference:
-
-```bash
-sudo bootc switch ghcr.io/arikcnovais/floatfin:latest
-systemctl reboot
-```
+After a big update, `floatfin theme update` refreshes your user copy of the
+theme if the image's copy changed.
 
 ## Home, Flatpaks and Homebrew
 
-Your home directory is never part of the image. Files there survive updates and
-rollbacks.
+`/home` is never part of the image. Homebrew is available through Universal
+Blue's `ublue-brew`: the first user to log in gets it in `/home/linuxbrew`, and
+formulae are managed with `brew`. A starter Brewfile ships in
+`/usr/share/floatfin/homebrew/floatfin-cli.Brewfile`.
 
-Flatpaks are installed system-wide on first boot and updated automatically.
-List them with `flatpak list`. Install more from Flathub with
-`flatpak install flathub <app-id>`.
-
-Homebrew lives in `/home/linuxbrew` and is on `PATH` for interactive shells.
-The preinstalled command line tools can be restored with:
-
-```bash
-brew bundle --file /usr/share/floatfin/homebrew/floatfin-cli.Brewfile
-```
-
-Homebrew is not available to root.
+Flatpaks installed system-wide come from Flathub and are listed in Software.
 
 ## Troubleshooting
 
-Start with the built-in check:
+### The panel does not look Material
+
+Log out and back in. The shell stylesheet loads when the session starts, and
+the User Themes extension must be enabled:
 
 ```bash
-floatfin sway doctor
+gnome-extensions list --enabled
+gnome-extensions enable user-theme@gnome-shell-extensions.gcampax.github.com
+gsettings get org.gnome.shell.extensions.user-theme name   # 'Material-Gnome'
 ```
 
-It checks the Sway session, Waybar, SwayNotificationCenter, the dock, the
-configuration files and every keybinding target.
+### A GTK app looks like Adwaita
 
-### The bar or dock is missing
+Modern libadwaita apps read `~/.config/gtk-4.0`, not `~/.themes`. Check the
+links and recreate them:
 
 ```bash
-floatfin sway bar show
-floatfin sway dock status
-floatfin sway dock restart
+ls -l ~/.config/gtk-4.0
+floatfin theme update
 ```
 
-If Waybar itself crashed, reload the session with **Mod + Shift + c** or start
-it again from a terminal with `waybar`.
+A Flatpak also needs the read-only grants; re-run
+`/usr/libexec/floatfin/theme-setup --force`.
 
-### The theme did not change
+### The colours did not change
+
+matugen may be missing or the image may be unreadable:
 
 ```bash
-floatfin appearance show
+floatfin doctor
+matugen image ~/Pictures/test.jpg -c /usr/share/floatfin/matugen.toml
 ```
 
-Check that the theme exists in `floatfin appearance theme list`. If
-`gsettings` printed nothing, the change is still saved and applies at the next
-login. `floatfin appearance reset` returns to the system defaults.
+If matugen fails, use a shipped palette: `floatfin theme preset`.
 
-### Night light is not working
+### Night light does nothing
+
+It is GNOME's own setting. Check it in **Settings → Displays → Night Light**, or:
 
 ```bash
 floatfin night show
 ```
 
-Night light needs a Wayland session and gammastep. Make sure it is turned on with
-`floatfin night on`, then check the log at
-`~/.cache/floatfin/gammastep.log`.
+### No dock
 
-### The dock does not appear
-
-Check its log:
+Dash to Dock is an extension:
 
 ```bash
-less ~/.cache/floatfin/dock.log
+gnome-extensions enable dash-to-dock@micxgx.gmail.com
 ```
 
-Then restart it with `floatfin sway dock restart`.
-
-### Reset a setting
-
-Every command has a reset:
+### Reset an appearance setting
 
 ```bash
 floatfin appearance reset
-floatfin keyboard reset
-floatfin night reset
-floatfin sway reset
+gsettings reset-recursively org.gnome.desktop.interface
 ```
 
-Wallpaper can be returned to the default with `floatfin wallpaper default`.
+Or delete `~/.config/gtk-4.0` and `~/.themes/Material-Gnome`, then log in again.
+
+### The firewall is blocking something
+
+`firewalld` is on by default. Check the state and open a port only if you mean
+to:
+
+```bash
+systemctl status firewalld
+sudo firewall-cmd --add-service=mdns --permanent
+```
+
+Floatfin Control Centre shows the state and can enable the firewall if it was
+turned off.
+
+### The machine froze under memory pressure
+
+`earlyoom` should have prevented it; check its log:
+
+```bash
+journalctl -u earlyoom -b
+```
 
 ### Logs
 
-- Sway and session services: `journalctl --user -b`
-- System services: `journalctl -b`
-- Dock: `~/.cache/floatfin/dock.log`
-- Night light: `~/.cache/floatfin/gammastep.log`
-- Apply script: `/var/log/floatfin-apply.log`
+```bash
+journalctl -b -p err            # this boot's errors
+journalctl --user -u floatfin-theme-setup -b
+```
 
 ## Building the image
 
@@ -485,46 +539,52 @@ Wallpaper can be returned to the default with `floatfin wallpaper default`.
 ./build-image.sh recipes/floatfin-stable.yml
 ```
 
-The default recipe is `recipes/floatfin-stable.yml`. `build-image.sh` uses
-Podman and the BlueBuild CLI. Set `BUILD_DRIVER=docker` to use Docker instead.
+Requires Podman and the `bluebuild` CLI (`cargo install bluebuild`, or use the
+GitHub Actions workflows). `BUILD_DRIVER=docker` switches the driver,
+`BB_SKIP_VALIDATION=1` skips schema validation.
 
-The recipes are:
-
-- `recipes/floatfin-stable.yml`: Fedora 44, `stable`
-- `recipes/floatfin-latest.yml`: Fedora 44, `latest`
-
-Both include `recipes/features/floatfin.yml`. Features are split by concern:
-Sway, desktop apps, codecs, fonts, terminal, devops, integration,
-virtualization, gaming, Universal Blue extras, Homebrew, Cockpit, system files
-and overrides.
+Build-time checks fail the image rather than ship a broken desktop: the theme
+files, icon theme, dconf defaults, `floatfin` syntax, the GTK4 app compilation
+and the matugen config are all verified by `check-gnome-config.sh`.
 
 ## Project layout
 
 ```text
-recipes/                  BlueBuild recipes, one per channel
-recipes/features/         Shared feature modules
-files/scripts/            Build-time scripts
-files/system/             Files copied into the image
-  etc/sway/config.d/      Sway drop-ins
-  etc/xdg/waybar/         Top bar
-  etc/xdg/waybar-dock/    Dock
-  etc/profile.d/          Shell environment and aliases
-  usr/bin/floatfin        The floatfin command
-  usr/libexec/floatfin/   Dock, drawer, menu and helper scripts
-  usr/share/backgrounds/  Wallpapers
-branding/                 Logo source
-installer/                Live ISO build and Anaconda hooks
-website/                  Static project page
+recipes/
+  floatfin-stable.yml / floatfin-latest.yml   channel definitions
+  features/
+    floatfin.yml          the module list every channel shares
+    gnome-desktop.yml     GNOME session tools, extensions, first-party apps
+    material-theme.yml    theme, icons, matugen, GTK4 dependencies
+    desktop-apps.yml      everyday and productivity apps
+    gaming.yml            Steam, launchers, RetroArch
+    low-end.yml           zram, earlyoom, power profiles
+    overrides.yml         services, OS identity, build checks
+    ...                   codecs, fonts, terminal, devops, brew, cockpit,
+                          virtualization, integration, universal-blue
+files/
+  scripts/                build-time installers and checks
+  system/                 everything copied into the image:
+    etc/dconf             Material theme, dock and extension defaults
+    etc/systemd           zram
+    usr/bin/floatfin      the command
+    usr/bin/floatfin-material        the GTK4 appearance app
+    usr/bin/floatfin-control-centre  system, updates, firewall, help
+    usr/bin/floatfin-news            release notes and the login notice
+    usr/libexec/floatfin  first-login setup and the shell helper
+    usr/share/floatfin    matugen config, shortcuts, Brewfile, news, help
+installer/                live ISO payload
+.github/workflows/        daily builds, ISO builds, validation
 ```
 
 ## Credits
 
-Floatfin depends on the Fedora Project, the Fedora Sway SIG, Sway and wlroots,
-nwg-piotr's nwg-shell tools, Alexays' Waybar and the BlueBuild project. The live
-ISO build follows the titanoboa and Universal Blue installer approach.
+Fedora Project, Universal Blue, GNOME, BlueBuild.
+[Material GNOME](https://github.com/SakibShahariar/material-gnome-theme) by
+Sakib Shahariar (GPL-3.0), [Tela Circle](https://github.com/vinceliuice/Tela-circle-icon-theme)
+by vinceliuice, [matugen](https://github.com/InioX/matugen) by InioX.
+The Floatfin dog is the project's mascot. Wallpapers from Pexels and Wallhaven,
+plus the shipped vector lake.
 
-The logo is Tux, drawn by Larry Ewing for the Linux kernel, wearing a hat.
-Wallpapers come from Pexels and Wallhaven.
-
-Floatfin is an unofficial personal project and is not affiliated with the Fedora
-Project.
+Floatfin is an unofficial personal project and is not affiliated with the
+Fedora Project or Universal Blue.

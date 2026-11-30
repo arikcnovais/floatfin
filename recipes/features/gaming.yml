@@ -1,7 +1,13 @@
 # yaml-language-server: $schema=https://schema.blue-build.org/module-stage-list-v1.json
-# Gaming essentials. GameMode raises CPU and I/O priority while a game runs,
-# Gamescope provides FSR, frame limiting and HDR, and MangoHud draws the
-# performance overlay. Steam comes from RPM Fusion.
+# Gaming and retrogaming, ready without a first-boot download.
+#
+# Native Fedora and RPM Fusion packages cover the performance layer (GameMode,
+# Gamescope, MangoHud, Vulkan tools) and Steam. The launchers, the controller
+# tools and RetroArch are Flatpaks: they update far more often than the image,
+# and a Proton or emulator release should not wait for a new deployment.
+#
+# ublue-os-udev-rules (features/universal-blue.yml) is what makes controllers
+# work: 8BitDo, DualSense, DualShock, Switch Pro and Xbox pads.
 modules:
   - type: dnf
     repos:
@@ -10,18 +16,32 @@ modules:
       skip-unavailable: true
       packages:
         - steam
+        - steam-devices
         - gamemode
         - gamescope
         - mangohud
         - mangohud.i686
         - vulkan-tools
+        - vulkan-loader
+        - vulkan-loader.i686
+        - mesa-vulkan-drivers
+        - mesa-vulkan-drivers.i686
+        - libva-utils
         - 7zip
+        # Wine dependencies that the Flatpak launchers still expect on the host
+        - wine-core
+        - winetricks
 
-  # GUI helpers arrive as Flatpaks on first boot. GOverlay edits MangoHud and
-  # vkBasalt profiles; ProtonUp-Qt installs Proton and Wine GE builds.
   - type: default-flatpaks@v1
     notify: false
     system:
       install:
-        - io.github.benjamimgois.goverlay
+        # Launchers
+        - com.heroicgameslauncher.hgl
+        - net.lutris.Lutris
+        - com.usebottles.bottles
+        # Performance and Proton management
         - net.davidotek.pupgui2
+        - io.github.benjamimgois.goverlay
+        # Retrogaming: RetroArch with its core downloader
+        - org.libretro.RetroArch

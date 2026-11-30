@@ -1,0 +1,39 @@
+{
+  "releases": [
+    {
+      "version": "2026.11.1",
+      "date": "November 2026",
+      "title": "The dog, and a quieter default",
+      "items": [
+        "The Floatfin dog is the logo: launcher, boot splash, login screen, website and the fastfetch card.",
+        "The terminal card is rendered with half blocks and truecolour, and still uses chafa when the build has it.",
+        "minimal-lake-vector-art.jpg is the new default wallpaper for the desktop, the lock screen and the greeter.",
+        "floatfin wallpaper set, next, random and default change it; floatfin gdm apply carries the choice to the login screen."
+      ]
+    },
+    {
+      "version": "2026.11",
+      "date": "November 2026",
+      "title": "Floatfin moves to GNOME",
+      "items": [
+        "The desktop is GNOME on Universal Blue's Silverblue main, so codecs, RPM Fusion, controller rules and automatic updates come from the base.",
+        "Material GNOME is the theme, Tela Circle the icon set, and matugen generates both from the wallpaper.",
+        "Floatfin Appearance is a GTK4 window for colours, wallpaper, top bar layout, night light and performance mode.",
+        "Floatfin Control Centre adds system and deployment state, updates, the firewall, Flatpak maintenance, user services and the offline guide.",
+        "Steam, GameMode, Gamescope, MangoHud, Heroic, Lutris, Bottles and RetroArch ship ready to play.",
+        "zram, earlyoom and performance mode keep 4 GB machines usable.",
+        "fish remains the login shell, with the same prompt, aliases and modern CLI tools."
+      ]
+    },
+    {
+      "version": "2026.06",
+      "date": "June 2026",
+      "title": "Before the GNOME move",
+      "items": [
+        "The image was built on Fedora Sway Atomic with a Waybar bar and dock.",
+        "Theming came from Deepin's GTK theme and Bloom icons.",
+        "floatfin handled wallpapers, keyboard layouts, night light and Sway settings from the terminal."
+      ]
+    }
+  ]
+}

@@ -7,7 +7,7 @@
 #   update timers               rpm-ostreed-automatic.timer + flatpak-system-update
 #                               (their uupd would replace both)
 #   wallpaper handling          Floatfin's `floatfin wallpaper` (their GNOME one)
-#   theming, dock, lock         Floatfin's Sway/Waybar/wlogout/swaylock set
+#   theming, dock, lock         Floatfin's Material theme, Dash to Dock and GDM
 #
 # What is added here, from the ublue-os/packages COPR:
 #

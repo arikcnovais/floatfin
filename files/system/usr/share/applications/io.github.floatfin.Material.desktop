@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Floatfin Appearance
+GenericName=Desktop Appearance
+Comment=Material You colours, wallpaper, layout and performance for Floatfin
+Exec=floatfin-material
+Icon=floatfin
+Terminal=false
+Categories=Settings;DesktopSettings;GTK;
+Keywords=theme;colour;color;material;matugen;wallpaper;appearance;layout;
+StartupNotify=true

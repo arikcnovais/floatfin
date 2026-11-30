@@ -56,7 +56,7 @@ for f in "/usr/lib/modules/${kernel}/vmlinuz" "/usr/lib/modules/${kernel}/initra
     [[ -f "$f" ]] || { echo "error: required kernel file missing: $f" >&2; exit 1; }
 done
 
-# Install livesys-scripts and run the live session as Sway. Floatfin only ships
+# Install livesys-scripts and run the live session as GNOME. Floatfin only ships
 # one desktop, but keep the detection so a future rename cannot silently pick
 # the wrong livesys configuration.
 dnf install -y livesys-scripts
@@ -64,10 +64,10 @@ session_file="$(find /usr/share/wayland-sessions /usr/share/xsessions \
     -maxdepth 1 -type f -not -name '*gamescope*.desktop' -name '*.desktop' \
     -printf '%f\n' -quit 2>/dev/null || true)"
 case "$session_file" in
-    sway*)   livesys_session=sway ;;
+    gnome*)  livesys_session=gnome ;;
     *)
-        livesys_session=sway
-        echo "warning: unexpected desktop session (${session_file:-none}); using sway" >&2
+        livesys_session=gnome
+        echo "warning: unexpected desktop session (${session_file:-none}); using gnome" >&2
         ;;
 esac
 sed -i "s/^livesys_session=.*/livesys_session=${livesys_session}/" /etc/sysconfig/livesys

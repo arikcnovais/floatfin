@@ -1,0 +1,7 @@
+# earlyoom: keep the desktop alive when memory runs out.
+#
+# 5% free memory and 5% free swap are the thresholds. The session processes a
+# user would rather not lose are excluded; the kernel OOM killer has no such
+# preference and often takes gnome-shell with it, which looks like a crash
+# rather than a slow machine.
+EARLYOOM_ARGS="-r 60 -m 5 -s 5 --avoid '(^|/)(systemd|gnome-shell|gnome-session-b|gnome-session-c|Xorg|mutter|dbus-daemon|pipewire|wireplumber|systemd-oomd)$' --prefer '(^|/)(firefox|chrome|chromium|code|electron|java|python3)$'"

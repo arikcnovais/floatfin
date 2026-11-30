@@ -1,5 +1,6 @@
 # shellcheck shell=bash
-# bash completion for floatfin (wallpaper, keyboard, night, appearance and sway).
+# bash completion for floatfin (wallpaper, theme, appearance, night, keyboard,
+# performance and the GTK4 app).
 #
 # Installed in bash-completion's vendor directory, so an interactive bash picks
 # it up without any setup. Written without _init_completion so it still works
@@ -11,141 +12,117 @@ _floatfin() {
     prev="${COMP_WORDS[COMP_CWORD-1]}"
     sub="${COMP_WORDS[1]:-}"
 
-    # mapfile keeps names with spaces together; `COMPREPLY=($(...))` would split
-    # them on whitespace.
     complete_words() {
         COMPREPLY=()
         mapfile -t COMPREPLY < <(compgen -W "$1" -- "$cur")
     }
 
-    complete_paths() {
+    complete_files() {
         COMPREPLY=()
         mapfile -t COMPREPLY < <(compgen -f -- "$cur")
-        if [[ -d /usr/share/backgrounds/floatfin ]]; then
-            mapfile -t -O "${#COMPREPLY[@]}" COMPREPLY \
-                < <(compgen -W "$(command ls /usr/share/backgrounds/floatfin 2>/dev/null)" -- "$cur")
-        fi
     }
 
     complete_themes() {
-        local dir name
+        local dir
         COMPREPLY=()
-        for dir in "${XDG_DATA_HOME:-$HOME/.local/share}/themes" "$HOME/.themes" \
-            /usr/local/share/themes /usr/share/themes; do
+        for dir in /usr/share/themes "$HOME/.themes"; do
             [[ -d "$dir" ]] || continue
-            for name in "$dir"/*/; do
-                [[ -d "$name" ]] || continue
-                name="${name%/}"
-                name="${name##*/}"
-                [[ "$name" == "$cur"* ]] && COMPREPLY+=("$name")
-            done
+            mapfile -t -O "${#COMPREPLY[@]}" COMPREPLY \
+                < <(compgen -W "$(command ls "$dir" 2>/dev/null)" -- "$cur")
         done
     }
 
     complete_icons() {
-        local dir name
+        local dir
         COMPREPLY=()
-        for dir in "$HOME/.icons" "${XDG_DATA_HOME:-$HOME/.local/share}/icons" \
-            /usr/local/share/icons /usr/share/icons; do
+        for dir in /usr/share/icons "$HOME/.icons"; do
             [[ -d "$dir" ]] || continue
-            for name in "$dir"/*/; do
-                [[ -f "${name}index.theme" ]] || continue
-                name="${name%/}"
-                name="${name##*/}"
-                [[ "$name" == "$cur"* ]] && COMPREPLY+=("$name")
-            done
+            mapfile -t -O "${#COMPREPLY[@]}" COMPREPLY \
+                < <(compgen -W "$(command ls "$dir" 2>/dev/null)" -- "$cur")
+        done
+    }
+
+    complete_presets() {
+        local dir
+        COMPREPLY=()
+        for dir in "$HOME/.themes/Material-Gnome/themes" /usr/share/themes/Material-Gnome/themes; do
+            [[ -d "$dir" ]] || continue
+            mapfile -t -O "${#COMPREPLY[@]}" COMPREPLY \
+                < <(compgen -W "$(command ls "$dir" 2>/dev/null | sed 's/\.json$//')" -- "$cur")
+        done
+    }
+
+    complete_layouts() {
+        local dir
+        COMPREPLY=()
+        for dir in "$HOME/.themes/Material-Gnome/gnome-shell/layouts" /usr/share/themes/Material-Gnome/gnome-shell/layouts; do
+            [[ -d "$dir" ]] || continue
+            mapfile -t -O "${#COMPREPLY[@]}" COMPREPLY \
+                < <(compgen -W "$(command ls "$dir" 2>/dev/null | sed 's/\.css$//' | grep -v '^active-layout$')" -- "$cur")
         done
     }
 
     if (( COMP_CWORD == 1 )); then
-        complete_words 'wallpaper keyboard night appearance tweaks sway version help'
-        return 0
+        complete_words "wallpaper theme appearance night keyboard performance doctor material centre control news gdm version help"
+        return
     fi
 
     case "$sub" in
-        wallpaper | wall)
+        wallpaper)
             if (( COMP_CWORD == 2 )); then
-                complete_words 'list current set next random pick pictures desktop default restore'
-                return 0
+                complete_words "list current set next random default"
+            elif [[ "$prev" == set ]]; then
+                complete_files
             fi
-            case "${COMP_WORDS[2]}" in
-                set) complete_paths ;;
-                pick | pictures | desktop) complete_paths ;;
-            esac
-            return 0
             ;;
-        keyboard | kb | kbd)
+        theme)
             if (( COMP_CWORD == 2 )); then
-                complete_words 'show list set toggle swap options reset help'
-                return 0
+                complete_words "apply color preset layout mode scheme update"
+            else
+                case "$prev" in
+                    mode) complete_words "dark light auto toggle" ;;
+                    scheme) complete_words "tonal-spot vibrant expressive content fidelity monochrome neutral rainbow fruit-salad" ;;
+                    preset) complete_presets ;;
+                    layout) complete_layouts ;;
+                    apply | color) complete_files ;;
+                esac
             fi
-            case "${COMP_WORDS[2]}" in
-                set | swap)
-                    if [[ "$prev" == --also || "$prev" == -a ]]; then
-                        complete_words 'abnt2 us us-intl es es-latam pt gb fr de it jp ru'
-                    elif [[ "$cur" == -* ]]; then
-                        complete_words '--also --options --solo --system'
-                    elif (( COMP_CWORD == 3 )); then
-                        complete_words 'abnt2 us us-intl es es-latam pt gb fr de it jp ru'
-                    fi
-                    ;;
-                options)
-                    complete_words 'grp:alt_shift_toggle grp:win_space_toggle none'
-                    ;;
-            esac
-            return 0
             ;;
-        night | nightlight | gammastep)
+        appearance)
             if (( COMP_CWORD == 2 )); then
-                complete_words 'show on off toggle set warmer cooler schedule reset help'
-                return 0
+                complete_words "show mode theme icons reset"
+            else
+                case "$prev" in
+                    mode) complete_words "dark light toggle" ;;
+                    theme) complete_words "list set" ;;
+                    icons) complete_words "list set" ;;
+                esac
+                case "$sub:$prev" in
+                    appearance:theme | appearance:icons) : ;;
+                esac
             fi
-            case "${COMP_WORDS[2]}" in
-                schedule) complete_words 'off' ;;
-                set) complete_words '3500 4000 4500 5000' ;;
-            esac
-            return 0
             ;;
-        appearance | theme)
+        night)
             if (( COMP_CWORD == 2 )); then
-                complete_words 'show mode theme icons reset help'
-                return 0
+                complete_words "on off toggle set show"
             fi
-            case "${COMP_WORDS[2]}" in
-                mode) complete_words 'light dark toggle' ;;
-                theme)
-                    if (( COMP_CWORD == 3 )); then
-                        complete_words 'list set choose help'
-                    elif [[ "${COMP_WORDS[3]}" == set ]]; then
-                        complete_themes
-                    fi
-                    ;;
-                icons)
-                    if (( COMP_CWORD == 3 )); then
-                        complete_words 'list set choose help'
-                    elif [[ "${COMP_WORDS[3]}" == set ]]; then
-                        complete_icons
-                    fi
-                    ;;
-            esac
-            return 0
             ;;
-        sway)
+        keyboard)
             if (( COMP_CWORD == 2 )); then
-                complete_words 'show layout gaps borders toggle bar dock doctor reset menu help'
-                return 0
+                complete_words "show list set reset"
+            elif [[ "$prev" == set ]]; then
+                COMPREPLY=()
+                mapfile -t COMPREPLY < <(compgen -W "$(localectl list-x11-keymap-layouts 2>/dev/null | tr '\n' ' ')" -- "$cur")
             fi
-            case "${COMP_WORDS[2]}" in
-                layout) complete_words 'tile splitv tabbed stacking cycle' ;;
-                gaps) complete_words 'off compact default roomy' ;;
-                borders) complete_words 'none thin normal' ;;
-                toggle) complete_words 'smart-gaps smart-borders focus-follows-mouse' ;;
-                bar) complete_words 'top bottom show hide toggle' ;;
-                dock) complete_words 'toggle restart status' ;;
-            esac
-            return 0
+            ;;
+        performance)
+            complete_words "on off status"
+            ;;
+        gdm)
+            complete_words "apply status reset help"
             ;;
     esac
 }
 
 complete -F _floatfin floatfin
+complete -F _floatfin floatfin-material

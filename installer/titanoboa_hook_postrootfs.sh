@@ -156,9 +156,9 @@ EOF
 
 ### Desktop-environment specific tweaks ###
 
-# Floatfin ships Sway only. Keep the variable so the livesys configuration is
+# Floatfin ships GNOME only. Keep the variable so the livesys configuration is
 # explicit and cannot be inferred incorrectly from a future session file.
-desktop_env=sway
+desktop_env=gnome
 
 # Don't check for verified image
 rm -vf /etc/profile.d/verify_motd.sh

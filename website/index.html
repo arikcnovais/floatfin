@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Floatfin: a Fedora Sway Atomic image with the desktop set up</title>
-  <meta name="description" content="A personal Fedora Sway Atomic image with the desktop already configured: Sway drop-ins, the Fedora Waybar, a Deepin-style dock, GTK apps, codecs, Deepin themes and fish as the login shell. Two channels, bootc updates.">
+  <title>Floatfin: a GNOME image with the desktop set up and themed</title>
+  <meta name="description" content="A ready-to-use GNOME image built on Universal Blue Silverblue main: Material You colours from your wallpaper with matugen, Tela Circle icons, gaming and retrogaming apps, simpler GTK4 apps, and a GTK4 appearance app. Two channels, bootc updates.">
   <meta name="color-scheme" content="light dark">
   <link rel="icon" type="image/png" href="assets/img/favicon.png">
-  <meta property="og:title" content="Floatfin: a Fedora Sway Atomic image with the desktop set up">
-  <meta property="og:description" content="Fedora Sway Atomic with the desktop, the shell and the themes already in the image.">
+  <meta property="og:title" content="Floatfin: a GNOME image with the desktop set up and themed">
+  <meta property="og:description" content="GNOME on Universal Blue Silverblue main, with Material You colours, gaming apps and simpler GTK4 apps already in the image.">
   <meta property="og:image" content="https://raw.githubusercontent.com/arikcnovais/floatfin/main/website/assets/img/og.jpg">
   <meta property="og:type" content="website">
   <meta name="twitter:card" content="summary_large_image">
@@ -22,7 +22,7 @@
   <header class="masthead">
     <div class="shell masthead-inner">
       <a class="logo" href="#top">
-        <img src="assets/img/floatfin-tux.png" alt="" width="38" height="38">
+        <img src="assets/img/floatfin.png" alt="" width="38" height="38">
         <span>Floatfin</span>
       </a>
       <nav class="nav" aria-label="Primary">
@@ -33,6 +33,13 @@
         <a href="#download">Download</a>
         <a href="#changes">Changes</a>
         <a href="https://github.com/arikcnovais/floatfin" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <div class="seeds" role="group" aria-label="Material You palette">
+          <button type="button" data-seed="teal" aria-label="Teal palette" aria-pressed="true"></button>
+          <button type="button" data-seed="indigo" aria-label="Indigo palette" aria-pressed="false"></button>
+          <button type="button" data-seed="rose" aria-label="Rose palette" aria-pressed="false"></button>
+          <button type="button" data-seed="green" aria-label="Green palette" aria-pressed="false"></button>
+          <button type="button" data-seed="amber" aria-label="Amber palette" aria-pressed="false"></button>
+        </div>
         <button id="theme-toggle" class="theme" type="button" aria-label="Switch between light and dark">theme</button>
       </nav>
     </div>
@@ -41,7 +48,7 @@
   <main id="top">
     <section class="shell intro">
       <div class="intro-title">
-        <h1>A Fedora Sway Atomic image with the desktop already set up.</h1>
+        <h1>A GNOME image with the desktop already set up and themed.</h1>
         <dl class="facts">
           <div><dt>stable</dt><dd>Fedora 44, daily</dd></div>
           <div><dt>latest</dt><dd>Fedora 44, daily</dd></div>
@@ -49,16 +56,18 @@
       </div>
       <div class="intro-body">
         <p>
-          Floatfin is a personal image built on Fedora Sway Atomic. Fedora's session,
-          Waybar, rofi and keybindings are all still there. The image adds the setup
-          work after an install: a dock, an application drawer, notifications with
-          clipboard history, a lock screen, GTK applications, the codecs, a Deepin
-          theme and icon set, and fish as the login shell.
+          Floatfin is a personal image built on Universal Blue's Silverblue main, so the
+          GNOME session, the codecs, RPM Fusion, the controller rules and the automatic
+          updates are already underneath. The image adds the work after an install: a
+          Material You desktop generated from your wallpaper, matching icons, a dock,           the apps a normal day needs, a gaming and retrogaming stack, and simpler GTK4 tools
+          for a system you cannot edit by hand. It opens on a quiet vector lake, and changes
+          it in one command when you would rather have something else.
         </p>
         <p>
           Fedora's packages are not patched. The image layers configuration into
           <code>/etc</code>, and an update replaces the whole system, with the previous
-          deployment left in the boot menu.
+          deployment left in the boot menu. A GTK4 control centre covers the updates,
+          the firewall, Flatpak maintenance and an offline copy of the manual.
         </p>
         <p class="intro-links">
           <a class="btn" href="#download">Get the live ISO</a>
@@ -68,11 +77,11 @@
     </section>
 
     <figure class="shot">
-      <img src="assets/img/wall-pexels-costa.jpg" alt="Deep teal water surface with fine ripples, the default Floatfin desktop wallpaper" width="1000" height="667">
+      <img src="assets/img/wall-minimal-lake.jpg" alt="A pale vector lake with mountains and pine trees, the default Floatfin wallpaper" width="1000" height="563">
       <figcaption class="shell">
         The desktop default:
-        <code>pexels-costa-18483100.jpg</code>. A photograph from Pexels; the rest of the
-        collection is further down.
+        <code>minimal-lake-vector-art.jpg</code>. Keep it, or change it in Settings or with
+        <code>floatfin wallpaper</code>; the rest of the collection is further down.
       </figcaption>
     </figure>
 
@@ -80,49 +89,49 @@
       <h2>What is inside</h2>
       <div class="two-col">
         <article>
-          <h3>Sway drop-ins, not patches</h3>
+          <h3>GNOME defaults, not patches</h3>
           <p>
-            Sway reads <code>/etc/sway/config.d/</code>, which Fedora's own include loads
-            after its defaults. Floatfin writes there, so a Fedora update improves the base
-            and leaves the added bindings, bar and session services alone.
+            GNOME reads the image defaults from <code>/etc/dconf/db/local.d/</code>, and
+            <code>gsettings</code>, GNOME Settings and GNOME Tweaks override them per user.
+            Nothing is locked: a Fedora or Universal Blue update improves the base and
+            leaves the desktop's choices alone.
           </p>
         </article>
         <article>
-          <h3>Bar, dock and drawer</h3>
+          <h3>A dock that belongs to the desktop</h3>
           <p>
-            The bar on top is Fedora's, extended with a launcher, notifications, caffeine,
-            power profile, disk, keyboard layout, settings and power buttons. The dock is a
-            second Waybar instance on the bottom edge: a translucent slab with the launcher,
-            the workspaces, the running windows, the clock, a trash button and log out /
-            restart / shut down. nwg-drawer is the application grid, and the dock
-            and the drawer follow the GTK and icon theme in use.
+            Dash to Dock sits on the bottom edge, auto-hiding, with the favourites a normal
+            day starts with. AppIndicator brings tray icons, Caffeine keeps the screen
+            awake, Just Perfection hides shell elements and GSConnect pairs a phone. All of
+            them are Fedora packages, enabled on first login and switchable in Extensions.
           </p>
         </article>
         <article>
-          <h3>Settings from the command line</h3>
+          <h3>Colours from one image</h3>
           <p>
-            Layout, gaps, borders, smart gaps, focus follows mouse, bar position, dock
-            behaviour, keyboard layout, night light, light/dark mode, the GTK theme,
-            the icon theme and the wallpaper are <code>floatfin</code> commands, or one
-            menu away with <code>floatfin tweaks</code>. Choices live in
-            <code>~/.config/floatfin/</code> and survive an update.
+            matugen reads the wallpaper, generates a Material 3 palette and renders the
+            theme's GTK3, GTK4 and GNOME Shell stylesheets, so every part of the desktop
+            agrees. A colour instead of an image works too, and fourteen ready-made
+            palettes ship for anyone who would rather pick one.
           </p>
         </article>
         <article>
-          <h3>Notifications, clipboard, screenshots</h3>
+          <h3>An app for the look</h3>
           <p>
-            SwayNotificationCenter and cliphist are wired into the session. A copied line is
-            <kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>v</kbd> away and an area screenshot is on
-            the clipboard when you let go of the mouse.
+            <strong>Floatfin Appearance</strong> is a GTK4/libadwaita window over the same
+            commands: colour from the wallpaper or a picked colour, a shipped palette, the
+            top-bar layout, light or dark, night light and performance mode, plus one-click
+            access to GNOME Tweaks, Extensions, Flatseal and Disks. It writes user settings
+            only and never asks for a password.
           </p>
         </article>
         <article>
           <h3>The applications</h3>
           <p>
-            Nemo, Pluma, Engrampa, Atril, Eye of MATE, Galculator, GParted, Simple Scan,
-            Seahorse, LXAppearance, Transmission GTK and Celluloid, installed as RPMs instead
-            of downloaded on first boot. Deepin's GTK theme and Bloom icons are the defaults,
-            with adw-gtk3 and Papirus kept as the fallback.
+            Files, Console, Text Editor, Papers, Loupe, Calculator, Clocks, Weather, Maps,
+            Disks, LibreOffice, Thunderbird, GIMP, Inkscape and OBS Studio. Simple GTK4 apps
+            first, Flatpak for the suites that update often, and nothing duplicated just to
+            fill a menu.
           </p>
         </article>
         <article>
@@ -138,7 +147,7 @@
           <p>
             fish is the login shell on a new account and is switched on at first boot for
             accounts that still use bash or zsh. bash, zsh and fish share zoxide, fzf, atuin,
-            eza, bat, ripgrep, btop, helix, uv and ruff. foot ships a themes file, and
+            eza, bat, ripgrep, btop, helix, uv and ruff. GNOME Console is the terminal, and
             fastfetch prints the Floatfin card once per boot instead of Fedora's.
           </p>
         </article>
@@ -146,8 +155,28 @@
           <h3>Administration and containers</h3>
           <p>
             Cockpit on port 9090, socket-activated SSH, Podman, Buildah, Skopeo, Distrobox,
-            libvirt with virt-manager, and Steam, GameMode, Gamescope and MangoHud with
-            32-bit support.
+            libvirt with virt-manager, and the gaming stack: Steam, GameMode, Gamescope,
+            MangoHud with 32-bit support, Heroic, Lutris, Bottles, ProtonUp-Qt, GOverlay
+            and RetroArch.
+          </p>
+        </article>
+        <article>
+          <h3>A control centre for the system</h3>
+          <p>
+            <strong>Floatfin Control Centre</strong> shows the edition, kernel and current
+            deployment, stages updates and rolls back, enables the firewall, updates
+            Flatpaks, removes unused runtimes, and lists autostart entries and user
+            services. System changes ask for confirmation and then for your password;
+            nothing runs as root silently.
+          </p>
+        </article>
+        <article>
+          <h3>News and an offline guide</h3>
+          <p>
+            Each new image announces itself once with a notification that opens
+            <strong>Floatfin News</strong>. The Control Centre also carries the whole
+            manual, searchable, with no browser and no network. firewalld is on by
+            default, there is no telemetry, and rollbacks are one reboot away.
           </p>
         </article>
       </div>
@@ -156,46 +185,47 @@
     <section class="shell band" id="keys">
       <h2>Keys</h2>
       <p class="lead">
-        Super is the modifier, and Fedora's bindings keep their meaning. The full list is at
-        <code>/usr/share/floatfin/keybinds.txt</code>, on
-        <kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>/</kbd>.
+        GNOME keeps its own shortcuts, and Floatfin leaves them alone. The full list is at
+        <code>/usr/share/floatfin/keybinds.txt</code>, next to <code>floatfin help</code>.
       </p>
       <div class="key-grid">
         <div>
           <h3>Everyday</h3>
           <ul class="keys">
-            <li><kbd>Super</kbd>+<kbd>Return</kbd> terminal</li>
-            <li><kbd>Super</kbd>+<kbd>d</kbd> launcher</li>
-            <li><kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>d</kbd> application grid</li>
-            <li><kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>f</kbd> files</li>
-            <li><kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>b</kbd> browser</li>
-            <li><kbd>Super</kbd>+<kbd>t</kbd> editor</li>
-            <li><kbd>Super</kbd>+<kbd>n</kbd> notifications</li>
-            <li><kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>v</kbd> clipboard</li>
+            <li><kbd>Super</kbd> activities and search</li>
+            <li><kbd>Super</kbd>+<kbd>a</kbd> application grid</li>
+            <li><kbd>Super</kbd>+<kbd>1</kbd>...<kbd>9</kbd> dock apps</li>
+            <li><kbd>Super</kbd>+<kbd>m</kbd> notifications</li>
+            <li><kbd>Super</kbd>+<kbd>l</kbd> lock the screen</li>
+            <li><kbd>Print</kbd> screenshot</li>
+            <li><kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>s</kbd> screenshot of an area</li>
+            <li><kbd>Super</kbd>+<kbd>d</kbd> show the desktop</li>
           </ul>
         </div>
         <div>
           <h3>Windows and workspaces</h3>
           <ul class="keys">
-            <li><kbd>Super</kbd>+<kbd>h</kbd> <kbd>j</kbd> <kbd>k</kbd> <kbd>l</kbd> focus, or the arrows</li>
-            <li>with <kbd>Shift</kbd>: move the window instead</li>
-            <li><kbd>Super</kbd>+<kbd>1</kbd>...<kbd>0</kbd> workspace</li>
-            <li>with <kbd>Shift</kbd>: move a window there</li>
-            <li><kbd>Super</kbd>+<kbd>b</kbd> / <kbd>v</kbd> split, <kbd>Super</kbd>+<kbd>e</kbd> toggle</li>
-            <li><kbd>Super</kbd>+<kbd>q</kbd> close, <kbd>Super</kbd>+<kbd>x</kbd> exit</li>
-            <li><kbd>Super</kbd>+<kbd>Escape</kbd> lock</li>
-            <li><kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>g</kbd> gaps off, <kbd>Super</kbd>+<kbd>Ctrl</kbd>+<kbd>g</kbd> back</li>
+            <li><kbd>Super</kbd>+<kbd>Left</kbd>/<kbd>Right</kbd> tile to that half</li>
+            <li><kbd>Super</kbd>+<kbd>Up</kbd> maximise</li>
+            <li><kbd>Alt</kbd>+<kbd>F8</kbd> resize with the keyboard</li>
+            <li><kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>Page Up</kbd> move to the workspace above</li>
+            <li><kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>Page Down</kbd> move to the workspace below</li>
+            <li><kbd>Alt</kbd>+<kbd>Tab</kbd> switch windows</li>
+            <li>drag to a screen edge to tile</li>
+            <li><kbd>Super</kbd>+drag a window to move it between workspaces</li>
           </ul>
         </div>
         <div>
-          <h3>Session</h3>
+          <h3>Session and tools</h3>
           <ul class="keys">
-            <li><kbd>Super</kbd>+<kbd>p</kbd> power menu</li>
-            <li><kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>m</kbd> settings menu</li>
-            <li><kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>/</kbd> this list</li>
-            <li>rofi, Waybar and its dock, nwg-drawer</li>
-            <li>swaylock, swayidle, wlogout</li>
-            <li>SDDM on Fedora's Sway greeter theme</li>
+            <li><kbd>Super</kbd>+<kbd>l</kbd> lock, or the quick settings menu</li>
+            <li>Caffeine keeps the screen awake</li>
+            <li>Dash to Dock, AppIndicator, Just Perfection, GSConnect</li>
+            <li>GDM on the Floatfin wallpaper</li>
+            <li><code>floatfin-material</code> for the look</li>
+            <li><code>floatfin theme apply</code> for new colours</li>
+            <li><code>floatfin performance on</code> on older hardware</li>
+            <li><code>floatfin doctor</code> when something looks wrong</li>
           </ul>
         </div>
       </div>
@@ -204,21 +234,30 @@
     <section class="shell band" id="wallpapers">
       <h2>Wallpapers</h2>
       <p class="lead">
-        47 files in <code>/usr/share/backgrounds/floatfin/</code>. The desktop and
-        lock screen use one of them, the greeter another; the rest is one
+        47 files in <code>/usr/share/backgrounds/floatfin/</code>. The desktop, the
+        lock screen and the greeter start on the lake below; everything else is one
         <code>floatfin wallpaper</code> command away.
       </p>
+
+      <h3 class="group">Default</h3>
+      <ul class="gallery">
+        <li>
+          <img src="assets/img/wall-minimal-lake.jpg" alt="A pale vector lake, mountains and pine trees" width="1000" height="563" loading="lazy">
+          <p class="wall-title">Desktop, lock screen and greeter</p>
+          <code>minimal-lake-vector-art.jpg</code>
+        </li>
+      </ul>
 
       <h3 class="group">Pexels</h3>
       <ul class="gallery">
         <li>
           <img src="assets/img/wall-pexels-costa.jpg" alt="Deep teal water surface with fine ripples" width="1000" height="667" loading="lazy">
-          <p class="wall-title">Desktop and lock screen</p>
+          <p class="wall-title">Photograph</p>
           <code>pexels-costa-18483100.jpg</code>
         </li>
         <li>
           <img src="assets/img/wall-pexels-udatommo.jpg" alt="Turquoise water with bright caustics" width="1000" height="563" loading="lazy">
-          <p class="wall-title">Login screen</p>
+          <p class="wall-title">Photograph</p>
           <code>pexels-udatommo-34346989.jpg</code>
         </li>
         <li>
@@ -410,16 +449,15 @@
         <li>
           <img src="assets/img/wall-el-capitan.jpg" alt="Dark mountain wallpaper" width="720" height="405" loading="lazy">
           <p class="wall-title">Mountain</p>
-          <code>wallpaperswide.com-os-x-el-capitan-wallpaper-3840x2160.jpg</code>
+          <code>os-x-el-capitan-wallpaper.jpg</code>
         </li>
       </ul>
 
       <p class="note">
         <code>floatfin wallpaper set &lt;name&gt;</code> changes it, <code>next</code> and
-        <code>random</code> cycle, and the choice is applied again at login. The same list is
-        in the settings menu (<kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>m</kbd>), under
-        <em>Wallpaper</em>. To use a picture of your own, write an
-        <code>output * bg ...</code> line into <code>~/.config/sway/config.d/</code>.
+        <code>random</code> cycle, and the choice is remembered. The same list is in
+        <strong>Floatfin Appearance</strong>. Any image of your own works too, and
+        <em>Set it and recolour</em> regenerates the Material palette from it.
       </p>
     </section>
 
@@ -504,9 +542,9 @@ systemctl reboot</code></pre>
           <h3>About this page</h3>
           <p class="note">
             Static files, no tracker, no cookie, no framework. The download card is filled
-            from the GitHub Actions API in the browser. The logo is Tux, drawn by Larry Ewing
-            for the Linux kernel and wearing a hat; the wallpapers are photographs from
-            Pexels.
+            from the GitHub Actions API in the browser. The Floatfin dog is the project's
+            mascot; the wallpapers are photographs from Pexels and Wallhaven, plus one
+            vector lake.
           </p>
         </div>
       </div>
@@ -542,10 +580,10 @@ systemctl reboot</code></pre>
         <h4>Built on</h4>
         <ul>
           <li><a href="https://fedoraproject.org" target="_blank" rel="noopener noreferrer">Fedora</a></li>
-          <li><a href="https://swaywm.org" target="_blank" rel="noopener noreferrer">Sway</a></li>
-          <li><a href="https://github.com/nwg-piotr" target="_blank" rel="noopener noreferrer">nwg-shell</a></li>
-          <li><a href="https://github.com/Alexays/Waybar" target="_blank" rel="noopener noreferrer">Waybar</a></li>
-          <li><a href="https://www.pexels.com" target="_blank" rel="noopener noreferrer">Pexels</a></li>
+          <li><a href="https://universal-blue.org" target="_blank" rel="noopener noreferrer">Universal Blue</a></li>
+          <li><a href="https://www.gnome.org" target="_blank" rel="noopener noreferrer">GNOME</a></li>
+          <li><a href="https://github.com/SakibShahariar/material-gnome-theme" target="_blank" rel="noopener noreferrer">Material GNOME</a></li>
+          <li><a href="https://github.com/InioX/matugen" target="_blank" rel="noopener noreferrer">matugen</a></li>
         </ul>
       </div>
     </div>

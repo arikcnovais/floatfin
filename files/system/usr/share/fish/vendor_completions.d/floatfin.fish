@@ -1,5 +1,35 @@
-# Completions for the floatfin command (wallpaper, keyboard, night, appearance
-# and sway).
+# Completions for the floatfin command (wallpaper, theme, appearance, night,
+# keyboard, performance and the GTK4 app).
+
+function __floatfin_presets
+    set -l dirs $HOME/.themes/Material-Gnome/themes /usr/share/themes/Material-Gnome/themes
+    for dir in $dirs
+        test -d $dir; or continue
+        command ls -1 $dir 2>/dev/null | string replace -r '\.json$' ''
+    end
+end
+
+function __floatfin_layouts
+    set -l dirs $HOME/.themes/Material-Gnome/gnome-shell/layouts /usr/share/themes/Material-Gnome/gnome-shell/layouts
+    for dir in $dirs
+        test -d $dir; or continue
+        command ls -1 $dir 2>/dev/null | string replace -r '\.css$' '' | string match -v active-layout
+    end
+end
+
+function __floatfin_themes
+    for dir in $HOME/.themes /usr/local/share/themes /usr/share/themes
+        test -d $dir; or continue
+        command ls -1 $dir 2>/dev/null
+    end
+end
+
+function __floatfin_icons
+    for dir in $HOME/.icons /usr/local/share/icons /usr/share/icons
+        test -d $dir; or continue
+        command ls -1 $dir 2>/dev/null
+    end
+end
 
 function __floatfin_wallpapers
     set -l dir /usr/share/backgrounds/floatfin
@@ -7,42 +37,20 @@ function __floatfin_wallpapers
     command ls $dir | string match -r '.*\.(png|jpg|jpeg|webp)$'
 end
 
-function __floatfin_layouts
-    printf '%s\n' abnt2 us us-intl es es-latam pt gb fr de it jp ru
-end
-
-function __floatfin_themes
-    set -l dirs $HOME/.themes /usr/local/share/themes /usr/share/themes
-    if set -q XDG_DATA_HOME
-        set -p dirs $XDG_DATA_HOME/themes
-    end
-    for dir in $dirs
-        test -d $dir; or continue
-        command ls -1 $dir 2>/dev/null
-    end
-end
-
-function __floatfin_icons
-    set -l dirs $HOME/.icons /usr/local/share/icons /usr/share/icons
-    if set -q XDG_DATA_HOME
-        set -p dirs $XDG_DATA_HOME/icons
-    end
-    for dir in $dirs
-        test -d $dir; or continue
-        for name in (command ls -1 $dir 2>/dev/null)
-            test -f $dir/$name/index.theme; and printf '%s\n' $name
-        end
-    end
-end
-
 complete -c floatfin -f
+complete -c floatfin-material -f
 
 complete -c floatfin -n '__fish_use_subcommand' -a wallpaper -d 'Wallpapers'
+complete -c floatfin -n '__fish_use_subcommand' -a theme -d 'Material You colours (matugen)'
+complete -c floatfin -n '__fish_use_subcommand' -a appearance -d 'Theme, icons and light/dark mode'
+complete -c floatfin -n '__fish_use_subcommand' -a night -d 'GNOME night light'
 complete -c floatfin -n '__fish_use_subcommand' -a keyboard -d 'Keyboard layouts'
-complete -c floatfin -n '__fish_use_subcommand' -a night -d 'Night light (gammastep)'
-complete -c floatfin -n '__fish_use_subcommand' -a appearance -d 'Light/dark mode, GTK and icon themes'
-complete -c floatfin -n '__fish_use_subcommand' -a tweaks -d 'The settings menu'
-complete -c floatfin -n '__fish_use_subcommand' -a sway -d 'Sway settings'
+complete -c floatfin -n '__fish_use_subcommand' -a performance -d 'Animations and performance mode'
+complete -c floatfin -n '__fish_use_subcommand' -a doctor -d 'Check the theme and the shell'
+complete -c floatfin -n '__fish_use_subcommand' -a material -d 'Open the GTK4 appearance app'
+complete -c floatfin -n '__fish_use_subcommand' -a centre -d 'Open the Control Centre'
+complete -c floatfin -n '__fish_use_subcommand' -a news -d 'What changed in this image'
+complete -c floatfin -n '__fish_use_subcommand' -a gdm -d 'Login screen wallpaper'
 complete -c floatfin -n '__fish_use_subcommand' -a version -d 'Print the Floatfin release'
 complete -c floatfin -n '__fish_use_subcommand' -a help -d 'Show the help'
 
@@ -52,83 +60,63 @@ complete -c floatfin -n '__fish_seen_subcommand_from wallpaper' -a current -d 'P
 complete -c floatfin -n '__fish_seen_subcommand_from wallpaper' -a set -d 'Set one by name or path'
 complete -c floatfin -n '__fish_seen_subcommand_from wallpaper' -a next -d 'Next wallpaper'
 complete -c floatfin -n '__fish_seen_subcommand_from wallpaper' -a random -d 'Random wallpaper'
-complete -c floatfin -n '__fish_seen_subcommand_from wallpaper' -a pick -d 'Pick a folder, then an image'
-complete -c floatfin -n '__fish_seen_subcommand_from wallpaper' -a pictures -d 'Pick from the pictures folder'
-complete -c floatfin -n '__fish_seen_subcommand_from wallpaper' -a desktop -d 'Pick from the desktop folder'
-complete -c floatfin -n '__fish_seen_subcommand_from wallpaper' -a default -d 'Restore the default wallpaper'
-complete -c floatfin -n '__fish_seen_subcommand_from wallpaper' -a restore -d 'Reapply the saved wallpaper'
+complete -c floatfin -n '__fish_seen_subcommand_from wallpaper' -a default -d 'Restore the shipped wallpaper'
 complete -c floatfin -n '__fish_seen_subcommand_from wallpaper; and __fish_seen_subcommand_from set' \
     -a '(__floatfin_wallpapers)' -d 'Shipped wallpaper'
 complete -c floatfin -n '__fish_seen_subcommand_from wallpaper; and __fish_seen_subcommand_from set' \
     -a '(__fish_complete_path)' -d 'Image file'
-complete -c floatfin -n '__fish_seen_subcommand_from wallpaper; and __fish_seen_subcommand_from pick pictures desktop' \
-    -a '(__fish_complete_directories)' -d 'Folder'
 
-# keyboard
-complete -c floatfin -n '__fish_seen_subcommand_from keyboard' -a show -d 'Current layout and saved settings'
-complete -c floatfin -n '__fish_seen_subcommand_from keyboard' -a list -d 'Layouts this system knows'
-complete -c floatfin -n '__fish_seen_subcommand_from keyboard' -a set -d 'Switch layout'
-complete -c floatfin -n '__fish_seen_subcommand_from keyboard' -a toggle -d 'Cycle to the next layout'
-complete -c floatfin -n '__fish_seen_subcommand_from keyboard' -a swap -d 'Exchange primary and second layout'
-complete -c floatfin -n '__fish_seen_subcommand_from keyboard' -a options -d 'Extra xkb options'
-complete -c floatfin -n '__fish_seen_subcommand_from keyboard' -a reset -d 'Drop the override'
-complete -c floatfin -n '__fish_seen_subcommand_from keyboard; and __fish_seen_subcommand_from set swap' \
+# theme
+complete -c floatfin -n '__fish_seen_subcommand_from theme' -a apply -d 'Recolour from the wallpaper'
+complete -c floatfin -n '__fish_seen_subcommand_from theme' -a color -d 'Recolour from one colour'
+complete -c floatfin -n '__fish_seen_subcommand_from theme' -a preset -d 'Apply a shipped palette'
+complete -c floatfin -n '__fish_seen_subcommand_from theme' -a layout -d 'Change the top bar layout'
+complete -c floatfin -n '__fish_seen_subcommand_from theme' -a mode -d 'Dark, light or auto'
+complete -c floatfin -n '__fish_seen_subcommand_from theme' -a scheme -d 'matugen scheme'
+complete -c floatfin -n '__fish_seen_subcommand_from theme' -a update -d 'Refresh the user theme copy'
+complete -c floatfin -n '__fish_seen_subcommand_from theme; and __fish_seen_subcommand_from preset' \
+    -a '(__floatfin_presets)' -d 'Preset'
+complete -c floatfin -n '__fish_seen_subcommand_from theme; and __fish_seen_subcommand_from layout' \
     -a '(__floatfin_layouts)' -d 'Layout'
-complete -c floatfin -n '__fish_seen_subcommand_from keyboard; and __fish_seen_subcommand_from set' \
-    -l also -r -a '(__floatfin_layouts)' -d 'Second layout'
-complete -c floatfin -n '__fish_seen_subcommand_from keyboard; and __fish_seen_subcommand_from set' \
-    -l options -r -a 'grp:alt_shift_toggle grp:win_space_toggle' -d 'xkb options'
-complete -c floatfin -n '__fish_seen_subcommand_from keyboard; and __fish_seen_subcommand_from set' \
-    -l solo -d 'Drop the second layout'
-complete -c floatfin -n '__fish_seen_subcommand_from keyboard; and __fish_seen_subcommand_from set' \
-    -l system -d 'Change console and login screen too'
-
-# night
-complete -c floatfin -n '__fish_seen_subcommand_from night' -a show -d 'Settings and whether it is running'
-complete -c floatfin -n '__fish_seen_subcommand_from night' -a on -d 'Turn the night light on'
-complete -c floatfin -n '__fish_seen_subcommand_from night' -a off -d 'Turn the night light off'
-complete -c floatfin -n '__fish_seen_subcommand_from night' -a toggle -d 'Toggle the night light'
-complete -c floatfin -n '__fish_seen_subcommand_from night' -a set -d 'Night temperature in kelvin'
-complete -c floatfin -n '__fish_seen_subcommand_from night' -a warmer -d '500K warmer'
-complete -c floatfin -n '__fish_seen_subcommand_from night' -a cooler -d '500K cooler'
-complete -c floatfin -n '__fish_seen_subcommand_from night' -a schedule -d 'Follow the sun at a position'
-complete -c floatfin -n '__fish_seen_subcommand_from night' -a reset -d 'Forget the settings'
+complete -c floatfin -n '__fish_seen_subcommand_from theme; and __fish_seen_subcommand_from mode' \
+    -a 'dark light auto toggle'
+complete -c floatfin -n '__fish_seen_subcommand_from theme; and __fish_seen_subcommand_from scheme' \
+    -a 'tonal-spot vibrant expressive content fidelity monochrome neutral rainbow fruit-salad'
+complete -c floatfin -n '__fish_seen_subcommand_from theme; and __fish_seen_subcommand_from apply color' \
+    -a '(__fish_complete_path)' -d 'Image file'
 
 # appearance
-complete -c floatfin -n '__fish_seen_subcommand_from appearance' -a show -d 'Mode, GTK theme and icon theme'
-complete -c floatfin -n '__fish_seen_subcommand_from appearance' -a mode -d 'Switch light or dark mode'
+complete -c floatfin -n '__fish_seen_subcommand_from appearance' -a show -d 'What is in use'
+complete -c floatfin -n '__fish_seen_subcommand_from appearance' -a mode -d 'Light, dark or toggle'
 complete -c floatfin -n '__fish_seen_subcommand_from appearance' -a theme -d 'GTK theme'
 complete -c floatfin -n '__fish_seen_subcommand_from appearance' -a icons -d 'Icon theme'
-complete -c floatfin -n '__fish_seen_subcommand_from appearance' -a reset -d 'Return to the system defaults'
-complete -c floatfin -n '__fish_seen_subcommand_from appearance; and __fish_seen_subcommand_from mode' \
-    -a 'light dark toggle'
-complete -c floatfin -n '__fish_seen_subcommand_from appearance; and __fish_seen_subcommand_from theme' \
-    -a 'list set choose help'
-complete -c floatfin -n '__fish_seen_subcommand_from appearance; and __fish_seen_subcommand_from icons' \
-    -a 'list set choose help'
+complete -c floatfin -n '__fish_seen_subcommand_from appearance' -a reset -d 'Image defaults'
 complete -c floatfin -n '__fish_seen_subcommand_from appearance; and __fish_seen_subcommand_from theme; and __fish_seen_subcommand_from set' \
     -a '(__floatfin_themes)' -d 'GTK theme'
 complete -c floatfin -n '__fish_seen_subcommand_from appearance; and __fish_seen_subcommand_from icons; and __fish_seen_subcommand_from set' \
     -a '(__floatfin_icons)' -d 'Icon theme'
 
-# sway
-complete -c floatfin -n '__fish_seen_subcommand_from sway' -a show -d 'Every setting and its value'
-complete -c floatfin -n '__fish_seen_subcommand_from sway' -a layout -d 'Layout of the focused container'
-complete -c floatfin -n '__fish_seen_subcommand_from sway' -a gaps -d 'Gaps preset'
-complete -c floatfin -n '__fish_seen_subcommand_from sway' -a borders -d 'Border width'
-complete -c floatfin -n '__fish_seen_subcommand_from sway' -a toggle -d 'Toggle smart gaps, borders or focus-follows-mouse'
-complete -c floatfin -n '__fish_seen_subcommand_from sway' -a bar -d 'Bar position and visibility'
-complete -c floatfin -n '__fish_seen_subcommand_from sway' -a dock -d 'Dock behaviour'
-complete -c floatfin -n '__fish_seen_subcommand_from sway' -a doctor -d 'Check the session and the config'
-complete -c floatfin -n '__fish_seen_subcommand_from sway' -a reset -d 'Remove the overrides'
-complete -c floatfin -n '__fish_seen_subcommand_from sway' -a menu -d 'The settings menu'
-complete -c floatfin -n '__fish_seen_subcommand_from sway; and __fish_seen_subcommand_from layout' \
-    -a 'tile splitv tabbed stacking cycle'
-complete -c floatfin -n '__fish_seen_subcommand_from sway; and __fish_seen_subcommand_from gaps' \
-    -a 'off compact default roomy'
-complete -c floatfin -n '__fish_seen_subcommand_from sway; and __fish_seen_subcommand_from borders' \
-    -a 'none thin normal'
-complete -c floatfin -n '__fish_seen_subcommand_from sway; and __fish_seen_subcommand_from bar' \
-    -a 'top bottom show hide toggle'
-complete -c floatfin -n '__fish_seen_subcommand_from sway; and __fish_seen_subcommand_from dock' \
-    -a 'toggle restart status'
+# night
+complete -c floatfin -n '__fish_seen_subcommand_from night' -a on -d 'Turn the night light on'
+complete -c floatfin -n '__fish_seen_subcommand_from night' -a off -d 'Turn the night light off'
+complete -c floatfin -n '__fish_seen_subcommand_from night' -a toggle -d 'Toggle the night light'
+complete -c floatfin -n '__fish_seen_subcommand_from night' -a set -d 'Temperature in kelvin'
+complete -c floatfin -n '__fish_seen_subcommand_from night' -a show -d 'Settings'
+
+# keyboard
+complete -c floatfin -n '__fish_seen_subcommand_from keyboard' -a show -d 'Layouts in use'
+complete -c floatfin -n '__fish_seen_subcommand_from keyboard' -a list -d 'Layouts this system knows'
+complete -c floatfin -n '__fish_seen_subcommand_from keyboard' -a set -d 'Set one layout'
+complete -c floatfin -n '__fish_seen_subcommand_from keyboard' -a reset -d 'System default'
+complete -c floatfin -n '__fish_seen_subcommand_from keyboard; and __fish_seen_subcommand_from set' \
+    -a '(localectl list-x11-keymap-layouts 2>/dev/null)' -d 'Layout'
+
+# gdm
+complete -c floatfin -n '__fish_seen_subcommand_from gdm' -a apply -d 'Use your wallpaper on the login screen'
+complete -c floatfin -n '__fish_seen_subcommand_from gdm' -a status -d 'What the login screen uses'
+complete -c floatfin -n '__fish_seen_subcommand_from gdm' -a reset -d 'Image default'
+
+# performance
+complete -c floatfin -n '__fish_seen_subcommand_from performance' -a on -d 'Animations off'
+complete -c floatfin -n '__fish_seen_subcommand_from performance' -a off -d 'Animations on'
+complete -c floatfin -n '__fish_seen_subcommand_from performance' -a status -d 'Current state'

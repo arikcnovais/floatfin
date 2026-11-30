@@ -1,0 +1,62 @@
+# yaml-language-server: $schema=https://schema.blue-build.org/module-stage-list-v1.json
+# Material You for the whole desktop.
+#
+# SakibShahariar's material-gnome-theme ships GTK3, GTK4/libadwaita and GNOME
+# Shell stylesheets that share one palette, so the shell, legacy apps and
+# modern apps look like one system. Its icon partner is Tela Circle, which is
+# what the theme's own index.theme points at.
+#
+# The theme is downloaded once at build time into /usr/share/themes and is
+# copied into the user's home on first login (the GUI can then change colours
+# without root). Icon theme and GTK fallbacks stay installed, so the desktop is
+# still themed if a download is unavailable.
+#
+# matugen turns a wallpaper (or one colour) into a Material 3 palette and
+# renders the theme's own templates, which is why the theme is fetched whole:
+# the templates and the preset palettes in themes/ are part of it.
+#
+# python3-gobject, gtk4 and libadwaita are what the floatfin-material GTK4 app
+# needs. They are already present on a GNOME base; listing them documents the
+# dependency and keeps the build honest on a future base.
+modules:
+  - type: dnf
+    install:
+      skip-unavailable: true
+      packages:
+        - adw-gtk3-theme
+        - papirus-icon-theme
+        - gtk-murrine-engine
+        - python3
+        - python3-gobject
+        - python3-pillow
+        - gtk4
+        - libadwaita
+        - glib2
+        - git
+        - jq
+        - tar
+        - unzip
+        - sassc
+
+  - type: script
+    scripts:
+      - install-material-theme.sh
+      - install-matugen.sh
+
+  - type: script
+    snippets:
+      - |
+        set -euo pipefail
+        # The theme is the point of this layer: an image without it is not
+        # Floatfin, so the build stops here instead of shipping Adwaita.
+        if [[ ! -f /usr/share/themes/Material-Gnome/gtk-3.0/gtk.css ]]; then
+            echo 'error: Material-Gnome theme is missing after installation' >&2
+            exit 1
+        fi
+        if ! command -v matugen >/dev/null 2>&1; then
+            echo 'warning: matugen is missing; colours fall back to the shipped presets' >&2
+        fi
+        if [[ ! -d /usr/share/icons/Tela-circle-dark && ! -d /usr/share/icons/Tela-circle-Dark ]]; then
+            echo 'warning: Tela Circle is missing; Papirus is the icon fallback' >&2
+        fi
+        echo 'Material theme, icons and matugen installed.'

@@ -25,7 +25,7 @@ Environment:
   IMAGE_REPO   registry namespace (default: ghcr.io/arikcnovais)
   OUTPUT_DIR   output directory (default: ./output)
   VARIANT      Fedora variant used for the installer branding
-               (default: Sericea, the Sway Atomic variant)
+               (default: Silverblue, the GNOME Atomic variant)
 
 Examples:
   ./download-iso.sh
@@ -47,7 +47,7 @@ fi
 IMAGE_NAME=floatfin
 IMAGE_TAG=${1:-stable}
 OUTPUT_DIR=${OUTPUT_DIR:-./output}
-VARIANT=${VARIANT:-Sericea}
+VARIANT=${VARIANT:-Silverblue}
 
 case "$IMAGE_TAG" in
     stable | latest) ;;

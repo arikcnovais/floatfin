@@ -1,0 +1,20 @@
+# Default applications.
+#
+# The image ships simple GTK4 apps and should open files in them, not in
+# whatever an older Fedora default pointed at. Entries for apps that are
+# missing are ignored by the desktop.
+[Default Applications]
+text/plain=org.gnome.TextEditor.desktop
+text/x-markdown=org.gnome.TextEditor.desktop
+application/pdf=org.gnome.Papers.desktop
+image/jpeg=org.gnome.Loupe.desktop
+image/png=org.gnome.Loupe.desktop
+image/webp=org.gnome.Loupe.desktop
+image/gif=org.gnome.Loupe.desktop
+video/mp4=io.github.celluloid_player.Celluloid.desktop;com.github.rafostar.Clapper.desktop
+video/x-matroska=com.github.rafostar.Clapper.desktop
+inode/directory=org.gnome.Nautilus.desktop
+x-scheme-handler/http=firefox.desktop
+x-scheme-handler/https=firefox.desktop
+application/x-bittorrent=transmission-gtk.desktop
+application/zip=org.gnome.FileRoller.desktop

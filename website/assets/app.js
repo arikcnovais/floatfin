@@ -219,7 +219,44 @@
     }
   }
 
+  /* Material You seed colour
+
+     The palette in the stylesheet is built from one hue. These buttons change
+     it, and the choice is remembered, the same idea as regenerating the desktop
+     palette from a different wallpaper.
+  */
+
+  function initSeeds() {
+    var root = document.documentElement;
+    var buttons = document.querySelectorAll(".seeds button[data-seed]");
+    if (!buttons.length) return;
+
+    var chosen = "teal";
+    try { chosen = localStorage.getItem("floatfin-seed") || "teal"; } catch (e) { /* private mode */ }
+
+    function apply(seed) {
+      root.setAttribute("data-seed", seed);
+      buttons.forEach(function (button) {
+        button.setAttribute(
+          "aria-pressed",
+          button.getAttribute("data-seed") === seed ? "true" : "false"
+        );
+      });
+    }
+
+    apply(chosen);
+    buttons.forEach(function (button) {
+      button.addEventListener("click", function () {
+        var seed = button.getAttribute("data-seed") || "teal";
+        chosen = seed;
+        apply(seed);
+        try { localStorage.setItem("floatfin-seed", seed); } catch (e) { /* ignore */ }
+      });
+    });
+  }
+
   initDownloads();
   loadCommits();
   initTheme();
+  initSeeds();
 })();

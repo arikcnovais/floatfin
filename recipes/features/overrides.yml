@@ -1,8 +1,7 @@
 # yaml-language-server: $schema=https://schema.blue-build.org/module-stage-list-v1.json
 # Final image policy: enable the services Floatfin expects, switch off the ones
-# that only slow boot, then stamp the OS identity and trim leftover Fedora
-# background jobs. Every systemd action is guarded so the three Fedora channels
-# keep building even if a unit is renamed upstream.
+# that only slow boot, then stamp the OS identity and verify the desktop.
+# Every systemd action is guarded so a renamed unit cannot fail the build.
 modules:
   - type: script
     snippets:
@@ -26,7 +25,8 @@ modules:
             fi
         }
 
-        # Remote admin, containers, Cockpit, automatic image and Flatpak updates
+        # GNOME display manager, containers, Cockpit and automatic updates
+        enable_unit gdm.service
         enable_unit sshd.socket
         enable_unit podman.socket
         enable_unit cockpit.socket
@@ -35,8 +35,16 @@ modules:
         enable_unit flatpak-appstream-refresh.service
         enable_unit fstrim.timer
         enable_unit bluetooth.service
+        enable_unit earlyoom.service
+        enable_unit power-profiles-daemon.service
+        enable_unit firewalld.service
         # First boot: switch existing accounts to fish, then never run again.
         enable_unit floatfin-set-shell.service
+        # First login of every user: copy the Material theme, link GTK4 files,
+        # enable the shell theme and extensions, grant Flatpak theme access.
+        systemctl --global enable floatfin-theme-setup.service >/dev/null 2>&1 || true
+        # Once per image version: one notification with the release notes.
+        systemctl --global enable floatfin-news.service >/dev/null 2>&1 || true
 
         # Nothing in Floatfin waits for the network during boot
         disable_unit NetworkManager-wait-online.service
@@ -52,12 +60,10 @@ modules:
       - set-os-release.sh
       - clean-base-motd.sh
       - render-fastfetch-logo.sh
-      # Desktop theme: Deepin's GTK and icon themes become the defaults, with
-      # Adwaita/Papirus as the fallback when a package is unavailable.
+      # Material-Gnome GTK and icon defaults, chosen from whatever installed.
       - set-default-theme.sh
-      - optimize-sway.sh
-      # Greeter background, written after sddm and its theme are installed.
-      - set-sddm-theme.sh
-      # Last word on the desktop: the merged Sway config must validate, every
-      # keybinding exec must exist in the image, and Waybar's JSONC must parse.
-      - check-sway-config.sh
+      # Background jobs an immutable GNOME desktop does not need.
+      - optimize-system.sh
+      # Last word on the desktop: theme, icons, dconf, extensions, the GTK4
+      # tool and the floatfin command must all be present and valid.
+      - check-gnome-config.sh

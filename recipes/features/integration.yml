@@ -1,48 +1,33 @@
 # yaml-language-server: $schema=https://schema.blue-build.org/module-stage-list-v1.json
-# Desktop integration: FUSE, Qt-on-Wayland, portals and a consistent GTK theme.
+# Desktop integration: FUSE, Qt-on-Wayland, portals and the Material theme.
 #
-# FUSE 3 is the baseline for rootless Podman and fuse-overlayfs. FUSE 2 is kept
+# FUSE 3 is the baseline for rootless Podman and fuse-overlayfs. FUSE 2 stays
 # because some AppImage runtimes still load libfuse.so.2. sshfs and ntfs-3g are
 # the two filesystems people miss most on an atomic desktop.
 #
-# Qt 6 apps run natively on Wayland through qt6-qtwayland. There is no
-# QGnomePlatform on Fedora 44, so instead of forcing a platform theme we ship
-# the Adwaita decoration plugin and let the GTK theme carry fonts and icons.
+# Qt 6 apps run natively on Wayland through qt6-qtwayland and follow the GTK
+# theme through the Adwaita decoration plugin and qt6ct, so a Qt app does not
+# arrive as a grey rectangle in a Material desktop.
 #
-# The desktop theme is Deepin's: deepin-gtk-theme provides /usr/share/themes/
-# deepin-dark and deepin-icon-theme provides bloom-dark, which
-# files/scripts/set-default-theme.sh makes the session default. adw-gtk3 and
-# Papirus stay installed as the fallback (and as an option in lxappearance), so
-# a channel where a Deepin package is unavailable still has a finished theme.
-#
-# Portals: xdg-desktop-portal-wlr handles screenshots and screencasting on
-# Sway, while xdg-desktop-portal-gtk provides the file chooser.
+# Portals: GNOME uses xdg-desktop-portal-gnome, with the GTK portal behind it
+# for the file chooser. The wlr portal belongs to Sway and is not installed.
 modules:
   - type: dnf
     install:
       skip-unavailable: true
       packages:
-        # FUSE
         - fuse
         - fuse3
         - fuse-common
         - fuse-overlayfs
         - fuse-sshfs
         - ntfs-3g
-        # Qt on Wayland
         - qt6-qtwayland
         - qt6-qtwayland-adwaita-decoration
         - qt6ct
-        # Portals
         - xdg-desktop-portal
-        - xdg-desktop-portal-wlr
+        - xdg-desktop-portal-gnome
         - xdg-desktop-portal-gtk
-        # GTK theming: Deepin by default, Adwaita/Papirus as the fallback
-        - deepin-gtk-theme
-        - deepin-icon-theme
-        - adw-gtk3-theme
-        - papirus-icon-theme
-        - gtk-murrine-engine
         - dconf
 
   - type: script
@@ -57,4 +42,7 @@ modules:
             echo "error: qt6-qtwayland is required for Qt apps to run natively on Wayland" >&2
             exit 1
         fi
-        echo "Integration ready: FUSE 3, Qt Wayland and xdg-desktop-portal-wlr."
+        if ! rpm -q --quiet xdg-desktop-portal-gnome; then
+            echo "warning: xdg-desktop-portal-gnome is missing; file dialogs and screen sharing may fall back" >&2
+        fi
+        echo "Integration ready: FUSE 3, Qt Wayland and the GNOME portal."

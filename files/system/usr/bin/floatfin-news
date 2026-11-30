@@ -1,0 +1,143 @@
+#!/usr/bin/python3
+"""Floatfin News: what changed in this image.
+
+`floatfin-news` opens a GTK4 window listing the bundled release notes.
+`floatfin-news --notify` is what the login service runs: it shows one desktop
+notification per image version and then exits, so the news lands in the
+notification list instead of interrupting the session with a window.
+"""
+
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+import gi
+
+gi.require_version("Gtk", "4.0")
+gi.require_version("Adw", "1")
+from gi.repository import Adw, Gio, GLib  # noqa: E402
+
+APP_ID = "io.github.floatfin.News"
+NEWS_FILE = Path("/usr/share/floatfin/news.json")
+SEEN_FILE = Path(GLib.get_user_config_dir()) / "floatfin" / "news-seen"
+
+
+def load_releases() -> list[dict]:
+    try:
+        data = json.loads(NEWS_FILE.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return []
+    releases = data.get("releases")
+    return releases if isinstance(releases, list) else []
+
+
+def mark_seen(version: str) -> None:
+    SEEN_FILE.parent.mkdir(parents=True, exist_ok=True)
+    SEEN_FILE.write_text(version + "\n", encoding="utf-8")
+
+
+def seen_version() -> str:
+    try:
+        return SEEN_FILE.read_text(encoding="utf-8").strip()
+    except OSError:
+        return ""
+
+
+class NewsWindow(Adw.Window):
+    def __init__(self, application: Adw.Application) -> None:
+        super().__init__(application=application, title="What's new in Floatfin")
+        self.set_default_size(620, 700)
+
+        toolbar = Adw.ToolbarView()
+        self.set_content(toolbar)
+        toolbar.add_top_bar(Adw.HeaderBar())
+
+        page = Adw.PreferencesPage()
+        page.set_margin_bottom(24)
+        toolbar.set_content(page)
+
+        releases = load_releases()
+        if not releases:
+            group = Adw.PreferencesGroup(title="No news")
+            group.add(Adw.ActionRow(title="The release notes are missing from this image"))
+            page.add(group)
+            return
+
+        for index, release in enumerate(releases):
+            version = str(release.get("version", "Floatfin"))
+            date = str(release.get("date", ""))
+            title = str(release.get("title", ""))
+            subtitle = " · ".join(part for part in ((f"v{version}" if version[0].isdigit() else version), date) if part)
+            group = Adw.PreferencesGroup(
+                title=title or "Release",
+                description=subtitle,
+            )
+            if index == 0:
+                group.set_description(f"{subtitle} · newest")
+            for item in release.get("items", []):
+                row = Adw.ActionRow(title=str(item))
+                row.set_activatable(False)
+                group.add(row)
+            page.add(group)
+
+        mark_seen(str(releases[0].get("version", "")))
+
+
+class Application(Adw.Application):
+    def __init__(self, notify_only: bool) -> None:
+        super().__init__(application_id=APP_ID, flags=Gio.ApplicationFlags.DEFAULT_FLAGS)
+        self.notify_only = notify_only
+
+    def do_activate(self) -> None:
+        if self.notify_only:
+            self.show_notification()
+            return
+        window = self.get_active_window()
+        if window is None:
+            window = NewsWindow(self)
+        window.present()
+
+    def show_notification(self) -> None:
+        releases = load_releases()
+        if not releases:
+            self.quit()
+            return
+        version = str(releases[0].get("version", ""))
+        if version and version == seen_version():
+            self.quit()
+            return
+
+        title = str(releases[0].get("title", "Floatfin news"))
+        notification = Gio.Notification.new(title)
+        items = releases[0].get("items", [])
+        if items:
+            notification.set_body(str(items[0]))
+        notification.set_default_action("app.show-news")
+        self.send_notification("latest", notification)
+        if version:
+            mark_seen(version)
+        # The daemon owns the notification once it is sent.
+        GLib.timeout_add(500, self.quit)
+
+    def do_startup(self) -> None:
+        Adw.Application.do_startup(self)
+        action = Gio.SimpleAction.new("show-news", None)
+        action.connect("activate", self._on_show_news)
+        self.add_action(action)
+
+    def _on_show_news(self, _action: Gio.SimpleAction, _param: object) -> None:
+        window = self.get_active_window()
+        if window is None:
+            window = NewsWindow(self)
+        window.present()
+
+
+def main() -> int:
+    notify_only = "--notify" in sys.argv[1:]
+    return Application(notify_only).run([sys.argv[0]])
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -95,7 +95,15 @@ jobs:
           # Every shell file that ships in files/system must parse before it can
           # reach an image. shellcheck catches the class of bug (unquoted vars,
           # broken conditionals) that a build otherwise only reveals at login.
-          mapfile -d '' shell_files < <(find \
+          # files/system/usr/bin holds the GTK4 app as well as shell
+          # commands, so pick the shell files by shebang instead of by
+          # directory.
+          shell_files=()
+          while IFS= read -r -d '' file; do
+            if head -n 1 "$file" | grep -qE '^#!.*(bash|/sh|dash)'; then
+              shell_files+=("$file")
+            fi
+          done < <(find \
             files/scripts \
             files/system/usr/bin \
             files/system/usr/libexec \

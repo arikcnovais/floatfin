@@ -1,7 +1,11 @@
 # yaml-language-server: $schema=https://schema.blue-build.org/module-stage-list-v1.json
-# GTK 3 applications, deliberately chosen so the desktop has one consistent
-# look instead of a mix of GTK 3, GTK 4 and Qt. Everything here is a native
-# Fedora RPM: no Flatpak download is needed before the desktop is usable.
+# Everyday and productivity applications, chosen the same way as the desktop:
+# simple, native-looking GTK4/libadwaita where Fedora packages one, and Flatpak
+# for the bigger suites so they update independently of the image.
+#
+# Deliberately absent: a second office suite, a second editor and a music
+# player. GNOME already has Text Editor, Console, Files, Papers, Loupe and
+# Clocks; anything duplicated is one more icon to explain on first boot.
 modules:
   - type: dnf
     install:
@@ -9,38 +13,46 @@ modules:
       packages:
         # Browser
         - firefox
-        # Files, editing and archives
-        - nemo
-        - nemo-extensions
-        - pluma
-        - engrampa
-        - eom
-        - atril
-        - seahorse
-        # Utilities
-        - galculator
-        - gparted
-        - gnome-disk-utility
-        - simple-scan
-        - yad
-        - lxappearance
         # Media
-        - celluloid
+        - clapper
         - mpv
+        - celluloid
         - transmission-gtk
-        # Network and Bluetooth front-ends
+        # Files, archives and disks
+        - p7zip
+        - p7zip-plugins
+        - ntfs-3g
+        - fuse
+        - fuse3
+        - fuse-common
+        - fuse-overlayfs
+        - fuse-sshfs
+        # Network front-ends GNOME does not ship
         - nm-connection-editor
-        - blueman
-        # Virtual filesystem support (trash, network shares, phones, cameras)
-        - gvfs
-        - gvfs-fuse
-        - gvfs-mtp
-        - gvfs-smb
-        - gvfs-afc
-        - gvfs-gphoto2
-        # Desktop file and MIME handling
-        - desktop-file-utils
-        - shared-mime-info
-        - xdg-utils
-        - xdg-user-dirs
-        - xdg-user-dirs-gtk
+        # Fonts and text
+        - libreoffice-opensymbol-fonts
+        # Wayland/Qt so third-party apps inherit the theme
+        - qt6-qtwayland
+        - qt6-qtwayland-adwaita-decoration
+        - qt6ct
+        - gnome-keyring
+        - gnome-keyring-pam
+        - libsecret
+
+  - type: default-flatpaks@v1
+    notify: false
+    system:
+      install:
+        # Office and documents
+        - org.libreoffice.LibreOffice
+        - org.gnome.Papers
+        # Mail and calendar
+        - org.mozilla.Thunderbird
+        # Creative
+        - org.gimp.GIMP
+        - org.inkscape.Inkscape
+        - com.obsproject.Studio
+        # A single, simple screenshot and recording tool
+        - org.gnome.Snapshot
+        # Password and secret aware file browsing for phones
+        - org.gnome.NautilusPreviewer

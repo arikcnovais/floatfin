@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Floatfin News
+GenericName=Release Notes
+Comment=What changed in this Floatfin image
+Exec=floatfin-news
+Icon=floatfin
+Terminal=false
+Categories=System;GTK;
+Keywords=news;release;changes;about;
+StartupNotify=true

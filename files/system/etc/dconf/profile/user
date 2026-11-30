@@ -1,0 +1,7 @@
+# dconf profile: the user database first, the image defaults second.
+#
+# Without this file dconf would read only the user database, and everything in
+# /etc/dconf/db/local.d (the Material theme, the dock, the extensions) would be
+# ignored on a fresh account.
+user-db:user
+system-db:local
