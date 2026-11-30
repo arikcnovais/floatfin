@@ -32,6 +32,48 @@ jobs:
           - floatfin-stable.yml
           - floatfin-latest.yml
     steps:
+      # BlueBuild runs `sudo -E bluebuild build` when rechunk is enabled.
+      # Ubuntu 26.04 defaults to sudo-rs, which ignores -E and strips the
+      # BB_REGISTRY/BB_BUILD_PUSH/credentials variables, so the image only
+      # lands in the runner's local cache instead of being pushed to GHCR.
+      # Switch back to the classic sudo when both are installed.
+      - name: Restore classic sudo for BlueBuild
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -x /usr/bin/sudo.ws ]]; then
+            sudo update-alternatives --set sudo /usr/bin/sudo.ws
+          fi
+          if sudo --version | head -n 1 | grep -qi 'sudo-rs'; then
+            echo "::error::sudo-rs ignores -E, so BlueBuild cannot push to GHCR" >&2
+            exit 1
+          fi
+          FOO=bar sudo -E -- printenv FOO | grep -qx bar
+
+      # Skip the previous-manifest layer plan on PR/branch builds: those tags
+      # are usually not published, and rechunk can spin forever retrying a
+      # missing manifest. Main/scheduled builds still reuse the channel plan.
+      - name: Decide rechunk plan
+        id: rechunk
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          RECIPE: ${{ matrix.recipe }}
+        run: |
+          set -euo pipefail
+          clear_plan=false
+          if [[ "$EVENT_NAME" == pull_request ]]; then
+            clear_plan=true
+          fi
+          channel="${RECIPE#floatfin-}"
+          channel="${channel%.yml}"
+          if [[ "$clear_plan" == false ]]; then
+            if ! skopeo inspect "docker://ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/floatfin:${channel}" >/dev/null 2>&1; then
+              clear_plan=true
+            fi
+          fi
+          echo "clear_plan=${clear_plan}" >> "$GITHUB_OUTPUT"
+
       # the build is fully handled by the reusable github action
       - name: Build Custom Image
         uses: blue-build/github-action@v1.13
@@ -42,6 +84,7 @@ jobs:
           pr_event_number: ${{ github.event.number }}
           maximize_build_space: true
           rechunk: true
+          rechunk_clear_plan: ${{ steps.rechunk.outputs.clear_plan }}
           use_cache: true
           # schema.blue-build.org has been timing out before the image build
           # starts. Validate recipes separately with retries so an upstream
