@@ -26,6 +26,7 @@
         <span>Floatfin</span>
       </a>
       <nav class="nav" aria-label="Primary">
+        <a href="#features">Features</a>
         <a href="#inside">Inside</a>
         <a href="#keys">Keys</a>
         <a href="#wallpapers">Wallpapers</a>
@@ -84,6 +85,62 @@
         <code>floatfin wallpaper</code>; the rest of the collection is further down.
       </figcaption>
     </figure>
+
+    <section class="shell band" id="features">
+      <h2>The fun part</h2>
+      <p class="lead">
+        The base takes care of the boring bits. These are the three things I actually
+        use the image for: playing games, getting through a day without fighting the
+        desktop, and having a terminal that already knows what I want.
+      </p>
+      <div class="two-col">
+        <article id="gaming">
+          <h3>Games just launch</h3>
+          <p>
+            Steam, Heroic and Lutris cover the storefronts. Bottles and ProtonUp-Qt
+            deal with Windows games, RetroArch covers the old consoles, and GameMode,
+            Gamescope, MangoHud and GOverlay are already installed. Controller rules,
+            VA-API decode and the real <code>ffmpeg</code> come from the base.
+          </p>
+          <ul class="feature-list">
+            <li><code>steam</code> · <code>gamemoded</code> · <code>gamescope</code></li>
+            <li><code>mangohud</code> · <code>goverlay</code></li>
+            <li>Heroic · Lutris · Bottles · ProtonUp-Qt</li>
+            <li>RetroArch, with its core downloader</li>
+          </ul>
+        </article>
+        <article id="usability">
+          <h3>The little things are already set up</h3>
+          <p>
+            A dock with the apps I reach for, tray icons, phone pairing, night light
+            and a performance mode for older hardware. Nothing is locked down: colours
+            come from your wallpaper, and a bad update is one reboot away from being
+            undone.
+          </p>
+          <ul class="feature-list">
+            <li><code>floatfin appearance mode light</code></li>
+            <li><code>floatfin night on</code></li>
+            <li><code>floatfin performance on</code></li>
+            <li><code>floatfin doctor</code> when something looks off</li>
+          </ul>
+        </article>
+        <article id="cli">
+          <h3>A shell that does the typing for you</h3>
+          <p>
+            fish is the login shell, and bash and zsh get the same tools. Starship,
+            fastfetch, eza, bat, ripgrep, fzf, zoxide, atuin, btop, helix, uv and ruff
+            are all there. GNOME Console opens on it, and <code>floatfin help</code>
+            lists the project's own commands.
+          </p>
+          <ul class="feature-list">
+            <li><code>floatfin wallpaper next</code></li>
+            <li><code>floatfin theme apply</code></li>
+            <li><code>floatfin centre</code> for updates and Flatpaks</li>
+            <li><code>floatfin-material</code> if you hate typing</li>
+          </ul>
+        </article>
+      </div>
+    </section>
 
     <section class="shell band" id="inside">
       <h2>What is inside</h2>
@@ -146,18 +203,18 @@
           <h3>A terminal and a shell</h3>
           <p>
             fish is the login shell on a new account and is switched on at first boot for
-            accounts that still use bash or zsh. bash, zsh and fish share zoxide, fzf, atuin,
-            eza, bat, ripgrep, btop, helix, uv and ruff. GNOME Console is the terminal, and
-            fastfetch prints the Floatfin card once per boot instead of Fedora's.
+            accounts that still use bash or zsh. The shell tools and the
+            <code>floatfin</code> commands get their own section
+            <a href="#cli">above</a>; fastfetch prints the Floatfin card once per boot
+            instead of Fedora's.
           </p>
         </article>
         <article>
           <h3>Administration and containers</h3>
           <p>
-            Cockpit on port 9090, socket-activated SSH, Podman, Buildah, Skopeo, Distrobox,
-            libvirt with virt-manager, and the gaming stack: Steam, GameMode, Gamescope,
-            MangoHud with 32-bit support, Heroic, Lutris, Bottles, ProtonUp-Qt, GOverlay
-            and RetroArch.
+            Cockpit on port 9090, socket-activated SSH, Podman, Buildah, Skopeo, Distrobox
+            and libvirt with virt-manager. The games are in their own section
+            <a href="#gaming">above</a>.
           </p>
         </article>
         <article>
