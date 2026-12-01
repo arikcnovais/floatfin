@@ -26,7 +26,14 @@ FONTS_DIR="${FONTS_DIR:-/usr/share/fonts/floatfin}"
 APP="${APP:-/usr/bin/floatfin-material}"
 CENTRE="${CENTRE:-/usr/bin/floatfin-control-centre}"
 NEWS="${NEWS:-/usr/bin/floatfin-news}"
+TOUR="${TOUR:-/usr/bin/floatfin-tour}"
+CALCULATOR="${CALCULATOR:-/usr/bin/floatfin-calculator}"
+CLOCKS="${CLOCKS:-/usr/bin/floatfin-clocks}"
+NOTES="${NOTES:-/usr/bin/floatfin-notes}"
+WEBAPPS="${WEBAPPS:-/usr/bin/floatfin-webapps}"
+WEBAPP_LAUNCH="${WEBAPP_LAUNCH:-/usr/libexec/floatfin/webapp-launch}"
 CLI="${CLI:-/usr/bin/floatfin}"
+TOUR_AUTOSTART="${TOUR_AUTOSTART:-/etc/xdg/autostart/io.github.floatfin.Tour.desktop}"
 LIBEXEC_DIR="${LIBEXEC_DIR:-/usr/libexec/floatfin}"
 UNIT_DIR="${UNIT_DIR:-/usr/lib/systemd/user}"
 PRESETS_DIR="${PRESETS_DIR:-$THEME_DIR/themes}"
@@ -99,12 +106,23 @@ done
 
 # The GTK4 app and the command
 
-for file in "$APP" "$CENTRE" "$NEWS" "$CLI" "$GDM_HELPER" \
-    "$LIBEXEC_DIR/theme-setup" "$LIBEXEC_DIR/set-default-shell"; do
+for file in "$APP" "$CENTRE" "$NEWS" "$TOUR" "$CALCULATOR" "$CLOCKS" \
+    "$NOTES" "$WEBAPPS" "$CLI" "$GDM_HELPER" "$WEBAPP_LAUNCH" \
+    "$LIBEXEC_DIR/theme-setup" "$LIBEXEC_DIR/set-default-shell" \
+    "$LIBEXEC_DIR/session-refresh" "$LIBEXEC_DIR/waydroid-setup" \
+    "$LIBEXEC_DIR/tour-autostart"; do
     [[ -x "$file" ]] || fail "$file is missing or not executable"
 done
-if [[ -x "$GDM_HELPER" ]]; then
-    bash -n "$GDM_HELPER" || fail "$GDM_HELPER does not parse"
+for file in "$GDM_HELPER" "$LIBEXEC_DIR/session-refresh" \
+    "$LIBEXEC_DIR/waydroid-setup" "$LIBEXEC_DIR/tour-autostart" \
+    "$WEBAPP_LAUNCH"; do
+    [[ -x "$file" ]] || continue
+    bash -n "$file" || fail "$file does not parse"
+done
+# The wizard is only useful if the session will actually open it once.
+[[ -r "$TOUR_AUTOSTART" ]] || fail "$TOUR_AUTOSTART is missing"
+if [[ -r "$TOUR_AUTOSTART" ]] && ! grep -q 'X-GNOME-Autostart' "$TOUR_AUTOSTART"; then
+    fail "$TOUR_AUTOSTART is not a GNOME autostart entry"
 fi
 # The login screen has its own dconf database; without this file the greeter
 # falls back to whatever GDM was built with.
@@ -151,11 +169,37 @@ fi
 
 [[ -s "$PIXMAP" ]] || fail "$PIXMAP is missing or empty"
 [[ -s "$ANSI_LOGO" ]] || fail "$ANSI_LOGO is missing or empty"
-# Each tool has its own dog icon; the desktop entries point at these names.
-for icon in ControlCentre Material News; do
-    [[ -s "$ICONS_DIR/hicolor/48x48/apps/io.github.floatfin.$icon.png" ]] \
-        || fail "the Floatfin $icon icon is missing"
+# Each Floatfin app, plus the Flatpak apps Floatfin draws its own circle icons
+# for, needs a 48x48 PNG: the icon name in the desktop entry has to resolve, or
+# the dock shows a generic placeholder next to the others.
+for icon in io.github.floatfin.ControlCentre io.github.floatfin.Material \
+    io.github.floatfin.News io.github.floatfin.Tour \
+    io.github.floatfin.Notes io.github.floatfin.Calculator \
+    io.github.floatfin.Clocks io.github.floatfin.WebApps \
+    io.github.kolunmi.Bazaar floatfin \
+    page.tesk.Refine io.github.benjamimgois.goverlay net.lutris.Lutris; do
+    [[ -s "$ICONS_DIR/hicolor/48x48/apps/$icon.png" ]] \
+        || fail "the $icon icon is missing"
 done
+# The splash is a theme of its own now: a missing theme file or frame list
+# leaves the machine on a text console for the whole boot.
+PLYMOUTH="${PLYMOUTH_DIR:-/usr/share/plymouth/themes}"
+SPLASH="$PLYMOUTH/floatfin"
+[[ -r "$SPLASH/floatfin.plymouth" ]] || fail "the Floatfin splash theme is missing"
+[[ -s "$SPLASH/watermark.png" ]] || fail "the splash watermark is missing"
+for frame in 0001 0024 0048; do
+    [[ -s "$SPLASH/animation-$frame.png" ]] \
+        || fail "the splash spinner is missing frame $frame"
+done
+[[ -s "$SPLASH/progress-0060.png" ]] || fail "the splash progress ring is missing"
+# The spinner theme carries a copy of the same art: it is the fallback anyone
+# can select with plymouth-set-default-theme without losing the boot screen.
+[[ -r "$PLYMOUTH/spinner/spinner.plymouth" ]] || fail "the spinner backup theme is missing"
+[[ -s "$PLYMOUTH/spinner/animation-0001.png" ]] \
+    || fail "the spinner backup has no spinner frames"
+[[ -r "${I18N_FILE:-/usr/share/floatfin/i18n.py}" ]] \
+    || fail "the translation catalogue is missing"
+
 # These entries are installed for their commands, not for the app grid.
 for entry in qt6ct.desktop Helix.desktop; do
     file="/usr/share/applications/$entry"
@@ -170,14 +214,16 @@ for font in comic-relief/ComicRelief-Regular.ttf comic-relief/ComicRelief-Bold.t
     [[ -s "$FONTS_DIR/$font" ]] || warn "$FONTS_DIR/$font is missing; fontconfig substitutes it"
 done
 
-for file in "$APP" "$CENTRE" "$NEWS"; do
+for file in "$APP" "$CENTRE" "$NEWS" "$TOUR" "$CALCULATOR" "$CLOCKS" \
+    "$NOTES" "$WEBAPPS" "${I18N_FILE:-/usr/share/floatfin/i18n.py}"; do
     [[ -x "$file" ]] || continue
     python3 -m py_compile "$file" || fail "$file does not compile"
 done
 if [[ -x "$CLI" ]]; then
     bash -n "$CLI" || fail "$CLI does not parse"
 fi
-for unit in floatfin-theme-setup.service floatfin-news.service; do
+for unit in floatfin-theme-setup.service floatfin-news.service \
+    floatfin-session-refresh.service; do
     [[ -r "$UNIT_DIR/$unit" ]] || fail "$UNIT_DIR/$unit is missing"
 done
 
@@ -198,7 +244,10 @@ for release in releases:
 PY
 [[ -r "${GUIDE_FILE:-/usr/share/floatfin/help/guide.md}" ]] \
     || fail "the offline guide is missing"
-for file in io.github.floatfin.Material.desktop io.github.floatfin.ControlCentre.desktop io.github.floatfin.News.desktop; do
+for file in io.github.floatfin.Material.desktop io.github.floatfin.ControlCentre.desktop \
+    io.github.floatfin.News.desktop io.github.floatfin.Tour.desktop \
+    io.github.floatfin.Notes.desktop io.github.floatfin.Calculator.desktop \
+    io.github.floatfin.Clocks.desktop io.github.floatfin.WebApps.desktop; do
     [[ -r "$DESKTOP_DIR/$file" ]] || fail "$DESKTOP_DIR/$file is missing"
 done
 

@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Floatfin Setup
+Comment=One-time welcome tour after the first login
+Exec=/usr/libexec/floatfin/tour-autostart
+Icon=floatfin
+Terminal=false
+NoDisplay=true
+OnlyShowIn=GNOME;
+X-GNOME-Autostart-Phase=Applications
+X-GNOME-Autostart-Delay=10

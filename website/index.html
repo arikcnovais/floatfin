@@ -177,19 +177,38 @@
           <h3>An app for the look</h3>
           <p>
             <strong>Floatfin Appearance</strong> is a GTK4/libadwaita window over the same
-            commands: colour from the wallpaper or a picked colour, a shipped palette, the
-            top-bar layout, light or dark, night light and performance mode, plus one-click
-            access to Refine, Flatseal, Extension Manager and Disks. It writes user settings
-            only and never asks for a password.
+            commands, with a sidebar: colour from the wallpaper or a picked colour, a shipped
+            palette, wallpaper, desktop layout, top-bar style, night light, performance mode
+            and a contrast check for the generated palette. One-click access to Refine,
+            Flatseal, Extension Manager and Disks; user settings only, never a password.
           </p>
         </article>
         <article>
           <h3>The applications</h3>
           <p>
-            Files, Ptyxis, Text Editor, Papers, Loupe, Calculator, Clocks, Weather, Maps,
-            Disks, LibreOffice, Thunderbird, GIMP, Inkscape and OBS Studio. Simple GTK4 apps
-            first, Flatpak for the suites that update often, and nothing duplicated just to
+            Files, Ptyxis, Notes, Papers, Loupe, Calculator, Clocks, Weather, Maps, Disks,
+            LibreOffice, Thunderbird, GIMP, Inkscape and OBS Studio. Notes, Calculator,
+            Clocks and Web Apps are first-party GTK4/libadwaita apps maintained with the
+            image, so they inherit the palette and can be fixed here instead of upstream.
+            Flatpak covers the suites that update often, and nothing is duplicated just to
             fill a menu.
+          </p>
+        </article>
+        <article>
+          <h3>Four desktops in one</h3>
+          <p>
+            <strong>Appearance &rarr; Layouts</strong> moves the dock, the icon size and the
+            window buttons into a shape you already know: GNOME, macOS, Windows or Android.
+            It is one click, it needs no logout, and every value stays a normal
+            <code>gsettings</code> key that Refine can change afterwards.
+          </p>
+        </article>
+        <article>
+          <h3>Bazaar, not a package list</h3>
+          <p>
+            Bazaar is the store: a libadwaita Flathub browser with screenshots, categories
+            and editor picks. It replaces GNOME Software, updates Flatpaks on its own
+            schedule, and sits where Software used to in the dock.
           </p>
         </article>
         <article>
@@ -235,6 +254,53 @@
             <strong>Floatfin News</strong>. The Control Centre also carries the whole
             manual, searchable, with no browser and no network. firewalld is on by
             default, there is no telemetry, and rollbacks are one reboot away.
+          </p>
+        </article>
+      </div>
+    </section>
+
+    <section class="shell band" id="trois">
+      <h2>Floatfin Trois</h2>
+      <p class="lead">
+        The December 2026 release. Four new apps, a store that is not GNOME Software, and a
+        desktop that can look like the one you came from.
+      </p>
+      <div class="two-col">
+        <article>
+          <h3>New apps, one shape</h3>
+          <p>
+            <strong>Notes</strong> writes Markdown files with a live preview, <strong>Calculator</strong>
+            keeps its history between sessions and converts units, <strong>Clocks</strong> covers
+            world clocks, a timer and a stopwatch, and <strong>Web Apps</strong> turns a website
+            into an entry in the app grid. All four use GTK4/libadwaita and the same category
+            sidebar as Appearance, the Control Centre and News.
+          </p>
+        </article>
+        <article>
+          <h3>Say goodbye to the duplicates</h3>
+          <p>
+            GNOME Text Editor, Calculator and Clocks are removed from the image; the Floatfin
+            versions replace them and inherit the Material palette. Bazaar replaces GNOME
+            Software as the store, and the dock is re-ordered around the apps a day starts with.
+          </p>
+        </article>
+        <article>
+          <h3>Layouts and a readable palette</h3>
+          <p>
+            GNOME, macOS, Windows and Android layouts move the dock, the icon size and the
+            window buttons together. <code>floatfin theme contrast</code> measures muted labels
+            against their surfaces, and <code>floatfin theme apply</code> now records the
+            wallpaper its palette came from, so <code>floatfin doctor</code> notices when the two
+            drift apart.
+          </p>
+        </article>
+        <article>
+          <h3>Setup that explains itself</h3>
+          <p>
+            The welcome tour is a real wizard: picks the mode and palette, suggests performance
+            mode on small machines, toggles the extensions and explains bootc and Flatpak in two
+            minutes. A logout that is still needed is said out loud, by the command, by a banner
+            and by a self-clearing marker.
           </p>
         </article>
       </div>

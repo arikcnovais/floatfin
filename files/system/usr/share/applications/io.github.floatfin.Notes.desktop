@@ -1,0 +1,17 @@
+[Desktop Entry]
+Type=Application
+Name=Notes
+Name[pt_BR]=Notas
+Name[es]=Notas
+Name[ja]=ノート
+Name[ru]=Заметки
+Name[uk]=Нотатки
+GenericName=Markdown Notebook
+Comment=Write Markdown files with a live preview
+Exec=floatfin-notes %U
+Icon=io.github.floatfin.Notes
+Terminal=false
+MimeType=text/markdown;text/x-markdown;text/plain;
+Categories=Utility;TextEditor;GTK;
+Keywords=notes;markdown;notebook;editor;text;write;
+StartupNotify=true

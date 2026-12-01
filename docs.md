@@ -13,13 +13,18 @@ This is a personal project, not an official Fedora or Universal Blue image.
 
 - [Install](#install)
 - [First login](#first-login)
+- [The welcome tour](#the-welcome-tour)
 - [The desktop](#the-desktop)
 - [Colours and theming](#colours-and-theming)
 - [The Floatfin Appearance app](#the-floatfin-appearance-app)
+- [Desktop layouts](#desktop-layouts)
+- [The Floatfin apps](#the-floatfin-apps)
+- [Web apps](#web-apps)
 - [The Control Centre, news and the offline guide](#the-control-centre-news-and-the-offline-guide)
 - [The floatfin command](#the-floatfin-command)
 - [Applications](#applications)
 - [Gaming and retrogaming](#gaming-and-retrogaming)
+- [Android apps (Waydroid)](#android-apps-waydroid)
 - [Older and low-memory hardware](#older-and-low-memory-hardware)
 - [Updates and rollback](#updates-and-rollback)
 - [Home, Flatpaks and Homebrew](#home-flatpaks-and-homebrew)
@@ -90,8 +95,68 @@ The system ones run as `floatfin-theme-setup.service` in your user session and
 write `~/.config/floatfin/theme-setup.done` when done. Re-run by hand with
 `/usr/libexec/floatfin/theme-setup --force`.
 
-The shell stylsheet is loaded at login. If the panel does not look Material on
+The shell stylesheet is loaded at login. If the panel does not look Material on
 the very first boot, log out and back in once.
+
+## The welcome tour
+
+The first login opens **Floatfin Setup**, a six-step wizard that changes
+things rather than only describing them. In about two minutes:
+
+1. **How updates work** — the system is one image, an update replaces it, the
+   previous deployment stays in the boot menu, and `/home` is never touched.
+2. **Where apps live** — Flatpaks from Bazaar or Warehouse first; a Fedora
+   package is layered on top only when no Flatpak exists.
+3. **The Flatpak selection** — Bazaar, Refine, Extension Manager, Flatseal,
+   Warehouse and Mission Center, each with its real state. If the first login
+   is still downloading them the page says so and follows along; if not, one
+   button installs what is missing and the progress bar reports it.
+4. **Colours** — follow the system, dark or light, then generate the palette
+   from the wallpaper or pick a shipped one.
+5. **Speed** — performance mode, pre-selected on machines with less than about
+   4.5 GB of memory.
+6. **Extensions** — User Themes, Dash to Dock, AppIndicator, Caffeine and Just
+   Perfection, each with a switch.
+
+It writes `~/.config/floatfin/tour.done` when it finishes or is skipped, so it
+opens once. To see it again, use **Launch the tour again** in the Control
+Centre, or:
+
+```bash
+floatfin tour            # open it now
+floatfin-tour --reset    # open it at the next login too
+```
+
+The wizard needs no password: it only changes your own settings, through the
+same commands the terminal uses. The one exception is the Flatpak button, which
+asks for authorisation through the normal polkit dialog when it installs.
+
+## The boot splash
+
+The Fedora spinner is gone. `floatfin` is a Plymouth theme built on the same
+two-step module, with the dog as a white silhouette in a flat circle, a spinner
+made of mint, cyan and lavender dots, and a ring that fills during updates and
+system upgrades. It is set in `/etc/plymouth/plymouthd.conf`, so it is used by
+the initramfs as well as the shutdown screen. The `spinner` theme keeps a copy
+of the same frames and its own `spinner.plymouth`, so selecting it is a working
+fallback rather than a black screen. The colours come from the theme:
+edit `floatfin.plymouth` and run `dracut -f` to rebuild the initramfs.
+
+## Languages
+
+The Floatfin apps follow the session language in Portuguese (Brazil), Spanish,
+Japanese, Russian and Ukrainian, and fall back to English for anything not
+translated yet. The catalogue is `/usr/share/floatfin/i18n.py`, a plain dict, so
+adding a language is one more block and no build step; the `.desktop` entries
+localise the app names on their own. Everything else — Files, Ptyxis, GNOME
+Settings — is translated by the distribution as usual.
+
+To try a language without logging out:
+
+```bash
+LANG=pt_BR.UTF-8 floatfin-calculator
+LANG=ja_JP.UTF-8 floatfin-notes
+```
 
 ## The desktop
 
@@ -177,6 +242,93 @@ floatfin theme mode dark         # dark, light or auto
 
 The scheme and mode apply the next time you generate colours.
 
+### Measure the contrast
+
+A generated palette can put secondary text too close to its background: a soft
+wallpaper gives a soft surface, and the muted labels in lists and metadata rows
+suffer first, especially at low screen brightness.
+
+```bash
+floatfin theme contrast           # every measured token, both schemes
+floatfin theme contrast --brief   # only the pairs below their target
+```
+
+It reads the `colors.css` the theme actually wrote, resolves each hex colour to
+relative luminance and reports the WCAG ratio for body text, secondary labels,
+labels on cards, dividers and text on the accent colour. Targets are 4.5:1 for
+text and 3:1 for outlines. Nothing is changed by the check.
+
+When a pair is low, a palette with a lighter surface helps: the same wallpaper
+in light mode, a shipped preset, or the `fidelity` scheme, which stays closer to
+the source colour. `floatfin doctor` reports the same result in one line.
+
+The shell stylesheet is rendered from the same palette, so the panel's labels
+follow the same numbers; there is no separate shell palette to check.
+
+## Desktop layouts
+
+Zorin-style layout presets: one choice moves the dock, the icon size and the
+window buttons together, for people who would rather the desktop looked like
+what they came from.
+
+```bash
+floatfin appearance layout              # list them and say what is in use
+floatfin appearance layout macos        # apply one
+floatfin appearance layout reset        # back to the image default
+```
+
+| Layout | Dock | Window buttons |
+| :--- | :--- | :--- |
+| `gnome` | bottom, hides itself, centred icons | right |
+| `macos` | bottom, always visible, larger icons | left |
+| `windows` | full-width bottom taskbar, left-aligned | right |
+| `android` | tall floating dock, biggest icons | none |
+
+The dock changes immediately; the button layout applies to the next window.
+Every value is a normal `gsettings` key (`org.gnome.shell.extensions.dash-to-dock`,
+`org.gnome.desktop.wm.preferences button-layout`), so Refine or GNOME Settings
+can still change one detail without losing the rest. **Appearance → Layouts**
+has the same four choices with a description each.
+
+## The Floatfin apps
+
+Four GTK4/libadwaita apps are maintained with the image instead of borrowed:
+
+- **Notes** (`floatfin-notes`) — a Markdown notebook. Every note is a `.md`
+  file in `~/Documents/Floatfin Notes`, with a sidebar, search, a live preview
+  and autosave. It also opens `.txt` files handed to it by the desktop.
+- **Calculator** (`floatfin-calculator`) — a keypad with a scientific strip,
+  history kept between sessions (click an entry to reuse its result), and unit
+  conversion for length, mass, data, time, speed and temperature. Expressions
+  are parsed with a whitelist; nothing is `eval`-ed blindly.
+- **Clocks** (`floatfin-clocks`) — world clocks for a list of cities, a
+  countdown timer that notifies when it ends, and a stopwatch with laps.
+- **Web Apps** (`floatfin-webapps`) — see below.
+
+They exist because the GNOME versions are no longer installed: Floatfin Text
+Editor, Calculator and Clocks are removed from the image, so the app grid has
+one text editor, one calculator and one clock, all following the Material
+palette.
+
+## Web apps
+
+**Web Apps** turns a website into an entry in the app grid. Give it a name, an
+address and optionally an icon name or image URL; it writes a desktop entry and
+a small config file, and the entry behaves like any other app.
+
+```bash
+floatfin webapps        # the manager
+```
+
+Where it opens depends on the browser: GNOME Web (`epiphany --application-mode`)
+and Chromium-family browsers get a window without tabs or an address bar;
+Firefox, which this image ships, gets an ordinary window. Installing GNOME Web
+or Chromium upgrades every existing entry without recreating it, because the
+launcher chooses the browser when the app starts.
+
+Entries are removed from the same window. Nothing in the browser profile is
+touched.
+
 ### Change the top bar
 
 ```bash
@@ -202,8 +354,19 @@ Your generated colours are replaced; generate them again afterwards.
 
 GNOME Shell on Wayland cannot be restarted like a normal process. The User
 Themes extension reloads when its theme name changes, which Floatfin triggers,
-but the visible panel needs a new session to be reliable. GTK apps never need a
-logout.
+and it also unloads the extension when dconf is unavailable, but the visible
+panel needs a new session to be reliable. GTK apps never need a logout.
+
+Because that split is confusing, every command that touches the shell says so:
+
+- `floatfin` prints *Log out once to finish: …* after the change, and exits 0.
+- **Floatfin Appearance** shows the same sentence in a banner with a **Log out**
+  button, and the Control Centre shows it too.
+- `floatfin session status` reports whether anything is waiting, and
+  `floatfin session reload` asks the shell to re-read the stylesheet in place.
+- The mark lives in `~/.config/floatfin/settings.conf` and
+  `floatfin-session-refresh` clears it at the next login, so the banner never
+  nags about something already applied.
 
 ### Flatpaks
 
@@ -222,16 +385,17 @@ ignore it and freezes the theme for the rest.
 ## The Floatfin Appearance app
 
 **Floatfin Appearance** (`floatfin-material`) is a GTK4/libadwaita window over
-the same commands:
+the same commands, with a category sidebar rather than one long scroll:
 
-- colour from the wallpaper, from a picked colour, or from a shipped palette;
-- mode and matugen scheme;
-- wallpaper from the shipped set or any image, with an option to recolour in the
-  same step;
-- top-bar layout;
-- performance mode and night light, with a temperature;
-- one-click access to Refine, Flatseal, Extension Manager and
-  Disks.
+- **Colours** — from the wallpaper, from a picked colour, or from a shipped
+  palette; the matugen scheme; the text contrast check.
+- **Wallpaper** — the shipped set or any image, with recolouring in the same
+  step.
+- **Desktop** — performance mode and night light, with a temperature.
+- **Layouts** — the four desktop layouts below, and the GNOME Shell top-bar
+  style.
+- **Tools** — the tour, a shell reload and one-click access to Refine, Flatseal,
+  Extension Manager and Disks.
 
 It reads and writes user settings only. It never asks for a password and never
 touches the immutable system.
@@ -239,7 +403,8 @@ touches the immutable system.
 ## The Control Centre, news and the offline guide
 
 **Floatfin Control Centre** (`floatfin-control-centre`) covers the system side
-that usually needs a terminal on an immutable desktop:
+that usually needs a terminal on an immutable desktop. It has the same category
+sidebar as the other apps: Welcome, System, Maintenance, Startup and Tools.
 
 - Edition, kernel, architecture and the current deployment, read from
   `bootc status` (or `rpm-ostree status` on an older deployment).
@@ -250,6 +415,8 @@ that usually needs a terminal on an immutable desktop:
 - Flatpak updates and removal of unused runtimes.
 - Autostart entries from `~/.config/autostart` as switches.
 - Per-user systemd services, enabled or disabled without root.
+- **Welcome**: launch the tour again, check or set up Android apps, and open
+  the release notes.
 - The offline guide, searchable, with no browser and no network.
 
 Every system change shows a confirmation dialog first, then asks for the
@@ -312,10 +479,20 @@ floatfin theme layout [name]
 floatfin theme mode dark|light|auto
 floatfin theme scheme <type>
 floatfin theme update
+floatfin theme contrast
 floatfin appearance show|mode|theme|icons|reset
 floatfin night on|off|toggle|set|show
 floatfin keyboard show|list|set|reset
 floatfin performance on|off|status
+floatfin appearance layout [gnome|macos|windows|android|reset]
+floatfin notes
+floatfin calculator
+floatfin clocks
+floatfin webapps
+floatfin session status|reload|logout
+floatfin extensions list|enable|disable|toggle <name>
+floatfin waydroid status|setup|start|stop|ui|diagnose
+floatfin tour
 floatfin doctor
 floatfin material
 floatfin centre
@@ -324,9 +501,19 @@ floatfin gdm apply
 ```
 
 Wallpapers live in `/usr/share/backgrounds/floatfin`; `wallpaper set` accepts
-any path. The default is `minimal-lake-vector-art.jpg`: the desktop, the lock
-screen and the login screen all start there, and `wallpaper default` returns to
-it after you have picked something else. `wallpaper set` and `wallpaper next`
+any path. Add `--recolour` to change the picture and take its palette in one
+step, so the accent is never a leftover from the previous wallpaper:
+
+```bash
+floatfin wallpaper set wallhaven-0q7jgl.jpg --recolour
+```
+
+A generated palette remembers its source, which means `floatfin doctor` can tell
+you when the wallpaper and the colours have drifted apart (a preset or a colour
+is recorded too, and never counts as drift). The default is
+`minimal-lake-vector-art.jpg`: the desktop, the lock screen and the login screen
+all start there, and `wallpaper default` returns to it after you have picked
+something else. `wallpaper set` and `wallpaper next`
 change the desktop and the lock screen; the greeter follows only when you run
 `floatfin gdm apply`, and `floatfin gdm reset` puts it back on the lake. Nothing
 is locked, so **Settings → Appearance** works exactly the same way. Night light
@@ -345,8 +532,8 @@ Settings live in `~/.config/floatfin/` (`settings.conf`, plus
 The image favours simple, native GTK4 apps, because a desktop with one visual
 language is easier to use than a pile of toolkits:
 
-- **Every day**: Files, Ptyxis, Text Editor, Papers (PDF), Loupe (images),
-  Calculator, Characters, Clocks, Weather, Maps, Connections, Disks, Software,
+- **Every day**: Files, Ptyxis, Notes, Papers (PDF), Loupe (images),
+  Calculator, Characters, Clocks, Weather, Maps, Connections, Disks, Bazaar,
   Disk Usage, Firmware, Seahorse, File Roller, Simple Scan, GParted, Firefox,
   Clapper, MPV, Transmission.
 - **Productivity**: LibreOffice, Thunderbird, GIMP, Inkscape, OBS Studio,
@@ -359,8 +546,12 @@ language is easier to use than a pile of toolkits:
 For the system itself, **Floatfin Control Centre** handles updates, rollbacks,
 the firewall, Flatpak maintenance, startup and the offline guide.
 
-Install more apps with **Software** (Flatpak) or **Warehouse**. Fedora packages
-can be layered:
+Install more apps with **Bazaar** (Flatpak, the store the image ships) or
+**Warehouse**, which manages installed Flatpaks and their versions. Fedora
+packages can be layered:
+
+Bazaar is a libadwaita Flathub browser with screenshots, categories and editor
+picks; it replaces GNOME Software, which is no longer installed.
 
 ```bash
 sudo rpm-ostree install package-name
@@ -387,6 +578,45 @@ RetroArch's **Online Updater** for emulator cores. Heroic handles Epic and GOG.
 GameMode, MangoHud and Gamescope are native packages, so they match the kernel
 and Mesa in the image. The launchers are Flatpaks, so a new Proton or emulator
 release does not wait for an image build.
+
+`floatfin doctor` reports which of the gaming tools and launchers are present,
+so a missing MangoHud is a line in a report rather than a launch option that
+silently does nothing.
+
+## Android apps (Waydroid)
+
+Waydroid runs Android in a container on the same kernel. On an immutable image
+the fiddly parts are the binder device, the container service and firewalld, and
+all three are handled for you.
+
+```bash
+floatfin waydroid status    # container, binder, firewall and images
+floatfin waydroid setup     # the guided setup
+floatfin waydroid start     # start the session
+floatfin waydroid ui        # open the Android window
+```
+
+`setup` checks the parts that usually fail silently before it downloads
+anything: a kernel without `binder_linux`, a stopped firewalld, and less than
+5 GB free on `/var`. It then enables `waydroid-container.service`, loads the
+binder module and writes `/etc/modules-load.d/waydroid.conf`, puts `waydroid0`
+in the firewalld trusted zone with masquerade and forwarding, downloads the
+Android images, and checks the result. It needs your password once, because
+those files belong to the system.
+
+The Control Centre has the same thing under **Welcome → Android apps**:
+**Check** prints the same report, **Set up** runs the same helper through
+polkit.
+
+If Android starts but has no network, firewalld is the usual cause:
+
+```bash
+sudo systemctl enable --now firewalld
+floatfin waydroid setup
+```
+
+If the binder check fails, the kernel does not provide `binder_linux`; no
+amount of downloading will help until it does.
 
 ## Older and low-memory hardware
 
@@ -481,6 +711,18 @@ matugen image ~/Pictures/test.jpg -c /usr/share/floatfin/matugen.toml
 
 If matugen fails, use a shipped palette: `floatfin theme preset`.
 
+### Secondary text is hard to read
+
+The generated palette may not have enough separation between muted labels and
+their background. Measure it instead of guessing:
+
+```bash
+floatfin theme contrast --brief
+```
+
+Any pair below 4.5:1 is listed. A shipped preset, light mode or the `fidelity`
+scheme usually fixes it; the full report names the token and the surface.
+
 ### Night light does nothing
 
 It is GNOME's own setting. Check it in **Settings → Displays → Night Light**, or:
@@ -518,6 +760,49 @@ sudo firewall-cmd --add-service=mdns --permanent
 
 Floatfin Control Centre shows the state and can enable the firewall if it was
 turned off.
+
+### Android has no network
+
+Waydroid needs `waydroid0` in the trusted zone, and firewalld has to be running
+when the container starts:
+
+```bash
+floatfin waydroid status
+sudo firewall-cmd --zone=trusted --query-interface=waydroid0
+floatfin waydroid setup     # re-applies the zone, masquerade and forwarding
+```
+
+### A web app does not open
+
+The entry runs `/usr/libexec/floatfin/webapp-launch`, which picks the browser.
+Check that the config exists and that a browser is installed:
+
+```bash
+ls ~/.config/floatfin/webapps/
+/usr/libexec/floatfin/webapp-launch <slug>
+```
+
+GNOME Web or Chromium gives a window without tabs; Firefox opens a normal
+window instead.
+
+### Bazaar is missing
+
+It is a Flatpak from the image's install list. If it did not arrive, install it
+once:
+
+```bash
+flatpak install flathub io.github.kolunmi.Bazaar
+```
+
+### The tour does not open on a new account
+
+The autostart entry only runs it once. Check the marker and the entry:
+
+```bash
+ls ~/.config/floatfin/tour.done
+ls /etc/xdg/autostart/io.github.floatfin.Tour.desktop
+floatfin-tour --reset
+```
 
 ### The machine froze under memory pressure
 
@@ -569,10 +854,12 @@ files/
     etc/dconf             Material theme, dock and extension defaults
     etc/systemd           zram
     usr/bin/floatfin      the command
+    etc/xdg/autostart      the one-time welcome tour
     usr/bin/floatfin-material        the GTK4 appearance app
     usr/bin/floatfin-control-centre  system, updates, firewall, help
     usr/bin/floatfin-news            release notes and the login notice
-    usr/libexec/floatfin  first-login setup and the shell helper
+    usr/bin/floatfin-tour            the first-run setup wizard
+    usr/libexec/floatfin  first-login setup, session refresh, Waydroid helper
     usr/share/floatfin    matugen config, shortcuts, Brewfile, news, help
 installer/                live ISO payload
 .github/workflows/        daily builds, ISO builds, validation

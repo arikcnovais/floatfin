@@ -46,6 +46,9 @@ modules:
         systemctl --global enable floatfin-theme-setup.service >/dev/null 2>&1 || true
         # Once per image version: one notification with the release notes.
         systemctl --global enable floatfin-news.service >/dev/null 2>&1 || true
+        # Every login: clear the "log out to finish" marker once the new session
+        # has loaded the stylesheet, so the banner cannot outlive its change.
+        systemctl --global enable floatfin-session-refresh.service >/dev/null 2>&1 || true
 
         # Nothing in Floatfin waits for the network during boot
         disable_unit NetworkManager-wait-online.service

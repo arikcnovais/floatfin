@@ -31,20 +31,20 @@ modules:
         - gnome-shell-extension-just-perfection
         - gnome-shell-extension-apps-menu
         - gnome-shell-extension-search-light
-        # Simpler, GTK4 first-party applications
-        - gnome-text-editor
+        # Simpler, GTK4 first-party applications.
+        # Text Editor, Calculator and Clocks are not installed any more: Floatfin
+        # Notes, Calculator and Clocks are first-party GTK4/libadwaita apps that
+        # inherit the Material palette and are maintained with the image.
         # Ptyxis replaces GNOME Console; both were being installed.
         - ptyxis
-        - gnome-calculator
         - gnome-characters
-        - gnome-clocks
         - gnome-weather
         - gnome-maps
         - gnome-connections
+        # The store is Bazaar (Flatpak below): a GTK4/libadwaita Flathub
+        # browser with screenshots and picks, instead of gnome-software.
         # Mission Center (Flatpak below) is the system monitor; the older
         # gnome-system-monitor is not installed alongside it.
-        - gnome-software
-        - gnome-software-plugin-flatpak
         - nautilus
         - gnome-disk-utility
         - gnome-firmware
@@ -81,6 +81,14 @@ modules:
         - fedora-workstation-backgrounds
         - gnome-backgrounds
         - f*-backgrounds-*
+        # Silverblue ships these in its base. They are removed rather than left
+        # uninstalled so the app grid does not offer two text editors, two
+        # calculators, two clocks and two stores.
+        - gnome-text-editor
+        - gnome-calculator
+        - gnome-clocks
+        - gnome-software
+        - gnome-software-plugin-flatpak
 
   - type: default-flatpaks@v1
     notify: false
@@ -94,6 +102,9 @@ modules:
         - io.github.flattool.Warehouse
         - page.tesk.Refine
         - io.missioncenter.MissionCenter
+        # Bazaar is the store: a libadwaita Flathub browser that installs and
+        # updates apps, and replaces gnome-software in the dock and the menu.
+        - io.github.kolunmi.Bazaar
       remove:
         - org.gnome.Evince
         - org.gnome.FileRoller

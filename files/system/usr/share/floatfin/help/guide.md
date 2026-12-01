@@ -20,14 +20,42 @@ The shell stylesheet loads at login. If the panel is not themed on the very
 first boot, log out and back in once. Re-run the setup by hand with
 `/usr/libexec/floatfin/theme-setup --force`.
 
+The first login also opens **Floatfin Setup**. It is short, and it asks the
+questions this guide would otherwise answer later: dark or light, which
+palette, animations off on a slow machine, and which extensions to keep. It
+also explains the two ideas behind an immutable desktop: the system is one image
+that an update replaces, and apps come from Flatpak unless a Fedora package is
+layered on top. Nothing it does needs a password.
+
+One page lists the Flatpaks Floatfin ships (Bazaar, Refine, Extension Manager,
+Flatseal, Warehouse, Mission Center) and their real state: installed, still
+installing on this first login, or missing. If something is missing, one button
+installs it and the progress bar shows the download; nothing is hidden behind a
+spinner that never moves.
+
+Open it again from the Control Centre (**Launch the tour again**) or with
+`floatfin tour`. `floatfin-tour --reset` makes it appear at the next login too.
+
+The apps are translated into Portuguese (Brazil), Spanish, Japanese, Russian
+and Ukrainian: they follow the session language, and the app names in the grid
+do too. `LANG=pt_BR.UTF-8 floatfin-calculator` tries one without logging out.
+
 ## Appearance
 
 Floatfin Appearance (`floatfin-material`) is the GTK4 window for the look:
 
 - Colour from the wallpaper, from a picked colour, or from a shipped palette.
 - Light, dark or follow the system.
-- Top bar layout.
+- Desktop layouts: GNOME, macOS, Windows or Android, which move the dock
+  and the window buttons together.
+- The boot splash: a flat circle with the dog, and a spinner in the Floatfin
+  colours.
+- Top bar style.
 - Night light and performance mode.
+- A contrast check for the palette the wallpaper produced.
+
+The window has a category sidebar (Colours, Wallpaper, Desktop, Layouts,
+Tools), like the other Floatfin apps.
 
 The same actions exist in the terminal:
 
@@ -35,11 +63,22 @@ The same actions exist in the terminal:
 - `floatfin theme color '#4f6f52'` recolours from one colour.
 - `floatfin theme preset` lists and applies the shipped palettes.
 - `floatfin theme layout` changes the top bar.
+- `floatfin appearance layout macos` changes the desktop layout.
 - `floatfin appearance mode light` switches the colour scheme.
 - `floatfin performance on` disables animations on older hardware.
 
 GNOME picks up GTK colours immediately; the shell needs the next login, because
-GNOME Shell on Wayland cannot be restarted in place.
+GNOME Shell on Wayland cannot be restarted in place. Every command that changes
+the shell says so afterwards, the appearance app shows the same sentence in a
+banner with a Log out button, and `floatfin session status` answers whether
+something is still waiting. The mark clears itself at your next login.
+
+If secondary text is hard to read at low brightness, the generated palette may
+be too soft:
+
+- `floatfin theme contrast` measures the muted labels against their surfaces.
+- `floatfin theme contrast --brief` lists only the pairs below 4.5:1.
+- A shipped palette, light mode or the `fidelity` scheme usually fixes it.
 
 ## Control Centre
 
@@ -52,6 +91,8 @@ Floatfin Control Centre is the ATT-style window for the system:
 - Flatpak updates and removal of unused runtimes.
 - Autostart entries in `~/.config/autostart`.
 - Per-user systemd services.
+- **Welcome**: launch the tour again, check or set up Android apps, and open the
+  release notes.
 - The offline guide you are reading.
 
 System actions ask for confirmation and then for your password through pkexec.
@@ -75,9 +116,23 @@ once, because GDM's files belong to another account.
 
 ## Applications
 
-Everyday apps are simple GTK4 apps: Files, Ptyxis, Text Editor, Papers, Loupe,
-Calculator, Clocks, Weather, Maps, Connections, Disks, Software, Seahorse and
+Everyday apps are simple GTK4 apps: Files, Ptyxis, Notes, Papers, Loupe,
+Calculator, Clocks, Weather, Maps, Connections, Disks, Bazaar, Seahorse and
 Simple Scan.
+
+Notes, Calculator, Clocks and Web Apps are Floatfin's own:
+
+- Notes keeps Markdown files in `~/Documents/Floatfin Notes` with a live
+  preview, search and autosave.
+- Calculator has a keypad and a scientific strip, keeps history between
+  sessions and converts units.
+- Clocks has world clocks, a timer and a stopwatch.
+- Web Apps turns a website into an app-grid entry; the launcher uses GNOME
+  Web or Chromium app mode when one is installed, and a Firefox window
+  otherwise.
+
+Bazaar is the store: a libadwaita Flathub browser that replaces GNOME Software,
+which is no longer installed.
 
 Productivity and creative work: LibreOffice, Thunderbird, GIMP, Inkscape, OBS
 Studio and Snapshot.
@@ -101,6 +156,22 @@ Launch options worth knowing:
 
 RetroArch's Online Updater downloads emulator cores. Heroic handles Epic and
 GOG, and ProtonUp-Qt installs Proton-GE.
+
+`floatfin doctor` lists which of those tools and launchers are present.
+
+## Android apps
+
+Waydroid runs Android in a container. The parts that go wrong on an immutable
+system — the binder device, the container service and firewalld — are handled by
+one command:
+
+- `floatfin waydroid status` reports container, binder, firewall and images.
+- `floatfin waydroid setup` checks all three first, then configures them and
+  downloads the Android images. It asks for your password once.
+- `floatfin waydroid start` starts the session; `floatfin waydroid ui` opens it.
+
+If Android has no network, firewalld was not running when the container
+started: `sudo systemctl enable --now firewalld`, then `floatfin waydroid setup`.
 
 ## Older hardware
 
@@ -153,8 +224,10 @@ floatfin theme update
 /usr/libexec/floatfin/theme-setup --force
 ```
 
-If colours do not change, `floatfin doctor` checks the theme, matugen, the shell
-and the extensions, and says what is missing.
+If colours do not change, `floatfin doctor` checks the theme, matugen, the shell,
+the extensions, the contrast of the palette and Android support, and says what
+is missing. `floatfin theme contrast --brief` explains a palette that is merely
+hard to read rather than broken.
 
 Logs:
 

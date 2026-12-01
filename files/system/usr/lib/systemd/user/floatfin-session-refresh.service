@@ -1,0 +1,16 @@
+[Unit]
+Description=Floatfin: clear the logout marker after a new session
+Documentation=https://github.com/arikcnovais/floatfin
+# Per user, every login. The script only removes the pending_restart keys, so a
+# login that changed nothing costs one short shell script.
+After=graphical-session.target
+PartOf=graphical-session.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/floatfin/session-refresh
+RemainAfterExit=yes
+SuccessExitStatus=0
+
+[Install]
+WantedBy=default.target

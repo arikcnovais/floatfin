@@ -1,0 +1,388 @@
+#!/usr/bin/python3
+"""Floatfin Web Apps: turn a website into something in the app grid.
+
+Each entry is a small config file plus a desktop entry, so the result is a
+normal application: it appears in the launcher and the dock, can be pinned and
+removed like anything else, and starts in a window of its own when the browser
+supports app mode. Chromium-family browsers and GNOME Web do; Firefox falls
+back to a plain window.
+"""
+
+from __future__ import annotations
+
+import os
+import re
+import shutil
+import subprocess
+import sys
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+import gi
+
+gi.require_version("Gtk", "4.0")
+gi.require_version("Adw", "1")
+from gi.repository import Adw, Gio, GLib, Gtk  # noqa: E402
+
+SHARE = Path("/usr/share/floatfin")
+if not (SHARE / "i18n.py").is_file():
+    SHARE = Path(__file__).resolve().parent.parent / "share" / "floatfin"
+sys.path.insert(0, str(SHARE))
+from i18n import _  # noqa: E402
+
+APP_ID = "io.github.floatfin.WebApps"
+LAUNCHER = "/usr/libexec/floatfin/webapp-launch"
+CONFIG_DIR = Path(GLib.get_user_config_dir()) / "floatfin" / "webapps"
+APPLICATIONS_DIR = Path(GLib.get_user_data_dir()) / "applications"
+ICONS_DIR = Path(GLib.get_user_data_dir()) / "icons" / "hicolor" / "256x256" / "apps"
+CATEGORIES = ["Web", "Work", "Media", "Social", "News", "Reference", "Shopping"]
+ICON_BYTES = 512 * 1024
+
+
+def slugify(text: str) -> str:
+    slug = re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
+    return slug or "web-app"
+
+
+def normalise_url(raw: str) -> str:
+    url = raw.strip()
+    if not url:
+        raise ValueError("give it a web address")
+    if "://" not in url:
+        url = "https://" + url
+    if not re.match(r"^https?://[^/\s]+", url):
+        raise ValueError("only http and https addresses work")
+    return url
+
+
+def read_config(slug: str) -> dict[str, str]:
+    values: dict[str, str] = {}
+    try:
+        for line in (CONFIG_DIR / f"{slug}.conf").read_text(encoding="utf-8").splitlines():
+            if "=" in line:
+                key, value = line.split("=", 1)
+                values[key.strip()] = value.strip()
+    except OSError:
+        pass
+    return values
+
+
+def refresh_desktop_database() -> None:
+    tool = shutil.which("update-desktop-database")
+    if tool is None:
+        return
+    subprocess.run([tool, str(APPLICATIONS_DIR)], capture_output=True, check=False)
+
+
+def web_apps() -> list[tuple[str, dict[str, str]]]:
+    found = []
+    if CONFIG_DIR.is_dir():
+        for path in sorted(CONFIG_DIR.glob("*.conf")):
+            found.append((path.stem, read_config(path.stem)))
+    return found
+
+
+class Window(Adw.ApplicationWindow):
+    def __init__(self, application: Adw.Application) -> None:
+        super().__init__(application=application, title=_("Web Apps"))
+        self.set_icon_name(APP_ID)
+        self.set_default_size(900, 720)
+        self._toast_overlay = Adw.ToastOverlay()
+        self.set_content(self._toast_overlay)
+
+        toolbar = Adw.ToolbarView()
+        self._toast_overlay.set_child(toolbar)
+        toolbar.add_top_bar(Adw.HeaderBar())
+
+        split = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL)
+        toolbar.set_content(split)
+
+        self.sidebar = Gtk.ListBox(
+            width_request=210,
+            selection_mode=Gtk.SelectionMode.SINGLE,
+            valign=Gtk.Align.START,
+        )
+        self.sidebar.add_css_class("navigation-sidebar")
+        self.sidebar.set_margin_top(6)
+        self.sidebar.connect("row-selected", self._on_sidebar_selected)
+        split.append(self.sidebar)
+
+        self.stack = Gtk.Stack(
+            transition_type=Gtk.StackTransitionType.CROSSFADE,
+            hexpand=True,
+            vexpand=True,
+        )
+        split.append(self.stack)
+
+        self.installed_page = self._installed_page()
+        self.create_page = self._create_page()
+        self.stack.add_named(self.installed_page, "installed")
+        self.stack.add_named(self.create_page, "create")
+
+        for label, name in (("Installed web apps", "installed"), ("New web app", "create")):
+            row = Gtk.ListBoxRow()
+            box = Gtk.Box(spacing=10, margin_top=10, margin_bottom=10,
+                          margin_start=12, margin_end=12)
+            box.append(Gtk.Image.new_from_icon_name("web-browser-symbolic"))
+            box.append(Gtk.Label(label=label, xalign=0))
+            row.set_child(box)
+            row.page_name = name  # type: ignore[attr-defined]
+            self.sidebar.append(row)
+
+        first = self.sidebar.get_row_at_index(0)
+        if first is not None:
+            self.sidebar.select_row(first)
+
+        self._reload_installed()
+
+    # Pages
+
+    def _installed_page(self) -> Gtk.Widget:
+        page = Adw.PreferencesPage()
+        group = Adw.PreferencesGroup(
+            title="Installed web apps",
+            description="Each one is a normal desktop entry; pin it to the dock "
+            "like any other app.",
+        )
+        self.installed_list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)
+        self.installed_list.add_css_class("boxed-list")
+        group.add(self.installed_list)
+        page.add(group)
+        return page
+
+    def _create_page(self) -> Gtk.Widget:
+        page = Adw.PreferencesPage()
+        group = Adw.PreferencesGroup(
+            title="New web app",
+            description="The address becomes a launcher. Ubuntu, Teams, "
+            "WhatsApp Web, a self-hosted tool: anything with a URL.",
+        )
+
+        self.name_row = Adw.EntryRow(title=_("Name"))
+        group.add(self.name_row)
+
+        self.url_row = Adw.EntryRow(title=_("Address"))
+        self.url_row.set_text("https://")
+        group.add(self.url_row)
+
+        self.category_row = Adw.ComboRow(
+            title="Category", model=Gtk.StringList.new(CATEGORIES)
+        )
+        group.add(self.category_row)
+
+        self.icon_row = Adw.EntryRow(title="Icon name or image URL (optional)")
+        self.icon_row.set_tooltip_text("For example: web-browser-symbolic")
+        group.add(self.icon_row)
+
+        create = Adw.ButtonRow(title="Create the web app")
+        create.add_css_class("suggested-action")
+        create.connect("activated", self._on_create)
+        group.add(create)
+        page.add(group)
+
+        note = Adw.PreferencesGroup(
+            title="How it opens",
+            description="GNOME Web and Chromium-family browsers open these in a "
+            "window without tabs. Firefox, which this image ships, opens an "
+            "ordinary window; install GNOME Web or Chromium for the app-mode "
+            "version.",
+        )
+        page.add(note)
+        return page
+
+    # Data
+
+    def _reload_installed(self) -> None:
+        while True:
+            row = self.installed_list.get_row_at_index(0)
+            if row is None:
+                break
+            self.installed_list.remove(row)
+
+        apps = web_apps()
+        if not apps:
+            placeholder = Adw.ActionRow(
+                title="No web apps yet",
+                subtitle="Make one from New web app on the left.",
+            )
+            self.installed_list.append(placeholder)
+            return
+
+        for slug, values in apps:
+            row = Adw.ActionRow(
+                title=values.get("name", slug),
+                subtitle=values.get("url", ""),
+            )
+            try:
+                row.add_prefix(Gtk.Image.new_from_icon_name(values.get("icon", "web-browser-symbolic")))
+            except TypeError:
+                pass
+
+            open_button = Gtk.Button(label="Open", valign=Gtk.Align.CENTER)
+            open_button.add_css_class("flat")
+            open_button.connect("clicked", self._on_open, slug)
+            row.add_suffix(open_button)
+
+            remove_button = Gtk.Button(
+                icon_name="user-trash-symbolic", valign=Gtk.Align.CENTER
+            )
+            remove_button.add_css_class("flat")
+            remove_button.set_tooltip_text("Remove this web app")
+            remove_button.connect("clicked", self._on_remove, slug, values)
+            row.add_suffix(remove_button)
+            self.installed_list.append(row)
+
+    # Actions
+
+    def _on_sidebar_selected(self, _listbox: Gtk.ListBox, row: Gtk.ListBoxRow | None) -> None:
+        if row is None:
+            return
+        name = getattr(row, "page_name", "installed")
+        self.stack.set_visible_child_name(name)
+
+    def _on_create(self, _row: Adw.ButtonRow) -> None:
+        name = " ".join(self.name_row.get_text().split())
+        if not name:
+            self._notify("Give the web app a name first")
+            return
+        try:
+            url = normalise_url(self.url_row.get_text())
+        except ValueError as error:
+            self._notify(str(error))
+            return
+
+        slug = slugify(name)
+        CONFIG_DIR.mkdir(parents=True, exist_ok=True)
+        APPLICATIONS_DIR.mkdir(parents=True, exist_ok=True)
+
+        icon = self.icon_row.get_text().strip() or "web-browser-symbolic"
+        icon = self._store_icon(slug, icon)
+
+        selected = self.category_row.get_selected()
+        if selected == Gtk.INVALID_LIST_POSITION or selected >= len(CATEGORIES):
+            selected = 0
+        category = CATEGORIES[selected]
+        config = (
+            f"name={name}\n"
+            f"url={url}\n"
+            f"icon={icon}\n"
+            f"category={category}\n"
+        )
+        (CONFIG_DIR / f"{slug}.conf").write_text(config, encoding="utf-8")
+
+        entry = (
+            "[Desktop Entry]\n"
+            "Type=Application\n"
+            f"Name={name}\n"
+            "Comment=Web app made with Floatfin Web Apps\n"
+            f"Exec={LAUNCHER} {slug}\n"
+            f"Icon={icon}\n"
+            "Terminal=false\n"
+            f"Categories=Network;{category};\n"
+            "StartupNotify=true\n"
+            "X-Floatfin-WebApp=true\n"
+        )
+        (APPLICATIONS_DIR / f"floatfin-webapp-{slug}.desktop").write_text(
+            entry, encoding="utf-8"
+        )
+        refresh_desktop_database()
+
+        self.name_row.set_text("")
+        self.url_row.set_text("https://")
+        self.icon_row.set_text("")
+        self._reload_installed()
+        self.sidebar.select_row(self.sidebar.get_row_at_index(0))
+        self._notify(f"{name} added to the app grid")
+
+    def _store_icon(self, slug: str, icon: str) -> str:
+        """Download an icon URL once; anything else is treated as an icon name."""
+        if not icon.startswith(("http://", "https://")):
+            return icon
+        try:
+            with urllib.request.urlopen(icon, timeout=10) as response:
+                data = response.read(ICON_BYTES + 1)
+        except (urllib.error.URLError, OSError, ValueError):
+            self._notify("The icon could not be downloaded; the default is used")
+            return "web-browser-symbolic"
+        if len(data) > ICON_BYTES or data[:4] not in (b"\x89PNG", b"\xff\xd8\xff\xe0", b"GIF8"):
+            self._notify("That icon is not a PNG, JPEG or GIF; the default is used")
+            return "web-browser-symbolic"
+        ICONS_DIR.mkdir(parents=True, exist_ok=True)
+        target = ICONS_DIR / f"floatfin-webapp-{slug}.png"
+        try:
+            target.write_bytes(data)
+        except OSError:
+            return "web-browser-symbolic"
+        gtk_update = shutil.which("gtk-update-icon-cache")
+        if gtk_update:
+            subprocess.run(
+                [gtk_update, "-f", "-t", str(ICONS_DIR.parents[2])],
+                capture_output=True,
+                check=False,
+            )
+        return f"floatfin-webapp-{slug}"
+
+    def _on_open(self, _button: Gtk.Button, slug: str) -> None:
+        try:
+            subprocess.Popen(
+                [LAUNCHER, slug],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                start_new_session=True,
+            )
+        except OSError as error:
+            self._notify(str(error))
+
+    def _on_remove(self, _button: Gtk.Button, slug: str, values: dict[str, str]) -> None:
+        dialog = Adw.MessageDialog(
+            transient_for=self,
+            heading="Remove this web app?",
+            body=f"{values.get('name', slug)} disappears from the app grid. The "
+            "website and its data in the browser are not touched.",
+        )
+        dialog.add_response("cancel", "Cancel")
+        dialog.add_response("remove", "Remove")
+        dialog.set_response_appearance("remove", Adw.ResponseAppearance.DESTRUCTIVE)
+
+        def on_response(dialog: Adw.MessageDialog, response: str) -> None:
+            if response == "remove":
+                for path in (
+                    CONFIG_DIR / f"{slug}.conf",
+                    APPLICATIONS_DIR / f"floatfin-webapp-{slug}.desktop",
+                    ICONS_DIR / f"floatfin-webapp-{slug}.png",
+                ):
+                    try:
+                        path.unlink()
+                    except OSError:
+                        pass
+                refresh_desktop_database()
+                self._reload_installed()
+                self._notify("Web app removed")
+            dialog.destroy()
+
+        dialog.connect("response", on_response)
+        dialog.present()
+
+    def _notify(self, message: str) -> None:
+        self._toast_overlay.add_toast(Adw.Toast(title=message, timeout=4))
+
+
+class Application(Adw.Application):
+    def __init__(self) -> None:
+        super().__init__(application_id=APP_ID, flags=Gio.ApplicationFlags.DEFAULT_FLAGS)
+
+    def do_activate(self) -> None:
+        window = self.get_active_window()
+        if window is None:
+            window = Window(self)
+        window.present()
+
+
+def main() -> int:
+    os.environ.setdefault("GDK_BACKEND", "wayland,x11")
+    return Application().run(None)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

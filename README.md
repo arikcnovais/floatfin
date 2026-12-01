@@ -28,6 +28,10 @@ there.
 
 ## The look
 
+Four desktop layouts (GNOME, macOS, Windows, Android) move the dock and the
+window buttons in one step, from Appearance or
+`floatfin appearance layout`.
+
 I let [matugen](https://github.com/InioX/matugen) steal the palette from whatever
 wallpaper you pick. It feeds [Material GNOME](https://github.com/SakibShahariar/material-gnome-theme),
 GTK3, GTK4 and the shell, so the whole desktop agrees. Tela Circle icons match,
@@ -46,12 +50,12 @@ launcher, the boot splash, the login screen and the fastfetch card.
 | :--- | :--- |
 | Desktop | GNOME on Wayland, GDM, User Themes, Dash to Dock, AppIndicator, Caffeine, Just Perfection, GSConnect |
 | Look | Material GNOME theme, Tela Circle icons, Comic Relief and Comic Mono fonts, matugen, `floatfin-material` (GTK4) |
-| Day to day | Files, Ptyxis, Text Editor, Papers, Loupe, Calculator, Clocks, Weather, Maps, Disks, Firefox, Transmission |
+| Day to day | Files, Ptyxis, Notes, Papers, Loupe, Calculator, Clocks, Web Apps, Weather, Maps, Disks, Firefox, Transmission |
 | Work | LibreOffice, Thunderbird, GIMP, Inkscape, OBS Studio, Snapshot |
 | Games | Steam, GameMode, Gamescope, MangoHud (including 32-bit), Vulkan tools, Heroic, Lutris, Bottles, ProtonUp-Qt, GOverlay |
 | Old consoles | RetroArch with its core downloader |
 | Slow laptops | zram swap, earlyoom, power profiles, thermal daemon, performance mode |
-| System stuff | Floatfin Control Centre (updates, rollback, firewall, Flatpaks, services, login-screen wallpaper, offline guide), Floatfin News, Refine, Extension Manager, Flatseal, Warehouse, Mission Center, Cockpit |
+| System stuff | Floatfin Control Centre (updates, rollback, firewall, Flatpaks, services, login-screen wallpaper, offline guide), Floatfin News, Bazaar, Refine, Extension Manager, Flatseal, Warehouse, Mission Center, Cockpit |
 | Shell | fish as the login shell, Starship, fastfetch, eza, bat, ripgrep, fzf, zoxide, atuin, helix, btop |
 
 ## Two channels
@@ -99,9 +103,17 @@ floatfin theme layout           # change the top bar
 floatfin appearance mode light  # light, dark, or follow the system
 floatfin performance on         # turn animations down on older hardware
 floatfin night on               # GNOME night light
-floatfin doctor                 # check the theme, shell and extensions
+floatfin theme contrast         # is secondary text readable in this palette?
+floatfin appearance layout macos  # or gnome, windows, android, reset
+floatfin notes                  # Markdown notebook
+floatfin calculator             # history and unit conversion
+floatfin clocks                 # world clocks, timer, stopwatch
+floatfin webapps                # make a website an app-grid entry
+floatfin doctor                 # check the theme, shell, extras and Android
+floatfin tour                   # the first-run setup, again
 floatfin-material               # the same things in a GTK4 window
 floatfin centre                 # updates, firewall, Flatpaks, services, guide
+floatfin waydroid setup         # guided Android setup, firewall included
 floatfin news                   # what changed in this image
 floatfin gdm apply              # put your wallpaper on the login screen
 ```

@@ -36,6 +36,14 @@ _floatfin() {
         'night:GNOME night light'
         'keyboard:Keyboard layouts'
         'performance:Animations and performance mode'
+        'session:Whether a logout is waiting'
+        'extensions:Enable or disable shell extensions'
+        'waydroid:Android apps (Waydroid)'
+        'tour:Open the guided setup again'
+        'notes:Markdown notebook'
+        'calculator:Calculator, history and conversions'
+        'clocks:World clocks, timer and stopwatch'
+        'webapps:Turn a website into an app entry'
         'doctor:Check the theme and the shell'
         'material:Open the GTK4 appearance app'
         'centre:Open the Control Centre'
@@ -76,6 +84,7 @@ _floatfin() {
                 'mode:Dark, light or auto'
                 'scheme:matugen scheme'
                 'update:Refresh the user theme copy'
+                'contrast:Measure secondary text contrast'
             )
             if (( CURRENT == 3 )); then
                 _describe 'subcommand' subcommands
@@ -91,11 +100,13 @@ _floatfin() {
             ;;
         appearance)
             if (( CURRENT == 3 )); then
-                compadd show mode theme icons reset
+                compadd show mode theme icons layout reset
             elif [[ "${words[3]}" == mode ]]; then
                 compadd dark light toggle
             elif [[ "${words[3]}" == theme || "${words[3]}" == icons ]]; then
                 compadd list set
+            elif [[ "${words[3]}" == layout || "${words[3]}" == desktop ]]; then
+                compadd gnome macos windows android reset
             fi
             ;;
         night)
@@ -110,6 +121,19 @@ _floatfin() {
             ;;
         performance)
             compadd on off status
+            ;;
+        session)
+            compadd status reload logout
+            ;;
+        extensions)
+            if (( CURRENT == 3 )); then
+                compadd list enable disable toggle
+            else
+                compadd user-theme dash-to-dock appindicator caffeine just-perfection
+            fi
+            ;;
+        waydroid)
+            compadd status setup start stop ui diagnose
             ;;
         gdm)
             compadd apply status reset help

@@ -1,6 +1,23 @@
 {
   "releases": [
     {
+      "version": "2026.12",
+      "date": "December 2026",
+      "title": "Floatfin Trois",
+      "items": [
+        "Every Floatfin app now has a category sidebar: Colours, Wallpaper, Desktop, Layouts and Tools are one click apart instead of one long scroll.",
+        "Four desktop layouts (GNOME, macOS, Windows, Android) move the dock, the icon size and the window buttons together, from Appearance or with floatfin appearance layout.",
+        "New apps: Floatfin Notes (Markdown with a live preview), Calculator (kept history and unit conversion), Clocks (world clocks, timer, stopwatch) and Web Apps (a website becomes an app-grid entry).",
+        "Bazaar replaces GNOME Software as the store: a libadwaita Flathub browser with screenshots and editor picks.",
+        "Flat circle icons for Refine, GOverlay and Lutris join the new Floatfin icons, so the dock stops mixing icon styles.",
+        "GNOME Text Editor, Calculator and Clocks are no longer installed; the Floatfin apps do the same work and follow the Material palette.",
+        "floatfin theme contrast measures the muted labels against their surfaces, and floatfin wallpaper set --recolour takes the picture and its palette in one step.",
+        "The welcome tour is a real setup wizard: colours, performance mode, extensions and the bootc plus Flatpak model, about two minutes, and launchable again from the Control Centre.",
+        "Waydroid setup is a guided flow that checks binder, firewalld and free disk space before it downloads anything.",
+        "floatfin session status, the appearance banner and the Control Centre all say when a change needs a logout, and the marker clears itself at the next login."
+      ]
+    },
+    {
       "version": "2026.11.1",
       "date": "November 2026",
       "title": "The dog, and a quieter default",

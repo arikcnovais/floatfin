@@ -24,6 +24,41 @@ from gi.repository import Adw, Gio, GLib, Gtk  # noqa: E402
 APP_ID = "io.github.floatfin.ControlCentre"
 GUIDE = Path("/usr/share/floatfin/help/guide.md")
 AUTOSTART_DIR = Path(GLib.get_user_config_dir()) / "autostart"
+FLOATFIN = shutil.which("floatfin") or "/usr/bin/floatfin"
+WAYDROID_HELPER = "/usr/libexec/floatfin/waydroid-setup"
+
+
+def launch(arguments: list[str]) -> None:
+    try:
+        subprocess.Popen(
+            arguments,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            start_new_session=True,
+        )
+    except OSError:
+        pass
+
+
+def pending_reason() -> str:
+    """The shell change waiting for a new session, if any."""
+    state = Path(GLib.get_user_config_dir()) / "floatfin" / "settings.conf"
+    try:
+        for line in state.read_text(encoding="utf-8").splitlines():
+            if line.startswith("pending_restart="):
+                return line.split("=", 1)[1].strip()
+    except OSError:
+        pass
+    return ""
+
+
+def android_state() -> str:
+    """One line about Waydroid for the row subtitle."""
+    if shutil.which("waydroid") is None:
+        return "Not installed in this image"
+    if Path("/var/lib/waydroid/waydroid.cfg").is_file():
+        return "Set up; start it with floatfin waydroid start"
+    return "Not set up yet; setup downloads the Android images"
 
 
 def command_output(arguments: list[str], timeout: int = 20) -> str:
@@ -289,16 +324,103 @@ class Window(Adw.ApplicationWindow):
         )
         toolbar.add_top_bar(header)
 
-        page = Adw.PreferencesPage()
-        page.set_margin_bottom(24)
-        toolbar.set_content(page)
+        # A shell change shows up here too, so the app that applies it and the
+        # app that fixes the system do not say different things.
+        self.banner = Adw.Banner(button_label="Log out")
+        self.banner.connect("button-clicked", self._on_logout)
+        toolbar.add_top_bar(self.banner)
+        reason = pending_reason()
+        if reason:
+            self.banner.set_title(f"Log out once to finish: {reason}")
+            self.banner.set_revealed(True)
 
-        page.add(self._system_group())
-        page.add(self._maintenance_group())
-        page.add(self._startup_group())
-        page.add(self._tools_group())
+        # Category sidebar: the single scroll put the guide and the update
+        # buttons in the same column, which is a lot to scan for one action.
+        split = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL)
+        toolbar.set_content(split)
+
+        self.sidebar = Gtk.ListBox(
+            width_request=210,
+            selection_mode=Gtk.SelectionMode.SINGLE,
+            valign=Gtk.Align.START,
+            margin_top=6,
+        )
+        self.sidebar.add_css_class("navigation-sidebar")
+        self.sidebar.connect("row-selected", self._on_sidebar_selected)
+        split.append(self.sidebar)
+
+        self.stack = Gtk.Stack(
+            transition_type=Gtk.StackTransitionType.CROSSFADE,
+            hexpand=True,
+            vexpand=True,
+        )
+        split.append(self.stack)
+
+        for name, title, icon, group in (
+            ("welcome", "Welcome", "help-about-symbolic", self._welcome_group()),
+            ("system", "System", "computer-symbolic", self._system_group()),
+            ("maintenance", "Maintenance", "applications-system-symbolic",
+             self._maintenance_group()),
+            ("startup", "Startup", "system-run-symbolic", self._startup_group()),
+            ("tools", "Tools", "applications-utilities-symbolic", self._tools_group()),
+        ):
+            page = Adw.PreferencesPage()
+            page.set_margin_bottom(24)
+            page.add(group)
+            self.stack.add_named(page, name)
+
+            row = Gtk.ListBoxRow()
+            box = Gtk.Box(spacing=10, margin_top=10, margin_bottom=10,
+                          margin_start=12, margin_end=12)
+            box.append(Gtk.Image.new_from_icon_name(icon))
+            box.append(Gtk.Label(label=title, xalign=0))
+            row.set_child(box)
+            row.page_name = name  # type: ignore[attr-defined]
+            self.sidebar.append(row)
+            if name == "welcome":
+                self.sidebar.select_row(row)
 
     # Groups
+
+    def _on_sidebar_selected(self, _listbox: Gtk.ListBox, row: Gtk.ListBoxRow | None) -> None:
+        if row is None:
+            return
+        self.stack.set_visible_child_name(getattr(row, "page_name", "welcome"))
+
+    def _welcome_group(self) -> Adw.PreferencesGroup:
+        group = Adw.PreferencesGroup(
+            title="Welcome",
+            description="The guided setup, Android apps and the release notes.",
+        )
+
+        group.add(action_row(
+            "Launch the tour again",
+            "Colours, performance, extensions and how updates work",
+            self._on_open_tour,
+        ))
+
+        android = Adw.ActionRow(
+            title="Android apps (Waydroid)",
+            subtitle=android_state(),
+        )
+        buttons = Gtk.Box(spacing=6, valign=Gtk.Align.CENTER)
+        status_button = Gtk.Button(label="Check")
+        status_button.add_css_class("flat")
+        status_button.connect("clicked", self._on_android_status)
+        setup_button = Gtk.Button(label="Set up")
+        setup_button.connect("clicked", self._on_android_setup)
+        buttons.append(status_button)
+        buttons.append(setup_button)
+        android.add_suffix(buttons)
+        group.add(android)
+
+        group.add(action_row(
+            "What changed in this image",
+            "The release notes bundled with the current version",
+            self._on_open_news,
+        ))
+
+        return group
 
     def _system_group(self) -> Adw.PreferencesGroup:
         group = Adw.PreferencesGroup(
@@ -431,7 +553,8 @@ class Window(Adw.ApplicationWindow):
             ("Cockpit", "Web console for storage, network and containers",
              ["xdg-open https://localhost:9090"]),
             ("Appearance", "Colours, wallpaper and layout", ["floatfin-material"]),
-            ("Software", "Install more applications", ["gnome-software"]),
+            ("Bazaar", "Install Flatpaks, with screenshots and picks",
+             ["flatpak:io.github.kolunmi.Bazaar"]),
             ("Disks", "Partitions and SMART data", ["gnome-disks"]),
         ):
             row = Adw.ActionRow(title=title, subtitle=subtitle)
@@ -585,6 +708,12 @@ class Window(Adw.ApplicationWindow):
         self.services_window.present()
 
     def _on_open_tool(self, _button: Gtk.Button, candidates: list[str]) -> None:
+        if candidates[0].startswith("flatpak:"):
+            if shutil.which("flatpak") is None:
+                self.notify("Flatpak is not installed")
+                return
+            launch(["flatpak", "run", candidates[0].split(":", 1)[1]])
+            return
         if candidates[0].startswith("xdg-open"):
             arguments = candidates[0].split()
         else:
@@ -593,8 +722,67 @@ class Window(Adw.ApplicationWindow):
                 self.notify("That app is not installed")
                 return
             arguments = [binary]
-        subprocess.Popen(arguments, stdout=subprocess.DEVNULL,
-                         stderr=subprocess.DEVNULL, start_new_session=True)
+        launch(arguments)
+
+    def _on_open_tour(self, _row: Adw.ActionRow) -> None:
+        tour = shutil.which("floatfin-tour")
+        if tour is None:
+            self.notify("The tour is not installed in this image")
+            return
+        launch([tour])
+
+    def _on_open_news(self, _row: Adw.ActionRow) -> None:
+        news = shutil.which("floatfin-news")
+        if news is None:
+            self.notify("Floatfin News is not installed in this image")
+            return
+        launch([news])
+
+    def _on_android_status(self, _button: Gtk.Button) -> None:
+        output = command_output([FLOATFIN, "waydroid", "status"], timeout=60)
+        dialog = Adw.MessageDialog(
+            transient_for=self, heading="Android support", body=output
+        )
+        dialog.add_response("close", "Close")
+        dialog.present()
+
+    def _on_android_setup(self, _button: Gtk.Button) -> None:
+        def run_action() -> None:
+            ok, output = privileged([WAYDROID_HELPER, "init"])
+            if ok:
+                self.notify("Android setup finished")
+            else:
+                self.notify(
+                    output.splitlines()[-1] if output else "Android setup failed"
+                )
+
+        self.confirm(
+            "Set up Android apps?",
+            "This enables the Waydroid container, trusts the waydroid0 interface "
+            "in firewalld and downloads the Android system images. It needs "
+            "about 5 GB of disk and a few minutes.",
+            "Set up",
+            run_action,
+        )
+
+    def _on_logout(self, _banner: Adw.Banner) -> None:
+        dialog = Adw.MessageDialog(
+            transient_for=self,
+            heading="Log out now?",
+            body="Save your work first. The new colours and the layout appear "
+            "when you sign back in.",
+        )
+        dialog.add_response("cancel", "Cancel")
+        dialog.add_response("logout", "Log out")
+        dialog.set_response_appearance("logout", Adw.ResponseAppearance.DESTRUCTIVE)
+
+        def on_response(dialog: Adw.MessageDialog, response: str) -> None:
+            if response == "logout":
+                launch([FLOATFIN, "session", "logout"])
+            dialog.destroy()
+
+        dialog.connect("response", on_response)
+        dialog.present()
 
 
 class ServicesWindow(Adw.Window):

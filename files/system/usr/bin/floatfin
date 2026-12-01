@@ -32,6 +32,7 @@ CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/floatfin"
 STATE_FILE="$CONFIG_DIR/settings.conf"
 MATUGEN_CONFIG="${FLOATFIN_MATUGEN_CONFIG:-/usr/share/floatfin/matugen.toml}"
 GTK4_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/gtk-4.0"
+SHELL_THEME_NAME="${FLOATFIN_SHELL_THEME:-Material-Gnome}"
 NIGHT_TEMP_MIN=1700
 NIGHT_TEMP_MAX=6500
 
@@ -62,6 +63,48 @@ state_set() {
     mv -f "$tmp" "$STATE_FILE"
 }
 
+state_unset() {
+    local key="$1" tmp
+
+    [[ -r "$STATE_FILE" ]] || return 0
+    tmp="$(mktemp "$CONFIG_DIR/.floatfin.XXXXXX")"
+    grep -v "^${key}=" "$STATE_FILE" >"$tmp" || true
+    mv -f "$tmp" "$STATE_FILE"
+}
+
+# Shell-affecting changes are marked here so the CLI, the appearance app and
+# the Control Centre can all say the same thing: GTK is already new, the panel
+# needs a new session. The per-login session-refresh service clears the mark.
+pending_set() {
+    local reason="${1:-shell}"
+    state_set pending_restart "$reason"
+    state_set pending_since "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+}
+
+pending_clear() {
+    state_unset pending_restart
+    state_unset pending_since
+}
+
+pending_reason() {
+    state_get pending_restart
+}
+
+pending_notice() {
+    local reason
+
+    reason="$(pending_reason)"
+    [[ -n "$reason" ]] || return 0
+    printf '\n'
+    printf '  Log out once to finish: %s\n' "$reason"
+    printf '  GTK apps already use the new colours. GNOME Shell on Wayland can\n'
+    printf '  only pick up a new stylesheet in a fresh session.\n'
+    printf '\n'
+    printf '  floatfin session logout    log out now (save your work first)\n'
+    printf '  floatfin session status    show what is still waiting\n'
+    printf '  This note disappears on its own after your next login.\n'
+}
+
 usage() {
     cat <<'EOF'
 Usage: floatfin <command> [arguments]
@@ -76,16 +119,18 @@ Appearance
   theme scheme <type>     matugen scheme: tonal-spot (default), vibrant,
                           expressive, content, fidelity, monochrome, neutral
   theme update            Refresh ~/.themes from the image copy
+  theme contrast          Measure secondary text against the surfaces
   appearance show         Theme, icons and light/dark mode in use
   appearance mode <m>     dark, light or toggle
   appearance theme <a>    List or set the GTK theme
   appearance icons <a>    List or set the icon theme
+  appearance layout [n]   Desktop layout: gnome, macos, windows, android, reset
   appearance reset        Return to the image defaults
 
 Desktop
   wallpaper list          List the shipped wallpapers
   wallpaper current       Print the wallpaper in use
-  wallpaper set <name>    Set one by name or path
+  wallpaper set <name>    Set one by name or path; --recolour takes its colours too
   wallpaper next|random   Move through the shipped wallpapers
   wallpaper default       Restore the shipped default wallpaper
   night on|off|toggle     GNOME night light
@@ -102,7 +147,28 @@ Desktop
 Performance
   performance on|off      Disable or enable GNOME animations and effects
   performance status      What is set now
-  doctor                  Check the theme, the shell and the extensions
+
+Session and setup
+  session status          Say whether a logout is waiting
+  session reload          Ask the shell to reload the theme in place
+  session logout          Log out now to finish a shell change
+  extensions              List the extensions Floatfin recommends
+  extensions enable <id>  Enable an extension by UUID or short name
+  extensions disable <id> Disable it
+  tour | setup            Open the guided first-run setup again
+  waydroid status         Android support, firewall and binder state
+  waydroid setup          Configure Waydroid and download its images
+  waydroid start|stop     Start or stop the Android session
+  waydroid diagnose       The same checks as `floatfin doctor`
+
+Apps
+  notes                   Markdown notebook, plain files in ~/Documents
+  calculator              Keypad, scientific strip, history and conversions
+  clocks                  World clocks, a timer and a stopwatch
+  webapps                 Turn a website into an app-grid entry
+
+Tools
+  doctor                  Check the theme, the shell, Waydroid and the system
   material                Open the GTK4 appearance app
   centre | control        Open the Floatfin Control Centre
   news                    What changed in this image
@@ -111,8 +177,9 @@ Performance
 
 Colours come from matugen: `theme apply` reads the wallpaper, generates a
 Material 3 palette and renders the theme's GTK3, GTK4 and GNOME Shell
-stylesheets. Shell colours reload on the next login; GTK apps pick them up
-immediately.
+stylesheets. GTK apps and the session update immediately where GNOME allows
+it; the panel is completed by a logout. Floatfin marks that change and clears
+it automatically on your next login.
 EOF
 }
 
@@ -171,6 +238,26 @@ current_wallpaper() {
         file="$DEFAULT_WALLPAPER"
     fi
     printf '%s\n' "$file"
+}
+
+wallpaper_set() {
+    local argument="${1:-}" recolour=0 file
+
+    # Pair a wallpaper with its palette in one step: the accent comes from the
+    # picture you are looking at instead of the previous one.
+    if [[ "$argument" == --recolour || "$argument" == -r ]]; then
+        recolour=1
+        argument="${2:-}"
+    elif [[ "${2:-}" == --recolour || "${2:-}" == -r ]]; then
+        recolour=1
+    fi
+    [[ -n "$argument" ]] || die "usage: floatfin wallpaper set <name|path> [--recolour]"
+
+    file="$(resolve_wallpaper "$argument")"
+    apply_wallpaper "$file"
+    if (( recolour )); then
+        theme_apply "$file"
+    fi
 }
 
 wallpaper_next() {
@@ -264,10 +351,29 @@ theme_scheme() {
 
 reload_shell_theme() {
     # GNOME reloads the shell stylesheet when the User Themes name changes.
-    # On Wayland the visible result needs a logout; this at least forces the
-    # change for the next session without restarting the shell.
-    gsettings set org.gnome.shell.extensions.user-theme name 'default' 2>/dev/null || return 0
-    gsettings set org.gnome.shell.extensions.user-theme name 'Material-Gnome' 2>/dev/null || true
+    # Writing the same value back is a no-op for dconf, so go through 'default'
+    # first: that is what actually makes the shell re-read the stylesheet.
+    # On Wayland the visible panel still needs a logout, which is why every
+    # caller marks the change as pending and says so.
+    local toggled=0 uuid='user-theme@gnome-shell-extensions.gcampax.github.com'
+
+    if gsettings set org.gnome.shell.extensions.user-theme name 'default' 2>/dev/null; then
+        if gsettings set org.gnome.shell.extensions.user-theme name "$SHELL_THEME_NAME" 2>/dev/null; then
+            toggled=1
+        fi
+    fi
+
+    # Without dconf (or without the extension's schema) the only other in-session
+    # trigger the shell exposes is unloading the extension. Bounce it only as a
+    # fallback, and only when it is enabled, so a failure cannot leave the user
+    # with no shell theme at all.
+    if (( toggled == 0 )) && command -v gnome-extensions >/dev/null 2>&1; then
+        if gnome-extensions list --enabled 2>/dev/null | grep -qx "$uuid"; then
+            gnome-extensions disable "$uuid" >/dev/null 2>&1 || return 0
+            sleep 0.3
+            gnome-extensions enable "$uuid" >/dev/null 2>&1 || true
+        fi
+    fi
 }
 
 apply_generated_theme() {
@@ -314,7 +420,10 @@ theme_apply() {
     fi
 
     apply_generated_theme
-    printf 'Colours applied. GTK apps update now; the shell updates on the next login.\n'
+    state_set palette_source "$source"
+    pending_set "colours generated from $(basename -- "$source")"
+    printf 'Colours applied. GTK apps update now.\n'
+    pending_notice
 }
 
 theme_color() {
@@ -333,7 +442,10 @@ theme_color() {
     matugen color hex "$color" -m "$mode" -t "$scheme" -c "$MATUGEN_CONFIG" \
         || die "matugen could not generate a palette from $color"
     apply_generated_theme
+    state_set palette_source "$color"
+    pending_set "colours generated from $color"
     printf 'Colours applied from %s.\n' "$color"
+    pending_notice
 }
 
 theme_presets() {
@@ -366,7 +478,10 @@ theme_preset() {
     # user copy here.
     apply_generated_theme
     state_set preset "$name"
+    state_set palette_source "preset:$name"
+    pending_set "preset $name applied"
     printf 'Preset %s applied.\n' "$name"
+    pending_notice
 }
 
 theme_layouts() {
@@ -393,7 +508,9 @@ theme_layout() {
     cp -f "$source" "$dir/layouts/active-layout.css"
     reload_shell_theme
     state_set layout "$name"
-    printf 'layout: %s (the shell shows it on the next login)\n' "$name"
+    pending_set "top bar layout $name"
+    printf 'layout: %s applied.\n' "$name"
+    pending_notice
 }
 
 theme_update() {
@@ -407,11 +524,168 @@ theme_update() {
         [[ -f "$USER_THEME/gtk-4.0/$name" ]] || continue
         ln -sfn "$USER_THEME/gtk-4.0/$name" "$GTK4_DIR/$name"
     done
+    pending_set "the user theme was refreshed from the image"
     printf 'Theme refreshed from %s. Your colours were replaced with the shipped palette.\n' "$SYSTEM_THEME"
+    pending_notice
+}
+
+# Contrast
+#
+# The palette is generated, so a wallpaper with a very dark or very soft source
+# colour can push secondary text below a readable ratio. This measures the
+# tokens the theme actually wrote, in every palette block it found, so a muted
+# label can be judged at low screen brightness instead of guessed at.
+theme_contrast() {
+    local mode="${1:-}" file
+
+    case "$mode" in
+        "" | --strict | --brief) ;;
+        *) die "usage: floatfin theme contrast [--strict|--brief]" ;;
+    esac
+
+    file="$USER_THEME/gtk-4.0/colors.css"
+    [[ -r "$file" ]] || file="$SYSTEM_THEME/gtk-4.0/colors.css"
+    [[ -r "$file" ]] || die "no colors.css found; run: floatfin theme update"
+
+    python3 - "$file" "$mode" <<'PY'
+import re
+import sys
+
+path, mode = sys.argv[1], sys.argv[2]
+
+VARIABLE = re.compile(r"--([A-Za-z0-9_-]+)\s*:\s*([^;]+);")
+DEFINE = re.compile(r"@define-color\s+([A-Za-z0-9_-]+)\s+([^;]+);")
+RGB = re.compile(r"rgb\(\s*(\d{1,3})\s*[ ,]\s*(\d{1,3})\s*[ ,]\s*(\d{1,3})")
+HEX = re.compile(r"^#([0-9a-f]{6})(?:[0-9a-f]{2})?$")
+
+
+def parse(raw):
+    value = raw.strip().lower()
+    match = HEX.match(value)
+    if match:
+        digits = match.group(1)
+        return tuple(int(digits[i:i + 2], 16) / 255 for i in (0, 2, 4))
+    match = RGB.search(value)
+    if match and all(0 <= int(part) <= 255 for part in match.groups()):
+        return tuple(int(part) / 255 for part in match.groups())
+    return None
+
+
+def linear(channel):
+    return channel / 12.92 if channel <= 0.04045 else ((channel + 0.055) / 1.055) ** 2.4
+
+
+def luminance(colour):
+    red, green, blue = (linear(channel) for channel in colour)
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue
+
+
+def ratio(foreground, background):
+    first, second = luminance(foreground), luminance(background)
+    high, low = max(first, second), min(first, second)
+    return (high + 0.05) / (low + 0.05)
+
+
+# The theme writes one block per colour scheme, so remember which block each
+# token came from. A token outside any block is reported on its own.
+palettes = {}
+current = "default"
+try:
+    source = open(path, encoding="utf-8", errors="replace").read()
+except OSError as error:
+    raise SystemExit(f"floatfin: cannot read {path}: {error}")
+
+for line in source.splitlines():
+    stripped = line.strip()
+    if stripped.startswith("/*") and stripped.endswith("*/"):
+        continue
+    lowered = stripped.lower()
+    if "prefer-dark" in lowered or "gtk-dark" in lowered or re.search(r"\.dark\b", lowered):
+        current = "dark"
+    elif "prefer-light" in lowered or re.search(r"\.light\b", lowered):
+        current = "light"
+
+    tokens = palettes.setdefault(current, {})
+    for match in VARIABLE.finditer(line):
+        colour = parse(match.group(2))
+        if colour:
+            tokens[match.group(1).replace("_", "-").lower()] = colour
+    for match in DEFINE.finditer(line):
+        colour = parse(match.group(2))
+        if colour:
+            tokens[match.group(1).replace("_", "-").lower()] = colour
+
+# Foreground, background, minimum ratio, what it is used for.
+CHECKS = (
+    ("on-surface", ("surface",), 4.5, "body text"),
+    ("on-surface-variant", ("surface",), 4.5, "secondary labels"),
+    ("on-surface-variant", ("surface-container", "surface-container-low",
+                            "surface-variant", "surface"), 4.5,
+     "labels on cards and rows"),
+    ("outline", ("surface",), 3.0, "dividers and outlines"),
+    ("on-primary", ("primary",), 4.5, "text on the accent colour"),
+)
+
+reported = 0
+problems = []
+measured = []
+for name in ("dark", "light", "default"):
+    tokens = palettes.get(name)
+    if not tokens or not any(key.startswith("surface") for key in tokens):
+        continue
+    rows = []
+    for foreground, backgrounds, minimum, label in CHECKS:
+        if foreground not in tokens:
+            continue
+        background = next((key for key in backgrounds if key in tokens), None)
+        if background is None:
+            continue
+        value = ratio(tokens[foreground], tokens[background])
+        ok = value >= minimum
+        rows.append((ok, value, foreground, background, minimum, label))
+        if not ok:
+            problems.append(f"{name}: {foreground} on {background} {value:.2f}:1")
+    if not rows:
+        continue
+    if mode == "--brief":
+        continue
+    reported += len(rows)
+    measured.append(name)
+    heading = "palette in use" if name == "default" else f"{name} palette"
+    print(f"{heading.capitalize()}  ({path})")
+    for ok, value, foreground, background, minimum, label in rows:
+        state = "ok " if ok else "LOW"
+        print(f"  {state}  {value:5.2f}:1  {foreground} on {background}")
+        print(f"         {label}; the target is {minimum:.1f}:1")
+    print()
+
+if mode == "--brief":
+    for problem in problems:
+        print(problem)
+    raise SystemExit(1 if problems else 0)
+
+if reported == 0:
+    print(f"No colour tokens found in {path}.")
+    print("The theme may not name its colours as CSS variables; nothing to measure.")
+    raise SystemExit(0)
+
+if problems:
+    print("Secondary text below 4.5:1 is hard to read at low brightness.")
+    print("A palette with a lighter surface helps; try the same wallpaper in light")
+    print("mode, a shipped preset, or another scheme:")
+    print("  floatfin theme preset")
+    print("  floatfin theme scheme fidelity && floatfin theme apply")
+    if mode == "--strict":
+        raise SystemExit(1)
+else:
+    print("Every measured text token meets its target.")
+print("GNOME Shell is rendered from the same palette, so its labels follow")
+print("these numbers too.")
+PY
 }
 
 theme() {
-    [[ $# -ge 1 ]] || die "usage: floatfin theme apply|color|preset|layout|mode|scheme|update"
+    [[ $# -ge 1 ]] || die "usage: floatfin theme apply|color|preset|layout|mode|scheme|update|contrast"
     case "$1" in
         apply | from-wallpaper) shift; theme_apply "$@" ;;
         color | colour) shift; theme_color "${1:-}" ;;
@@ -420,6 +694,7 @@ theme() {
         mode) shift; theme_mode "${1:-}" ;;
         scheme) shift; theme_scheme "${1:-}" ;;
         update | refresh) theme_update ;;
+        contrast | readability) shift; theme_contrast "${1:-}" ;;
         *) die "unknown theme command '$1' (try: floatfin help)" ;;
     esac
 }
@@ -431,6 +706,7 @@ appearance_show() {
     printf 'GTK theme:  %s\n' "$(gsettings get org.gnome.desktop.interface gtk-theme 2>/dev/null || echo unknown)"
     printf 'Icons:      %s\n' "$(gsettings get org.gnome.desktop.interface icon-theme 2>/dev/null || echo unknown)"
     printf 'Shell theme:%s\n' "$(gsettings get org.gnome.shell.extensions.user-theme name 2>/dev/null || echo ' (User Themes unavailable)')"
+    printf 'Layout:     %s\n' "$(state_get desktop_layout)"
 }
 
 appearance_mode() {
@@ -474,6 +750,117 @@ appearance_reset() {
     printf 'Appearance reset to the image defaults.\n'
 }
 
+# Desktop layouts
+#
+# One choice that moves the dock and the window buttons into a shape people
+# already know. Every value is an ordinary gsettings key, so Refine or GNOME
+# Settings can still change a single detail afterwards, and this only ever
+# touches the current user.
+DOCK_SCHEMA="org.gnome.shell.extensions.dash-to-dock"
+WM_SCHEMA="org.gnome.desktop.wm.preferences"
+
+layout_set() {
+    gsettings set "$DOCK_SCHEMA" "$1" "$2" 2>/dev/null || true
+}
+
+layout_set_independent() {
+    gsettings set "$1" "$2" "$3" 2>/dev/null || true
+}
+
+desktop_layout_names() {
+    cat <<'EOF'
+  gnome    A compact bottom dock that hides itself; buttons on the right
+  macos    Dock always visible along the bottom; buttons on the left
+  windows  A full-width bottom taskbar; left-aligned icons; buttons on the right
+  android  A tall floating dock, no window buttons, larger touch targets
+EOF
+}
+
+desktop_layout_keys() {
+    layout_set dock-position "'BOTTOM'"
+    layout_set show-trash true
+    layout_set show-mounts true
+    layout_set autohide-in-fullscreen true
+    layout_set_independent org.gnome.desktop.interface enable-hot-corners false
+    layout_set_independent "$WM_SCHEMA" button-layout "'appmenu:minimize,maximize,close'"
+}
+
+desktop_layout_apply() {
+    local name="${1:-}"
+
+    case "$name" in
+        "" | list | show)
+            local used
+            used="$(state_get desktop_layout)"
+            printf 'Desktop layouts\n'
+            desktop_layout_names
+            printf '\nIn use: %s\n' "${used:-the image default}"
+            printf '\nSet one with: floatfin appearance layout macos\n'
+            return 0
+            ;;
+    esac
+
+    desktop_layout_keys
+    case "$name" in
+        gnome)
+            layout_set autohide true
+            layout_set intellihide true
+            layout_set extend-height false
+            layout_set always-center-icons true
+            layout_set dash-max-icon-size 48
+            layout_set background-opacity 0.85
+            ;;
+        macos)
+            layout_set autohide false
+            layout_set intellihide false
+            layout_set extend-height false
+            layout_set always-center-icons true
+            layout_set dash-max-icon-size 56
+            layout_set background-opacity 0.75
+            layout_set_independent "$WM_SCHEMA" button-layout "'close,minimize,maximize:'"
+            ;;
+        windows)
+            layout_set autohide false
+            layout_set intellihide false
+            layout_set extend-height true
+            layout_set always-center-icons false
+            layout_set show-apps-at-top true
+            layout_set dash-max-icon-size 40
+            layout_set background-opacity 1.0
+            ;;
+        android)
+            layout_set autohide true
+            layout_set intellihide true
+            layout_set extend-height false
+            layout_set always-center-icons true
+            layout_set dash-max-icon-size 64
+            layout_set background-opacity 0.95
+            layout_set_independent "$WM_SCHEMA" button-layout "':'"
+            layout_set_independent org.gnome.desktop.interface cursor-size 32
+            ;;
+        reset | default)
+            for key in dock-position autohide intellihide extend-height \
+                always-center-icons dash-max-icon-size background-opacity \
+                show-apps-at-top show-trash show-mounts autohide-in-fullscreen; do
+                gsettings reset "$DOCK_SCHEMA" "$key" 2>/dev/null || true
+            done
+            gsettings reset "$WM_SCHEMA" button-layout 2>/dev/null || true
+            gsettings reset org.gnome.desktop.interface enable-hot-corners 2>/dev/null || true
+            gsettings reset org.gnome.desktop.interface cursor-size 2>/dev/null || true
+            state_unset desktop_layout
+            printf 'Desktop layout reset to the image default.\n'
+            return 0
+            ;;
+        *)
+            die "unknown desktop layout '$name' (try: floatfin appearance layout)"
+            ;;
+    esac
+
+    state_set desktop_layout "$name"
+    printf 'Desktop layout: %s\n' "$name"
+    printf 'The dock changed now; window buttons apply to the next window.\n'
+}
+
 appearance() {
     [[ $# -ge 1 ]] || { appearance_show; return 0; }
     case "$1" in
@@ -481,6 +868,7 @@ appearance() {
         mode) shift; appearance_mode "${1:-}" ;;
         theme) shift; appearance_theme "${1:-list}" "${2:-}" ;;
         icons) shift; appearance_icons "${1:-list}" "${2:-}" ;;
+        layout | layouts | desktop) shift; desktop_layout_apply "${1:-}" ;;
         reset) appearance_reset ;;
         *) appearance_show ;;
     esac
@@ -675,10 +1063,367 @@ performance_set() {
     esac
 }
 
+# Session
+
+session_status() {
+    local reason since
+
+    reason="$(pending_reason)"
+    since="$(state_get pending_since)"
+    if [[ -z "$reason" ]]; then
+        printf 'session: up to date; no logout is waiting\n'
+        return 0
+    fi
+    printf 'session: logout waiting for %s\n' "$reason"
+    [[ -n "$since" ]] && printf '  marked at %s\n' "$since"
+    printf '  finish with: floatfin session logout\n'
+    printf '  or try:      floatfin session reload\n'
+}
+
+session_reload() {
+    reload_shell_theme
+    pending_clear
+    printf 'Asked GNOME Shell to reload the Material stylesheet.\n'
+    printf 'If the panel still looks old, log out once: floatfin session logout\n'
+}
+
+session_logout() {
+    local answer
+
+    if [[ -t 0 ]]; then
+        read -r -p 'Log out now? Save your work first. [y/N] ' answer || answer=""
+        case "$answer" in
+            y | Y | yes | YES) ;;
+            *) printf 'Cancelled. Run floatfin session logout when you are ready.\n'; return 0 ;;
+        esac
+    fi
+    if command -v gnome-session-quit >/dev/null 2>&1; then
+        exec gnome-session-quit --logout --no-prompt
+    fi
+    if [[ -n "${XDG_SESSION_ID:-}" ]] && command -v loginctl >/dev/null 2>&1; then
+        exec loginctl terminate-session "$XDG_SESSION_ID"
+    fi
+    die "could not find gnome-session-quit or loginctl"
+}
+
+session() {
+    [[ $# -ge 1 ]] || { session_status; return 0; }
+    case "$1" in
+        status | show) session_status ;;
+        reload | refresh) session_reload ;;
+        logout | log-out | restart) shift; session_logout ;;
+        *) die "usage: floatfin session status|reload|logout" ;;
+    esac
+}
+
+# Extensions
+
+extension_uuid() {
+    case "$1" in
+        user-theme | usertheme | theme)
+            printf '%s\n' 'user-theme@gnome-shell-extensions.gcampax.github.com'
+            ;;
+        appindicator | appindicator-support | tray)
+            printf '%s\n' 'appindicatorsupport@rgcjonas.gmail.com'
+            ;;
+        dash-to-dock | dash | dock)
+            printf '%s\n' 'dash-to-dock@micxgx.gmail.com'
+            ;;
+        caffeine | awake)
+            printf '%s\n' 'caffeine@patapon.info'
+            ;;
+        just-perfection | perfection)
+            printf '%s\n' 'just-perfection-desktop@just-perfection'
+            ;;
+        *) printf '%s\n' "$1" ;;
+    esac
+}
+
+extensions_installed() {
+    command -v gnome-extensions >/dev/null 2>&1 || return 0
+    gnome-extensions list 2>/dev/null || true
+}
+
+extensions_enabled() {
+    command -v gnome-extensions >/dev/null 2>&1 || return 0
+    gnome-extensions list --enabled 2>/dev/null || true
+}
+
+extensions_show() {
+    local installed enabled uuid title subtitle state
+
+    if ! command -v gnome-extensions >/dev/null 2>&1; then
+        printf 'gnome-extensions is missing; extensions cannot be managed here\n'
+        return 0
+    fi
+    installed="$(extensions_installed)"
+    enabled="$(extensions_enabled)"
+
+    printf 'Recommended extensions\n'
+    while IFS='|' read -r uuid title subtitle; do
+        [[ -n "$uuid" ]] || continue
+        if ! grep -qx "$uuid" <<<"$installed"; then
+            printf '  missing  %-22s %s\n' "$title" "$subtitle"
+        elif grep -qx "$uuid" <<<"$enabled"; then
+            printf '  on       %-22s %s\n' "$title" "$subtitle"
+        else
+            printf '  off      %-22s %s\n' "$title" "$subtitle"
+        fi
+    done <<'EOF'
+user-theme@gnome-shell-extensions.gcampax.github.com|User Themes|Loads the Material shell stylesheet
+appindicatorsupport@rgcjonas.gmail.com|AppIndicator|Tray icons for modern apps
+dash-to-dock@micxgx.gmail.com|Dash to Dock|The Floatfin bottom dock
+caffeine@patapon.info|Caffeine|Keep the screen awake on request
+just-perfection-desktop@just-perfection|Just Perfection|Adjust shell elements
+EOF
+
+    state="$(grep -c . <<<"$enabled" || true)"
+    printf '\n%s of the recommended extensions are enabled.\n' "$state"
+    printf 'Change one with: floatfin extensions enable|disable <name>\n'
+}
+
+extensions_set() {
+    local action="${1:-}" name="${2:-}" uuid
+
+    [[ -n "$name" ]] || die "usage: floatfin extensions enable|disable <uuid-or-name>"
+    command -v gnome-extensions >/dev/null 2>&1 \
+        || die "gnome-extensions is missing; this image is incomplete"
+    uuid="$(extension_uuid "$name")"
+    if ! extensions_installed | grep -qx "$uuid"; then
+        die "'$name' is not installed (try: floatfin extensions)"
+    fi
+    case "$action" in
+        enable | on)
+            gnome-extensions enable "$uuid" >/dev/null 2>&1 \
+                || die "GNOME Shell refused to enable $uuid"
+            printf 'extension enabled: %s\n' "$name"
+            ;;
+        disable | off)
+            gnome-extensions disable "$uuid" >/dev/null 2>&1 \
+                || die "GNOME Shell refused to disable $uuid"
+            printf 'extension disabled: %s\n' "$name"
+            ;;
+        toggle)
+            if extensions_enabled | grep -qx "$uuid"; then
+                extensions_set disable "$name"
+            else
+                extensions_set enable "$name"
+            fi
+            ;;
+        *) die "usage: floatfin extensions list|enable|disable|toggle <name>" ;;
+    esac
+}
+
+extensions() {
+    [[ $# -ge 1 ]] || { extensions_show; return 0; }
+    case "$1" in
+        list | show | status) extensions_show ;;
+        enable | on | disable | off | toggle) shift; extensions_set "$@" ;;
+        *) die "usage: floatfin extensions list|enable|disable|toggle <name>" ;;
+    esac
+}
+
+# Waydroid
+
+waydroid_bin() {
+    command -v waydroid 2>/dev/null || true
+}
+
+waydroid_helper() {
+    printf '%s\n' "${FLOATFIN_WAYDROID_HELPER:-/usr/libexec/floatfin/waydroid-setup}"
+}
+
+waydroid_binder_state() {
+    if [[ -e /dev/binder || -e /dev/binderfs/binder ]]; then
+        printf 'ready (/dev/binder)\n'
+        return 0
+    fi
+    if lsmod 2>/dev/null | grep -q '^binder_linux'; then
+        printf 'ready (binder_linux loaded)\n'
+        return 0
+    fi
+    if modprobe -n binder_linux >/dev/null 2>&1; then
+        printf 'available but not loaded; setup loads it\n'
+        return 0
+    fi
+    printf 'missing; the kernel needs binder_linux\n'
+    return 1
+}
+
+waydroid_firewall_state() {
+    if ! command -v firewall-cmd >/dev/null 2>&1; then
+        printf 'firewalld is not installed\n'
+        return 0
+    fi
+    if ! systemctl is-active --quiet firewalld 2>/dev/null; then
+        printf 'firewalld is not running\n'
+        return 0
+    fi
+    if firewall-cmd --zone=trusted --query-interface=waydroid0 >/dev/null 2>&1; then
+        printf 'ready (waydroid0 in the trusted zone)\n'
+        return 0
+    fi
+    printf 'waydroid0 is not trusted yet; setup fixes it\n'
+}
+
+waydroid_status() {
+    local binary unit_state active session binder=0
+
+    printf 'Waydroid\n'
+    binary="$(waydroid_bin)"
+    if [[ -z "$binary" ]]; then
+        printf '  note  Waydroid is not installed in this image\n'
+        return 0
+    fi
+    printf '  ok    %s\n' "$binary"
+
+    unit_state="$(systemctl is-enabled waydroid-container.service 2>/dev/null || true)"
+    active="$(systemctl is-active waydroid-container.service 2>/dev/null || true)"
+    printf '  %-4s  container service: %s / %s\n' \
+        "$([[ "$active" == active ]] && printf ok || printf note)" \
+        "${unit_state:-unknown}" "${active:-unknown}"
+
+    session="$(timeout 10 waydroid status 2>/dev/null | tr '\n' ' ' || true)"
+    printf '  %-4s  session: %s\n' \
+        "$([[ "$session" == *RUNNING* ]] && printf ok || printf note)" \
+        "${session:-no answer}"
+
+    if binder="$(waydroid_binder_state)"; then
+        printf '  ok    Android binder: %s\n' "$binder"
+    else
+        printf '  FAIL  Android binder: %s\n' "$binder"
+        return 1
+    fi
+    printf '  note  firewall: %s\n' "$(waydroid_firewall_state)"
+}
+
+waydroid_setup() {
+    local helper assume_yes=0 answer
+
+    case "${1:-}" in
+        -y | --yes | yes) assume_yes=1 ;;
+    esac
+    [[ -n "$(waydroid_bin)" ]] \
+        || die "Waydroid is not installed in this image (the waydroid package was skipped)"
+    helper="$(waydroid_helper)"
+    [[ -x "$helper" ]] || die "$helper is missing; this image is incomplete"
+
+    # Everything that usually fails silently is checked before the download, so
+    # the answer is "your kernel has no binder" rather than a dead Android
+    # window ten minutes later.
+    waydroid_preflight
+
+    if (( assume_yes == 0 )) && [[ -t 0 ]]; then
+        printf '\nThis configures the Waydroid container, trusts the waydroid0 interface\n'
+        printf 'in firewalld and downloads the Android system images (a few GB).\n'
+        read -r -p 'Continue? [y/N] ' answer || answer=""
+        case "$answer" in
+            y | Y | yes | YES) ;;
+            *) printf 'Cancelled. Run floatfin waydroid setup when you are ready.\n'; return 0 ;;
+        esac
+    fi
+
+    printf '\nStep 1 of 3: container, binder and firewall\n'
+    pkexec "$helper" configure || die "could not configure Waydroid"
+
+    printf '\nStep 2 of 3: Android system images\n'
+    pkexec "$helper" init || die "could not download or initialise the Android images"
+
+    printf '\nStep 3 of 3: checking the result\n'
+    if waydroid_status; then
+        printf '\nAndroid is ready. Start it with: floatfin waydroid start\n'
+        printf 'Open the Android window with: floatfin waydroid ui\n'
+    else
+        printf '\nThe setup finished but a check above failed.\n'
+        printf 'If binder is the problem, reboot once and run: floatfin waydroid diagnose\n'
+        return 1
+    fi
+}
+
+waydroid_preflight() {
+    local binder firewall available free_gb
+
+    printf 'Android support before setup\n'
+    printf '  ok    waydroid: %s\n' "$(waydroid_bin)"
+
+    if binder="$(waydroid_binder_state)"; then
+        printf '  ok    Android binder: %s\n' "$binder"
+    else
+        printf '  FAIL  Android binder: %s\n' "$binder"
+        printf '        Waydroid cannot run on this kernel; nothing else is worth\n'
+        printf '        downloading until it does.\n'
+        return 0
+    fi
+
+    firewall="$(waydroid_firewall_state)"
+    case "$firewall" in
+        ready*) printf '  ok    firewall: %s\n' "$firewall" ;;
+        *not\ running*)
+            printf '  note  firewall: %s\n' "$firewall"
+            printf '        Android will start but have no network until firewalld runs.\n'
+            printf '        Enable it with: sudo systemctl enable --now firewalld\n'
+            ;;
+        *) printf '  note  firewall: %s\n' "$firewall" ;;
+    esac
+
+    available="$(df -Pk /var 2>/dev/null | awk 'NR == 2 { print $4 }' || true)"
+    if [[ "$available" =~ ^[0-9]+$ ]]; then
+        free_gb=$((available / 1024 / 1024))
+        if (( free_gb < 5 )); then
+            printf '  note  disk: %s GB free on /var; the images need about 5 GB\n' "$free_gb"
+        else
+            printf '  ok    disk: %s GB free on /var\n' "$free_gb"
+        fi
+    fi
+    printf '\n'
+}
+
+waydroid_start() {
+    local binary
+
+    binary="$(waydroid_bin)"
+    [[ -n "$binary" ]] || die "Waydroid is not installed in this image"
+    if timeout 10 "$binary" status 2>/dev/null | grep -q 'RUNNING'; then
+        printf 'Waydroid is already running. Open it with: floatfin waydroid ui\n'
+        return 0
+    fi
+    setsid "$binary" session start >/dev/null 2>&1 </dev/null &
+    printf 'Waydroid session starting. Open the Android window with: floatfin waydroid ui\n'
+}
+
+waydroid_ui() {
+    local binary
+
+    binary="$(waydroid_bin)"
+    [[ -n "$binary" ]] || die "Waydroid is not installed in this image"
+    exec "$binary" show-full-ui
+}
+
+waydroid_stop() {
+    local binary
+
+    binary="$(waydroid_bin)"
+    [[ -n "$binary" ]] || die "Waydroid is not installed in this image"
+    "$binary" session stop >/dev/null 2>&1 || true
+    printf 'Waydroid session stopped.\n'
+}
+
+waydroid() {
+    [[ $# -ge 1 ]] || { waydroid_status; return 0; }
+    case "$1" in
+        status | show | diagnose | doctor) waydroid_status ;;
+        setup | init | install) shift; waydroid_setup "${1:-}" ;;
+        start | on) waydroid_start ;;
+        stop | off) waydroid_stop ;;
+        ui | open) waydroid_ui ;;
+        *) die "usage: floatfin waydroid status|setup|start|stop|ui|diagnose" ;;
+    esac
+}
+
 # Doctor
 
 doctor() {
-    local failures=0
+    local failures=0 low source
 
     printf 'Theme\n'
     for file in "$SYSTEM_THEME/gtk-3.0/gtk.css" "$SYSTEM_THEME/gtk-4.0/gtk.css" \
@@ -729,6 +1474,89 @@ doctor() {
         failures=$((failures + 1))
     fi
 
+    printf 'Session\n'
+    if [[ -n "$(pending_reason)" ]]; then
+        printf '  note  logout waiting: %s\n' "$(pending_reason)"
+        printf '        run: floatfin session logout\n'
+    else
+        printf '  ok    no logout is waiting\n'
+    fi
+
+    printf 'Contrast\n'
+    if low="$(theme_contrast --brief 2>/dev/null)"; then
+        printf '  ok    secondary text meets its target in the current palette\n'
+    else
+        printf '  note  low contrast: %s\n' "$(tr '\n' ';' <<<"${low:-unknown}")"
+        printf '        run: floatfin theme contrast\n'
+    fi
+
+    printf 'Palette\n'
+    source="$(state_get palette_source)"
+    if [[ -z "$source" ]]; then
+        printf '  note  no palette has been generated; the shipped default is in use\n'
+    elif [[ "$source" == preset:* ]]; then
+        printf '  ok    shipped palette %s\n' "${source#preset:}"
+    elif [[ "$source" == \#* ]]; then
+        printf '  ok    generated from the colour %s\n' "$source"
+    elif [[ "$(basename -- "$source")" == "$(basename -- "$(current_wallpaper)")" ]]; then
+        printf '  ok    generated from the wallpaper in use\n'
+    else
+        printf '  note  the palette came from %s\n' "$(basename -- "$source")"
+        printf '        but the wallpaper is now %s\n' "$(basename -- "$(current_wallpaper)")"
+        printf '        run: floatfin theme apply\n'
+    fi
+
+    printf 'Setup\n'
+    if [[ -f "${XDG_CONFIG_HOME:-$HOME/.config}/floatfin/tour.done" ]]; then
+        printf '  ok    the welcome tour has been completed\n'
+    else
+        printf '  note  the welcome tour has not been finished; run: floatfin tour\n'
+    fi
+
+    printf 'System\n'
+    if command -v bootc >/dev/null 2>&1; then
+        printf '  ok    bootc is available\n'
+    elif command -v rpm-ostree >/dev/null 2>&1; then
+        printf '  ok    rpm-ostree is available\n'
+    else
+        printf '  note  neither bootc nor rpm-ostree was found\n'
+    fi
+    if command -v firewall-cmd >/dev/null 2>&1; then
+        printf '  note  firewalld is %s\n' "$(systemctl is-active firewalld 2>/dev/null || echo unknown)"
+    else
+        printf '  FAIL  firewalld is missing\n'
+        failures=$((failures + 1))
+    fi
+    if command -v flatpak >/dev/null 2>&1; then
+        printf '  ok    flatpak %s\n' "$(flatpak --version 2>/dev/null || true)"
+    else
+        printf '  note  flatpak is not installed\n'
+    fi
+
+    printf 'Gaming\n'
+    for tool in steam gamemoderun gamescope mangohud; do
+        if command -v "$tool" >/dev/null 2>&1; then
+            printf '  ok    %s\n' "$tool"
+        else
+            printf '  note  %s is not installed\n' "$tool"
+        fi
+    done
+    if command -v flatpak >/dev/null 2>&1; then
+        local apps launcher
+        apps="$(flatpak list --app --columns=application 2>/dev/null || true)"
+        for launcher in com.heroicgameslauncher.hgl net.lutris.Lutris com.usebottles.bottles; do
+            if grep -qx "$launcher" <<<"$apps"; then
+                printf '  ok    %s\n' "$launcher"
+            else
+                printf '  note  %s is not installed yet\n' "$launcher"
+            fi
+        done
+    fi
+
+    if ! waydroid_status; then
+        failures=$((failures + 1))
+    fi
+
     if (( failures > 0 )); then
         printf 'floatfin: %d problem(s) found\n' "$failures" >&2
         exit 1
@@ -753,7 +1581,7 @@ main() {
             case "${1:-}" in
                 list) wallpapers ;;
                 current) current_wallpaper ;;
-                set) shift; apply_wallpaper "$(resolve_wallpaper "${1:-}")" ;;
+                set) shift; wallpaper_set "${1:-}" "${2:-}" ;;
                 next) wallpaper_next ;;
                 random) wallpaper_random ;;
                 default) apply_wallpaper "$DEFAULT_WALLPAPER" ;;
@@ -766,7 +1594,17 @@ main() {
         keyboard | kb) shift; keyboard "$@" ;;
         gdm | login-screen | greeter) shift; gdm "${1:-apply}" ;;
         performance | gaming-mode | fast) shift; performance_set "${1:-status}" ;;
+        session) shift; session "$@" ;;
+        logout) shift; session_logout ;;
+        reload) shift; session_reload ;;
+        extensions | extension | ext) shift; extensions "$@" ;;
+        waydroid | android) shift; waydroid "$@" ;;
+        tour | setup | welcome) shift; exec floatfin-tour "$@" ;;
         doctor | check) doctor ;;
+        notes | notebook) exec floatfin-notes "$@" ;;
+        calculator | calc) exec floatfin-calculator "$@" ;;
+        clocks | clock) exec floatfin-clocks "$@" ;;
+        webapps | web-apps | web) exec floatfin-webapps "$@" ;;
         material | gui | settings) exec floatfin-material "$@" ;;
         centre | center | control) exec floatfin-control-centre "$@" ;;
         news | changes) exec floatfin-news "$@" ;;

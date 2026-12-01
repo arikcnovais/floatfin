@@ -63,7 +63,7 @@ _floatfin() {
     }
 
     if (( COMP_CWORD == 1 )); then
-        complete_words "wallpaper theme appearance night keyboard performance doctor material centre control news gdm version help"
+        complete_words "wallpaper theme appearance night keyboard performance session extensions waydroid notes calculator clocks webapps doctor tour material centre control news gdm version help"
         return
     fi
 
@@ -77,7 +77,7 @@ _floatfin() {
             ;;
         theme)
             if (( COMP_CWORD == 2 )); then
-                complete_words "apply color preset layout mode scheme update"
+                complete_words "apply color preset layout mode scheme update contrast"
             else
                 case "$prev" in
                     mode) complete_words "dark light auto toggle" ;;
@@ -90,12 +90,13 @@ _floatfin() {
             ;;
         appearance)
             if (( COMP_CWORD == 2 )); then
-                complete_words "show mode theme icons reset"
+                complete_words "show mode theme icons layout reset"
             else
                 case "$prev" in
                     mode) complete_words "dark light toggle" ;;
                     theme) complete_words "list set" ;;
                     icons) complete_words "list set" ;;
+                    layout | desktop) complete_words "gnome macos windows android reset" ;;
                 esac
                 case "$sub:$prev" in
                     appearance:theme | appearance:icons) : ;;
@@ -117,6 +118,19 @@ _floatfin() {
             ;;
         performance)
             complete_words "on off status"
+            ;;
+        session)
+            complete_words "status reload logout"
+            ;;
+        extensions)
+            if (( COMP_CWORD == 2 )); then
+                complete_words "list enable disable toggle"
+            else
+                complete_words "user-theme dash-to-dock appindicator caffeine just-perfection"
+            fi
+            ;;
+        waydroid)
+            complete_words "status setup start stop ui diagnose"
             ;;
         gdm)
             complete_words "apply status reset help"

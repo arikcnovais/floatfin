@@ -19,4 +19,4 @@ disabled-extensions=['background-logo@fedorahosted.org']
 # A dock that makes sense on first boot: the apps a normal day starts with.
 # Missing entries are ignored by GNOME, so a Flatpak that has not finished
 # installing yet cannot break the dock.
-favorite-apps=['firefox.desktop', 'org.gnome.Nautilus.desktop', 'org.gnome.Ptyxis.desktop', 'org.gnome.TextEditor.desktop', 'org.gnome.Papers.desktop', 'org.libreoffice.LibreOffice.desktop', 'com.obsproject.Studio.desktop', 'com.heroicgameslauncher.hgl.desktop', 'org.gnome.Software.desktop', 'io.github.flattool.Warehouse.desktop']
+favorite-apps=['firefox.desktop', 'org.gnome.Nautilus.desktop', 'org.gnome.Ptyxis.desktop', 'io.github.floatfin.Notes.desktop', 'org.gnome.Papers.desktop', 'org.libreoffice.LibreOffice.desktop', 'com.obsproject.Studio.desktop', 'com.heroicgameslauncher.hgl.desktop', 'io.github.kolunmi.Bazaar.desktop', 'io.github.flattool.Warehouse.desktop']

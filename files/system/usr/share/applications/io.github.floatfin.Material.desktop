@@ -1,6 +1,11 @@
 [Desktop Entry]
 Type=Application
 Name=Floatfin Appearance
+Name[pt_BR]=Aparência
+Name[es]=Apariencia
+Name[ja]=外観
+Name[ru]=Оформление
+Name[uk]=Вигляд
 GenericName=Desktop Appearance
 Comment=Material You colours, wallpaper, layout and performance for Floatfin
 Exec=floatfin-material

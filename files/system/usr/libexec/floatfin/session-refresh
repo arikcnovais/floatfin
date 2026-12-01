@@ -1,0 +1,33 @@
+#!/usr/bin/bash
+# Finish a pending shell change at the start of a new session.
+#
+# `floatfin theme apply`, `theme layout` and the GTK apps mark a logout as
+# pending because GNOME Shell on Wayland cannot be restarted from inside the
+# session. This unit runs after graphical-session.target, so by the time it
+# runs the shell has already loaded the new stylesheet. Clearing the mark here
+# keeps the banner and `floatfin session status` honest.
+#
+# It deliberately does not re-apply a theme or change any setting: a user who
+# picked another shell theme must keep it.
+set -euo pipefail
+
+STATE_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/floatfin"
+STATE_FILE="$STATE_DIR/settings.conf"
+
+clear_pending() {
+    local tmp
+
+    [[ -r "$STATE_FILE" ]] || return 0
+    tmp="$(mktemp "$STATE_DIR/.floatfin.XXXXXX")"
+    grep -v -E '^pending_(restart|since)=' "$STATE_FILE" >"$tmp" || true
+    mv -f "$tmp" "$STATE_FILE"
+}
+
+clear_pending
+
+# A fresh login is also the safe moment to make sure the shell has a usable
+# stylesheet. If the user copy disappeared, the next `floatfin` command puts it
+# back; this only reports the state so the log has a useful line.
+if [[ -r "$STATE_FILE" ]]; then
+    printf 'floatfin: session refresh complete; pending logout cleared\n'
+fi

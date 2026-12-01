@@ -46,6 +46,14 @@ complete -c floatfin -n '__fish_use_subcommand' -a appearance -d 'Theme, icons a
 complete -c floatfin -n '__fish_use_subcommand' -a night -d 'GNOME night light'
 complete -c floatfin -n '__fish_use_subcommand' -a keyboard -d 'Keyboard layouts'
 complete -c floatfin -n '__fish_use_subcommand' -a performance -d 'Animations and performance mode'
+complete -c floatfin -n '__fish_use_subcommand' -a session -d 'Whether a logout is waiting'
+complete -c floatfin -n '__fish_use_subcommand' -a extensions -d 'Enable or disable shell extensions'
+complete -c floatfin -n '__fish_use_subcommand' -a waydroid -d 'Android apps (Waydroid)'
+complete -c floatfin -n '__fish_use_subcommand' -a tour -d 'Open the guided setup again'
+complete -c floatfin -n '__fish_use_subcommand' -a notes -d 'Markdown notebook'
+complete -c floatfin -n '__fish_use_subcommand' -a calculator -d 'Calculator, history and conversions'
+complete -c floatfin -n '__fish_use_subcommand' -a clocks -d 'World clocks, timer and stopwatch'
+complete -c floatfin -n '__fish_use_subcommand' -a webapps -d 'Turn a website into an app entry'
 complete -c floatfin -n '__fish_use_subcommand' -a doctor -d 'Check the theme and the shell'
 complete -c floatfin -n '__fish_use_subcommand' -a material -d 'Open the GTK4 appearance app'
 complete -c floatfin -n '__fish_use_subcommand' -a centre -d 'Open the Control Centre'
@@ -74,6 +82,7 @@ complete -c floatfin -n '__fish_seen_subcommand_from theme' -a layout -d 'Change
 complete -c floatfin -n '__fish_seen_subcommand_from theme' -a mode -d 'Dark, light or auto'
 complete -c floatfin -n '__fish_seen_subcommand_from theme' -a scheme -d 'matugen scheme'
 complete -c floatfin -n '__fish_seen_subcommand_from theme' -a update -d 'Refresh the user theme copy'
+complete -c floatfin -n '__fish_seen_subcommand_from theme' -a contrast -d 'Measure secondary text contrast'
 complete -c floatfin -n '__fish_seen_subcommand_from theme; and __fish_seen_subcommand_from preset' \
     -a '(__floatfin_presets)' -d 'Preset'
 complete -c floatfin -n '__fish_seen_subcommand_from theme; and __fish_seen_subcommand_from layout' \
@@ -91,6 +100,9 @@ complete -c floatfin -n '__fish_seen_subcommand_from appearance' -a mode -d 'Lig
 complete -c floatfin -n '__fish_seen_subcommand_from appearance' -a theme -d 'GTK theme'
 complete -c floatfin -n '__fish_seen_subcommand_from appearance' -a icons -d 'Icon theme'
 complete -c floatfin -n '__fish_seen_subcommand_from appearance' -a reset -d 'Image defaults'
+complete -c floatfin -n '__fish_seen_subcommand_from appearance' -a layout -d 'Desktop layout: gnome, macos, windows, android'
+complete -c floatfin -n '__fish_seen_subcommand_from appearance; and __fish_seen_subcommand_from layout' \
+    -a 'gnome macos windows android reset'
 complete -c floatfin -n '__fish_seen_subcommand_from appearance; and __fish_seen_subcommand_from theme; and __fish_seen_subcommand_from set' \
     -a '(__floatfin_themes)' -d 'GTK theme'
 complete -c floatfin -n '__fish_seen_subcommand_from appearance; and __fish_seen_subcommand_from icons; and __fish_seen_subcommand_from set' \
@@ -120,3 +132,24 @@ complete -c floatfin -n '__fish_seen_subcommand_from gdm' -a reset -d 'Image def
 complete -c floatfin -n '__fish_seen_subcommand_from performance' -a on -d 'Animations off'
 complete -c floatfin -n '__fish_seen_subcommand_from performance' -a off -d 'Animations on'
 complete -c floatfin -n '__fish_seen_subcommand_from performance' -a status -d 'Current state'
+
+# session
+complete -c floatfin -n '__fish_seen_subcommand_from session' -a status -d 'Say whether a logout is waiting'
+complete -c floatfin -n '__fish_seen_subcommand_from session' -a reload -d 'Ask the shell to reload the theme'
+complete -c floatfin -n '__fish_seen_subcommand_from session' -a logout -d 'Log out now'
+
+# extensions
+complete -c floatfin -n '__fish_seen_subcommand_from extensions' -a list -d 'List the recommended extensions'
+complete -c floatfin -n '__fish_seen_subcommand_from extensions' -a enable -d 'Enable an extension'
+complete -c floatfin -n '__fish_seen_subcommand_from extensions' -a disable -d 'Disable an extension'
+complete -c floatfin -n '__fish_seen_subcommand_from extensions' -a toggle -d 'Toggle an extension'
+complete -c floatfin -n '__fish_seen_subcommand_from extensions' \
+    -a 'user-theme dash-to-dock appindicator caffeine just-perfection' -d 'Extension'
+
+# waydroid
+complete -c floatfin -n '__fish_seen_subcommand_from waydroid' -a status -d 'Android support and firewall state'
+complete -c floatfin -n '__fish_seen_subcommand_from waydroid' -a setup -d 'Guided setup and image download'
+complete -c floatfin -n '__fish_seen_subcommand_from waydroid' -a start -d 'Start the Android session'
+complete -c floatfin -n '__fish_seen_subcommand_from waydroid' -a stop -d 'Stop the Android session'
+complete -c floatfin -n '__fish_seen_subcommand_from waydroid' -a ui -d 'Open the Android window'
+complete -c floatfin -n '__fish_seen_subcommand_from waydroid' -a diagnose -d 'The same checks as floatfin doctor'
