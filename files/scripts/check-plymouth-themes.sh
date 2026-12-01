@@ -46,6 +46,7 @@ check_theme() {
         # under the root that is being verified.
         plugin=""
         for candidate in "$PLUGINS_DIR/$module.so" \
+            "$ROOT/usr/lib/plymouth/$module.so" \
             "/usr/lib64/plymouth/$module.so" "/usr/lib/plymouth/$module.so"; do
             [[ -e "$candidate" ]] && plugin="$candidate" && break
         done
@@ -67,11 +68,20 @@ check_theme() {
 
     [[ -s "$resolved/watermark.png" ]] || fail "$name: watermark.png is missing"
 
+    # The two-step plugin loads lock.png before it shows anything and
+    # ply_entry_load() refuses to run without entry.png and bullet.png. A theme
+    # missing one of them is dropped and plymouth paints its text splash
+    # instead, which is the grey screen with three dots at boot.
+    local asset
+    for asset in lock.png entry.png bullet.png; do
+        [[ -s "$resolved/$asset" ]] \
+            || fail "$name: $asset is missing (plymouth would fall back to the text splash)"
+    done
+
     local kind frame
-    for kind in animation progress; do
+    for kind in animation throbber progress; do
         if [[ ! -e "$resolved/$kind-0001.png" ]]; then
-            [[ "$kind" == "progress" ]] && continue
-            fail "$name: no $kind frames"
+            [[ "$kind" == "animation" ]] && fail "$name: no $kind frames"
             continue
         fi
         frame=1

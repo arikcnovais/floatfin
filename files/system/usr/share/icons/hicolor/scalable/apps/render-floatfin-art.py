@@ -199,15 +199,15 @@ def backup_to_spinner(theme: Path) -> None:
 
     If the floatfin theme directory is ever damaged, selecting `spinner`
     (the shipped fallback) still shows the same art instead of a black screen.
+    Every asset is copied, not just the frames: the spinner fallback is only
+    useful if it is also complete enough for the plugin to load it.
     """
     import shutil
 
     target = PLYMOUTH / "spinner"
     target.mkdir(parents=True, exist_ok=True)
-    for frame in sorted(theme.glob("animation-*.png")) + sorted(
-        theme.glob("progress-*.png")
-    ):
-        shutil.copy2(frame, target / frame.name)
+    for asset in sorted(theme.glob("*.png")):
+        shutil.copy2(asset, target / asset.name)
 
     text = (theme / "floatfin.plymouth").read_text(encoding="utf-8")
     text = text.replace(
@@ -221,6 +221,107 @@ def backup_to_spinner(theme: Path) -> None:
     (target / "spinner.plymouth").write_text(text, encoding="utf-8")
 
 
+def _dot_ring_frame(offset: float, frame_size: int, dot_ring: float, target: Path) -> bool:
+    """One frame of the material dot ring, turned by `offset` degrees."""
+    drawing = []
+    for dot in range(12):
+        angle = offset + dot * 30
+        heat = dot / 11
+        if heat < 0.34:
+            colour = "#a9d18e"
+        elif heat < 0.67:
+            colour = "#7fd6d6"
+        else:
+            colour = "#c9a7ff"
+        radius = 4 + heat * 8
+        drawing += [
+            "-fill", colour,
+            "-stroke", "none",
+            "-draw",
+            "circle {},{} {},{}".format(
+                int(frame_size / 2 + dot_ring * _cos(angle)),
+                int(frame_size / 2 + dot_ring * _sin(angle)),
+                int(frame_size / 2 + dot_ring * _cos(angle) + radius),
+                int(frame_size / 2 + dot_ring * _sin(angle)),
+            ),
+        ]
+    result = run(
+        "-size", f"{frame_size}x{frame_size}", "xc:none",
+        "-stroke", "#ffffff", "-strokewidth", "1", "-fill", "none",
+        "-draw", f"circle {int(frame_size/2)},{int(frame_size/2)} {int(frame_size/2+dot_ring+16)},{int(frame_size/2)}",
+        *drawing,
+        str(target),
+    )
+    if result.returncode != 0:
+        print(f"failed: {target}: {result.stderr.decode().strip()}", file=sys.stderr)
+    return result.returncode == 0
+
+
+def render_dialog_assets(theme: Path) -> int:
+    """The password/prompt widgets, in our own palette.
+
+    The two-step plugin loads lock.png before it shows anything at all and
+    ply_entry_load() insists on entry.png and bullet.png, so a theme without
+    them is thrown away and plymouth shows its text splash instead: the grey
+    screen with three dots. Fedora's spinner theme ships the same set (plus
+    keyboard.png and capslock.png, which the plugin treats as optional), which
+    is why this theme now does too.
+    """
+    failures = 0
+
+    # Body over the shackle, so the round outline is hidden where it meets it.
+    result = run(
+        "-size", "40x40", "xc:none",
+        "-stroke", "#ffffff", "-strokewidth", "3.5", "-fill", "none",
+        "-draw", "roundrectangle 12,4 28,24 9,9",
+        "-stroke", "none", "-fill", "#ffffff",
+        "-draw", "roundrectangle 9,17 31,37 5,5",
+        str(theme / "lock.png"),
+    )
+    failures += result.returncode != 0
+
+    result = run(
+        "-size", "320x36", "xc:none",
+        "-fill", "#2c3035e6", "-stroke", "#565c66", "-strokewidth", "1",
+        "-draw", "roundrectangle 0.5,0.5 319.5,35.5 9,9",
+        str(theme / "entry.png"),
+    )
+    failures += result.returncode != 0
+
+    result = run(
+        "-size", "12x12", "xc:none",
+        "-fill", "#ffffff", "-stroke", "none",
+        "-draw", "circle 6,6 6,11",
+        str(theme / "bullet.png"),
+    )
+    failures += result.returncode != 0
+
+    keys = []
+    for row in range(3):
+        for column in range(5):
+            x = 5.0 + column * 5.4
+            y = 12.0 + row * 6.0
+            keys.append(f"roundrectangle {x:.1f},{y:.1f} {x + 4:.1f},{y + 4:.1f} 1.5,1.5")
+    result = run(
+        "-size", "36x36", "xc:none",
+        "-fill", "#ffffff", "-stroke", "none",
+        "-draw", " ".join(keys),
+        str(theme / "keyboard.png"),
+    )
+    failures += result.returncode != 0
+
+    result = run(
+        "-size", "24x28", "xc:none",
+        "-fill", "#ffffff", "-stroke", "none",
+        "-draw", "polygon 12,4 21,15 15,15 15,21 9,21 9,15 3,15",
+        "-draw", "roundrectangle 6,23 18,26 1.5,1.5",
+        str(theme / "capslock.png"),
+    )
+    failures += result.returncode != 0
+
+    return failures
+
+
 def render_plymouth(badge_png: Path, work: Path) -> int:
     """Boot splash art: watermark, a material ring of dots and a progress ring."""
     theme = PLYMOUTH / "floatfin"
@@ -231,44 +332,27 @@ def render_plymouth(badge_png: Path, work: Path) -> int:
     if result.returncode != 0:
         return 1
 
-    # The spinner is 48 frames of a ring of dots with a comet tail, in the
-    # Floatfin palette rather than one flat colour.
+    # The spinner is a ring of dots with a comet tail, in the Floatfin palette
+    # rather than one flat colour.
     frame_size = 160
     dot_ring = frame_size / 2 - 16
     frames = 48
     for index in range(frames):
         offset = index / frames * 360
-        drawing = []
-        for dot in range(12):
-            angle = offset + dot * 30
-            heat = dot / 11
-            if heat < 0.34:
-                colour = "#a9d18e"
-            elif heat < 0.67:
-                colour = "#7fd6d6"
-            else:
-                colour = "#c9a7ff"
-            radius = 4 + heat * 8
-            drawing += [
-                "-fill", colour,
-                "-stroke", "none",
-                "-draw",
-                "circle {},{} {},{}".format(
-                    int(frame_size / 2 + dot_ring * _cos(angle)),
-                    int(frame_size / 2 + dot_ring * _sin(angle)),
-                    int(frame_size / 2 + dot_ring * _cos(angle) + radius),
-                    int(frame_size / 2 + dot_ring * _sin(angle)),
-                ),
-            ]
-        result = run(
-            "-size", f"{frame_size}x{frame_size}", "xc:none",
-            "-stroke", "#ffffff", "-strokewidth", "1", "-fill", "none",
-            "-draw", f"circle {int(frame_size/2)},{int(frame_size/2)} {int(frame_size/2+dot_ring+16)},{int(frame_size/2)}",
-            *drawing,
-            str(theme / f"animation-{index + 1:04d}.png"),
-        )
-        if result.returncode != 0:
-            print(f"failed: spinner frame {index}", file=sys.stderr)
+        if not _dot_ring_frame(
+            offset, frame_size, dot_ring, theme / f"animation-{index + 1:04d}.png"
+        ):
+            return 1
+
+    # The boot spinner is the same ring turning on its own. It has to exist as
+    # throbber-*: two-step runs the throbber for the whole boot, while the
+    # progress ring only advances when the boot actually reports a percentage.
+    throbber_frames = 30
+    for index in range(throbber_frames):
+        offset = index / throbber_frames * 360
+        if not _dot_ring_frame(
+            offset, frame_size, dot_ring, theme / f"throbber-{index + 1:04d}.png"
+        ):
             return 1
 
     # Updates and upgrades get a ring that fills, so a long install shows how
@@ -344,8 +428,8 @@ def main() -> int:
         # old spinner theme already overrode.
         splash = badge(dog, ACCENTS["floatfin"], work)
         failures += render_plymouth(splash, work)
+        failures += render_dialog_assets(PLYMOUTH / "floatfin")
         backup_to_spinner(PLYMOUTH / "floatfin")
-        run(str(splash), "-resize", "192x192", str(PLYMOUTH / "spinner" / "watermark.png"))
 
         print("failures:", failures)
         return 1 if failures else 0

@@ -137,10 +137,16 @@ The Fedora spinner is gone. `floatfin` is a Plymouth theme built on the same
 two-step module, with the dog as a white silhouette in a flat circle, a spinner
 made of mint, cyan and lavender dots, and a ring that fills during updates and
 system upgrades. It is set in `/etc/plymouth/plymouthd.conf`, so it is used by
-the initramfs as well as the shutdown screen. The `spinner` theme keeps a copy
-of the same frames and its own `spinner.plymouth`, so selecting it is a working
-fallback rather than a black screen. The colours come from the theme:
-edit `floatfin.plymouth` and run `dracut -f` to rebuild the initramfs.
+the initramfs as well as the shutdown screen.
+
+The theme ships the same asset set as Fedora's spinner theme, because the
+plugin drops a theme it cannot fully load and paints its text splash instead —
+the grey screen with three dots. That means a boot spinner (`throbber-*.png`),
+and `lock.png`, `entry.png` and `bullet.png` for the password prompt, all in
+our own art. The `spinner` theme keeps a copy of the whole set and its own
+`spinner.plymouth`, so selecting it is a working fallback rather than a black
+screen. The colours come from the theme: edit `floatfin.plymouth` and run
+`dracut -f` to rebuild the initramfs.
 
 ## Languages
 
