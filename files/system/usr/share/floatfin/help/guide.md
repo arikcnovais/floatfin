@@ -36,9 +36,9 @@ spinner that never moves.
 Open it again from the Control Centre (**Launch the tour again**) or with
 `floatfin tour`. `floatfin-tour --reset` makes it appear at the next login too.
 
-The apps are translated into Portuguese (Brazil), Spanish, Japanese, Russian
-and Ukrainian: they follow the session language, and the app names in the grid
-do too. `LANG=pt_BR.UTF-8 floatfin-calculator` tries one without logging out.
+Every Floatfin app — Appearance, Control Centre, News, this tour, Calculator,
+Clocks, Notes and Web apps — is translated into Portuguese (Brazil), Spanish,
+Japanese, Russian and Ukrainian, and the app names in the grid follow too. `LANG=pt_BR.UTF-8 floatfin-calculator` tries one without logging out.
 
 ## Appearance
 

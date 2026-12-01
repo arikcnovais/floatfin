@@ -144,9 +144,11 @@ edit `floatfin.plymouth` and run `dracut -f` to rebuild the initramfs.
 
 ## Languages
 
-The Floatfin apps follow the session language in Portuguese (Brazil), Spanish,
-Japanese, Russian and Ukrainian, and fall back to English for anything not
-translated yet. The catalogue is `/usr/share/floatfin/i18n.py`, a plain dict, so
+All eight Floatfin apps — Appearance, Control Centre, News, the setup tour,
+Calculator, Clocks, Notes and Web apps — follow the session language in
+Portuguese (Brazil), Spanish, Japanese, Russian and Ukrainian: 188 strings per
+language, plus the app names in the grid. Anything a future version adds falls
+back to English. The catalogue is `/usr/share/floatfin/i18n.py`, a plain dict, so
 adding a language is one more block and no build step; the `.desktop` entries
 localise the app names on their own. Everything else — Files, Ptyxis, GNOME
 Settings — is translated by the distribution as usual.

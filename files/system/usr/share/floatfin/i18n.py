@@ -274,6 +274,23 @@ CATALOG: dict[str, dict[str, str]] = {
 }
 
 
+def _merge(*catalogs: dict[str, dict[str, str]]) -> None:
+    """Fold the per-app catalogues into CATALOG, later files winning."""
+    for catalog in catalogs:
+        for code, strings in catalog.items():
+            CATALOG.setdefault(code, {}).update(strings)
+
+
+# Appearance, Control Centre and News carry their own files only because they
+# are three apps worth of labels; the lookup stays one dict.
+from i18n_extra import STRINGS as _extra  # noqa: E402
+from i18n_extra_ru_uk import STRINGS as _extra_ru_uk  # noqa: E402
+from i18n_extra_dialogs import STRINGS as _dialogs  # noqa: E402
+from i18n_extra_dialogs_ru_uk import STRINGS as _dialogs_ru_uk  # noqa: E402
+
+_merge(_extra, _extra_ru_uk, _dialogs, _dialogs_ru_uk)
+
+
 def language() -> str:
     """The first supported locale from LC_ALL, LC_MESSAGES or LANG."""
     for variable in ("LC_ALL", "LC_MESSAGES", "LANG"):

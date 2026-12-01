@@ -19,6 +19,12 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gio, GLib, Gtk  # noqa: E402
 
+SHARE = Path("/usr/share/floatfin")
+if not (SHARE / "i18n.py").is_file():
+    SHARE = Path(__file__).resolve().parent.parent / "share" / "floatfin"
+sys.path.insert(0, str(SHARE))
+from i18n import _  # noqa: E402
+
 APP_ID = "io.github.floatfin.News"
 NEWS_FILE = Path("/usr/share/floatfin/news.json")
 SEEN_FILE = Path(GLib.get_user_config_dir()) / "floatfin" / "news-seen"
@@ -47,7 +53,7 @@ def seen_version() -> str:
 
 class NewsWindow(Adw.Window):
     def __init__(self, application: Adw.Application) -> None:
-        super().__init__(application=application, title="What's new in Floatfin")
+        super().__init__(application=application, title=_("What's new in Floatfin"))
         self.set_icon_name(APP_ID)
         self.set_default_size(620, 700)
 
@@ -77,8 +83,8 @@ class NewsWindow(Adw.Window):
         if not self.releases:
             self.view.append(Adw.StatusPage(
                 icon_name=APP_ID,
-                title="No release notes",
-                description="The news file is missing from this image.",
+                title=_("No release notes"),
+                description=_("The news file is missing from this image."),
             ))
             return
 

@@ -14,6 +14,7 @@ from __future__ import annotations
 import os
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import gi
@@ -21,6 +22,12 @@ import gi
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gio, GLib, Gtk  # noqa: E402
+
+SHARE = Path("/usr/share/floatfin")
+if not (SHARE / "i18n.py").is_file():
+    SHARE = Path(__file__).resolve().parent.parent / "share" / "floatfin"
+sys.path.insert(0, str(SHARE))
+from i18n import _  # noqa: E402
 
 APP_ID = "io.github.floatfin.Material"
 FLOATFIN = shutil.which("floatfin") or "/usr/bin/floatfin"
@@ -164,7 +171,7 @@ def gsettings_get(schema: str, key: str) -> str:
 
 class Window(Adw.ApplicationWindow):
     def __init__(self, application: Adw.Application) -> None:
-        super().__init__(application=application, title="Floatfin Appearance")
+        super().__init__(application=application, title=_("Floatfin Appearance"))
         self.set_icon_name(APP_ID)
         self.set_default_size(560, 760)
 
@@ -176,7 +183,7 @@ class Window(Adw.ApplicationWindow):
 
         header = Adw.HeaderBar()
         header.set_title_widget(
-            Adw.WindowTitle(title="Appearance", subtitle="Material You for Floatfin")
+            Adw.WindowTitle(title=_("Appearance"), subtitle=_("Material You for Floatfin"))
         )
         toolbar.add_top_bar(header)
 
@@ -272,10 +279,10 @@ class Window(Adw.ApplicationWindow):
         page.set_margin_bottom(24)
 
         group = Adw.PreferencesGroup(
-            title="Desktop layout",
-            description="Move the dock and the window buttons into a shape you "
+            title=_("Desktop layout"),
+            description=_("Move the dock and the window buttons into a shape you "
             "already know. The dock changes immediately; nothing here needs a "
-            "logout.",
+            "logout."),
         )
 
         self.layout_current = state_get("desktop_layout")
@@ -283,7 +290,7 @@ class Window(Adw.ApplicationWindow):
         for name, title, description in DESKTOP_LAYOUTS:
             row = Adw.ActionRow(title=title, subtitle=description)
             button = Gtk.Button(
-                label="In use" if name == self.layout_current else "Apply",
+                label=_("In use") if name == self.layout_current else _("Apply"),
                 valign=Gtk.Align.CENTER,
             )
             button.add_css_class("flat")
@@ -294,24 +301,24 @@ class Window(Adw.ApplicationWindow):
             group.add(row)
             self.layout_buttons[name] = button
 
-        reset = Adw.ButtonRow(title="Reset the dock and window buttons")
+        reset = Adw.ButtonRow(title=_("Reset the dock and window buttons"))
         reset.connect("activated", self._on_reset_desktop_layout)
         group.add(reset)
 
         page.add(group)
 
         note = Adw.PreferencesGroup(
-            title="Top bar style",
-            description="Separate from the desktop layout: this is the GNOME "
-            "Shell stylesheet. It appears at the next login.",
+            title=_("Top bar style"),
+            description=_("Separate from the desktop layout: this is the GNOME "
+            "Shell stylesheet. It appears at the next login."),
         )
         self.shell_layout_row = Adw.ComboRow(
-            title="Top bar layout",
+            title=_("Top bar layout"),
             model=Gtk.StringList.new(self.layout_values or ["No layouts found"]),
         )
         self.shell_layout_row.set_sensitive(bool(self.layout_values))
         note.add(self.shell_layout_row)
-        apply_shell = Adw.ButtonRow(title="Apply the top bar style")
+        apply_shell = Adw.ButtonRow(title=_("Apply the top bar style"))
         apply_shell.connect("activated", self._on_apply_shell_layout)
         note.add(apply_shell)
         page.add(note)
@@ -321,44 +328,44 @@ class Window(Adw.ApplicationWindow):
 
     def _colours_group(self) -> Adw.PreferencesGroup:
         group = Adw.PreferencesGroup(
-            title="Colours",
-            description="Material You derives a palette from one image or colour "
-            "and recolours GTK, libadwaita and the GNOME Shell together.",
+            title=_("Colours"),
+            description=_("Material You derives a palette from one image or colour "
+            "and recolours GTK, libadwaita and the GNOME Shell together."),
         )
 
-        self.apply_from_wallpaper = Adw.ButtonRow(title="Colour from the wallpaper")
+        self.apply_from_wallpaper = Adw.ButtonRow(title=_("Colour from the wallpaper"))
         self.apply_from_wallpaper.add_css_class("suggested-action")
         self.apply_from_wallpaper.connect("activated", self._on_apply_wallpaper_colour)
         group.add(self.apply_from_wallpaper)
 
-        self.colour_row = Adw.EntryRow(title="Or a colour, for example #4f6f52")
-        apply_colour = Gtk.Button(label="Apply", valign=Gtk.Align.CENTER)
+        self.colour_row = Adw.EntryRow(title=_("Or a colour, for example #4f6f52"))
+        apply_colour = Gtk.Button(label=_("Apply"), valign=Gtk.Align.CENTER)
         apply_colour.add_css_class("flat")
         apply_colour.connect("clicked", self._on_apply_colour)
         self.colour_row.add_suffix(apply_colour)
         group.add(self.colour_row)
 
-        self.mode_row = Adw.ComboRow(title="Mode", model=Gtk.StringList.new(MODES))
+        self.mode_row = Adw.ComboRow(title=_("Mode"), model=Gtk.StringList.new(MODES))
         self.mode_row.connect("notify::selected", self._on_mode_changed)
         group.add(self.mode_row)
 
         self.scheme_row = Adw.ComboRow(
-            title="Scheme",
-            subtitle="How strongly the palette follows the source colour",
+            title=_("Scheme"),
+            subtitle=_("How strongly the palette follows the source colour"),
             model=Gtk.StringList.new(SCHEMES),
         )
         self.scheme_row.connect("notify::selected", self._on_scheme_changed)
         group.add(self.scheme_row)
 
         self.preset_row = Adw.ComboRow(
-            title="Shipped palette",
-            subtitle="Ready-made palettes from the Material GNOME theme",
+            title=_("Shipped palette"),
+            subtitle=_("Ready-made palettes from the Material GNOME theme"),
             model=Gtk.StringList.new(self.preset_values or ["No presets found"]),
         )
         self.preset_row.set_sensitive(bool(self.preset_values))
         group.add(self.preset_row)
 
-        apply_preset = Adw.ButtonRow(title="Apply the shipped palette")
+        apply_preset = Adw.ButtonRow(title=_("Apply the shipped palette"))
         apply_preset.connect("activated", self._on_apply_preset)
         group.add(apply_preset)
 
@@ -372,23 +379,23 @@ class Window(Adw.ApplicationWindow):
 
     def _wallpaper_group(self) -> Adw.PreferencesGroup:
         group = Adw.PreferencesGroup(
-            title="Wallpaper",
-            description="Changing the wallpaper does not change the colours; "
-            "use Colour from the wallpaper when both should match.",
+            title=_("Wallpaper"),
+            description=_("Changing the wallpaper does not change the colours; "
+            "use Colour from the wallpaper when both should match."),
         )
 
         self.wallpaper_row = Adw.ComboRow(
-            title="Shipped wallpaper",
+            title=_("Shipped wallpaper"),
             model=Gtk.StringList.new(self.wallpaper_values or ["No wallpapers found"]),
         )
         self.wallpaper_row.set_sensitive(bool(self.wallpaper_values))
         group.add(self.wallpaper_row)
 
-        set_wallpaper = Adw.ButtonRow(title="Set this wallpaper")
+        set_wallpaper = Adw.ButtonRow(title=_("Set this wallpaper"))
         set_wallpaper.connect("activated", self._on_set_wallpaper)
         group.add(set_wallpaper)
 
-        choose = Adw.ButtonRow(title="Choose an image…")
+        choose = Adw.ButtonRow(title=_("Choose an image…"))
         choose.connect("activated", self._on_choose_wallpaper)
         group.add(choose)
 
@@ -402,30 +409,30 @@ class Window(Adw.ApplicationWindow):
 
     def _desktop_group(self) -> Adw.PreferencesGroup:
         group = Adw.PreferencesGroup(
-            title="Desktop",
-            description="Shell layout, night light and performance.",
+            title=_("Desktop"),
+            description=_("Shell layout, night light and performance."),
         )
 
         self.performance_row = Adw.SwitchRow(
-            title="Performance mode",
-            subtitle="Disable animations and effects on older or low-power hardware",
+            title=_("Performance mode"),
+            subtitle=_("Disable animations and effects on older or low-power hardware"),
         )
         self.performance_row.connect("notify::active", self._on_performance_toggled)
         group.add(self.performance_row)
 
         self.night_row = Adw.SwitchRow(
-            title="Night light",
-            subtitle="Warm the screen in the evening",
+            title=_("Night light"),
+            subtitle=_("Warm the screen in the evening"),
         )
         self.night_row.connect("notify::active", self._on_night_toggled)
         group.add(self.night_row)
 
         self.temperature_row = Adw.SpinRow.new_with_range(1700, 6500, 100)
-        self.temperature_row.set_title("Night light temperature")
-        self.temperature_row.set_subtitle("Lower is warmer")
+        self.temperature_row.set_title(_("Night light temperature"))
+        self.temperature_row.set_subtitle(_("Lower is warmer"))
         group.add(self.temperature_row)
 
-        apply_temperature = Adw.ButtonRow(title="Apply the temperature")
+        apply_temperature = Adw.ButtonRow(title=_("Apply the temperature"))
         apply_temperature.connect("activated", self._on_apply_temperature)
         group.add(apply_temperature)
 
@@ -433,8 +440,8 @@ class Window(Adw.ApplicationWindow):
 
     def _tools_group(self) -> Adw.PreferencesGroup:
         group = Adw.PreferencesGroup(
-            title="More tools",
-            description="Everything else is a normal GNOME or Flatpak app.",
+            title=_("More tools"),
+            description=_("Everything else is a normal GNOME or Flatpak app."),
         )
 
         group.add(action_row(
@@ -456,7 +463,7 @@ class Window(Adw.ApplicationWindow):
             ("Disks", "Partitions, SMART and images", ["gnome-disks", "gnome-disk-utility"]),
         ):
             row = Adw.ActionRow(title=title, subtitle=subtitle)
-            button = Gtk.Button(label="Open", valign=Gtk.Align.CENTER)
+            button = Gtk.Button(label=_("Open"), valign=Gtk.Align.CENTER)
             button.add_css_class("flat")
             button.connect("clicked", self._on_open_tool, candidates)
             row.add_suffix(button)
@@ -528,10 +535,10 @@ class Window(Adw.ApplicationWindow):
         self.notify(last_line)
         dialog = Adw.MessageDialog(
             transient_for=self,
-            heading="That did not work",
+            heading=_("That did not work"),
             body=output or "floatfin returned an error without output.",
         )
-        dialog.add_response("close", "Close")
+        dialog.add_response("close", _("Close"))
         dialog.present()
 
     def chosen_wallpaper(self) -> str | None:
@@ -545,14 +552,14 @@ class Window(Adw.ApplicationWindow):
     # Actions
 
     def _on_apply_wallpaper_colour(self, _row: Adw.ButtonRow) -> None:
-        self.notify("Generating colours…")
+        self.notify(_("Generating colours…"))
         ok, output = run("theme", "apply")
         self.report(ok, output, "Colours generated from the wallpaper")
 
     def _on_apply_colour(self, _button: Gtk.Button) -> None:
         value = self.colour_row.get_text().strip()
         if not value:
-            self.notify("Enter a colour first, for example #4f6f52")
+            self.notify(_("Enter a colour first, for example #4f6f52"))
             return
         ok, output = run("theme", "color", value)
         self.report(ok, output, f"Colours generated from {value}")
@@ -561,7 +568,7 @@ class Window(Adw.ApplicationWindow):
         mode = MODE_VALUES.get(self.mode_row.get_selected(), "auto")
         ok, output = run("theme", "mode", mode)
         if ok:
-            self.notify(f"Mode: {mode}")
+            self.notify(_("Mode: {value}").format(value=mode))
         else:
             self.report(ok, output, "")
 
@@ -573,12 +580,12 @@ class Window(Adw.ApplicationWindow):
         if not ok:
             self.report(ok, output, "")
             return
-        self.notify("Scheme saved; generate the colours again to see it")
+        self.notify(_("Scheme saved; generate the colours again to see it"))
 
     def _on_apply_preset(self, _row: Adw.ButtonRow) -> None:
         index = self.preset_row.get_selected()
         if not self.preset_values or index == Gtk.INVALID_LIST_POSITION:
-            self.notify("No preset selected")
+            self.notify(_("No preset selected"))
             return
         if index >= len(self.preset_values):
             return
@@ -589,14 +596,14 @@ class Window(Adw.ApplicationWindow):
     def _on_set_wallpaper(self, _row: Adw.ButtonRow) -> None:
         path = self.chosen_wallpaper()
         if path is None:
-            self.notify("No wallpaper selected")
+            self.notify(_("No wallpaper selected"))
             return
         ok, output = run("wallpaper", "set", path)
         self.report(ok, output, "Wallpaper set")
 
     def _on_choose_wallpaper(self, _row: Adw.ButtonRow) -> None:
         chooser = Gtk.FileChooserNative(
-            title="Choose a wallpaper",
+            title=_("Choose a wallpaper"),
             transient_for=self,
             action=Gtk.FileChooserAction.OPEN,
         )
@@ -627,7 +634,7 @@ class Window(Adw.ApplicationWindow):
     def _on_wallpaper_and_colour(self, _row: Adw.ButtonRow) -> None:
         path = self.chosen_wallpaper()
         if path is None:
-            self.notify("No wallpaper selected")
+            self.notify(_("No wallpaper selected"))
             return
         ok, output = run("wallpaper", "set", path)
         if not ok:
@@ -639,7 +646,7 @@ class Window(Adw.ApplicationWindow):
     def _on_apply_shell_layout(self, _row: Adw.ButtonRow) -> None:
         index = self.shell_layout_row.get_selected()
         if not self.layout_values or index == Gtk.INVALID_LIST_POSITION:
-            self.notify("No top bar style selected")
+            self.notify(_("No top bar style selected"))
             return
         if index >= len(self.layout_values):
             return
@@ -653,7 +660,7 @@ class Window(Adw.ApplicationWindow):
             self.report(ok, output, "")
             return
         self.layout_current = name
-        self.notify(f"Desktop layout: {name}")
+        self.notify(_("Desktop layout: {value}").format(value=name))
         self._refresh_layout_buttons()
 
     def _on_reset_desktop_layout(self, _row: Adw.ButtonRow) -> None:
@@ -662,20 +669,22 @@ class Window(Adw.ApplicationWindow):
             self.report(ok, output, "")
             return
         self.layout_current = ""
-        self.notify("Dock and window buttons reset")
+        self.notify(_("Dock and window buttons reset"))
         self._refresh_layout_buttons()
 
     def _refresh_layout_buttons(self) -> None:
         """Re-label the layout rows without rebuilding the page."""
         for name, button in self.layout_buttons.items():
             in_use = name == self.layout_current
-            button.set_label("In use" if in_use else "Apply")
+            button.set_label(_("In use") if in_use else _("Apply"))
             button.set_sensitive(not in_use)
 
     def _on_performance_toggled(self, row: Adw.SwitchRow, _params: object) -> None:
         ok, output = run("performance", "on" if row.get_active() else "off")
         if ok:
-            self.notify("Performance mode on" if row.get_active() else "Animations on")
+            self.notify(
+                _("Performance mode on") if row.get_active() else _("Animations on")
+            )
         else:
             self.report(ok, output, "")
 
@@ -693,7 +702,7 @@ class Window(Adw.ApplicationWindow):
     def _on_open_tool(self, _button: Gtk.Button, candidates: list[str]) -> None:
         binary = next((name for name in candidates if shutil.which(name)), None)
         if binary is None:
-            self.notify("That app is not installed on this system")
+            self.notify(_("That app is not installed on this system"))
             return
         try:
             subprocess.Popen(
@@ -709,10 +718,10 @@ class Window(Adw.ApplicationWindow):
         ok, output = run("theme", "contrast")
         dialog = Adw.MessageDialog(
             transient_for=self,
-            heading="Text contrast" if ok else "That did not work",
+            heading=_("Text contrast") if ok else _("That did not work"),
             body=output or "floatfin theme contrast returned no output.",
         )
-        dialog.add_response("close", "Close")
+        dialog.add_response("close", _("Close"))
         dialog.present()
 
     def _on_reload_shell(self, _row: Adw.ActionRow) -> None:
@@ -726,9 +735,9 @@ class Window(Adw.ApplicationWindow):
     def _on_logout(self, _banner: Adw.Banner) -> None:
         dialog = Adw.MessageDialog(
             transient_for=self,
-            heading="Log out now?",
-            body="Save your work first. The new colours and the layout appear "
-            "when you sign back in.",
+            heading=_("Log out now?"),
+            body=_("Save your work first. The new colours and the layout appear "
+            "when you sign back in."),
         )
         dialog.add_response("cancel", "Cancel")
         dialog.add_response("logout", "Log out")

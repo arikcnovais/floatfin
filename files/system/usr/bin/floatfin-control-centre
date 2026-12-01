@@ -13,6 +13,7 @@ from __future__ import annotations
 import os
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import gi
@@ -20,6 +21,12 @@ import gi
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gio, GLib, Gtk  # noqa: E402
+
+SHARE = Path("/usr/share/floatfin")
+if not (SHARE / "i18n.py").is_file():
+    SHARE = Path(__file__).resolve().parent.parent / "share" / "floatfin"
+sys.path.insert(0, str(SHARE))
+from i18n import _  # noqa: E402
 
 APP_ID = "io.github.floatfin.ControlCentre"
 GUIDE = Path("/usr/share/floatfin/help/guide.md")
@@ -227,7 +234,7 @@ def guide_sections() -> list[tuple[str, str]]:
 
 class HelpWindow(Adw.Window):
     def __init__(self, parent: Gtk.Window) -> None:
-        super().__init__(transient_for=parent, title="Floatfin Help")
+        super().__init__(transient_for=parent, title=_("Floatfin Help"))
         self.set_default_size(820, 640)
         self.sections = guide_sections()
 
@@ -238,7 +245,7 @@ class HelpWindow(Adw.Window):
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
         toolbar.set_content(box)
 
-        self.search = Gtk.SearchEntry(placeholder_text="Search the guide", margin_top=8,
+        self.search = Gtk.SearchEntry(placeholder_text=_("Search the guide"), margin_top=8,
                                       margin_bottom=8, margin_start=12, margin_end=12)
         self.search.connect("search-changed", self._on_search)
         box.append(self.search)
@@ -288,7 +295,7 @@ class HelpWindow(Adw.Window):
             shown += 1
         if shown == 0:
             row = Gtk.ListBoxRow(selectable=False)
-            row.set_child(Gtk.Label(label="No section matches.", xalign=0,
+            row.set_child(Gtk.Label(label=_("No section matches."), xalign=0,
                                     margin_top=10, margin_bottom=10, margin_start=12))
             self.listbox.append(row)
 
@@ -309,7 +316,7 @@ class HelpWindow(Adw.Window):
 
 class Window(Adw.ApplicationWindow):
     def __init__(self, application: Adw.Application) -> None:
-        super().__init__(application=application, title="Floatfin Control Centre")
+        super().__init__(application=application, title=_("Floatfin Control Centre"))
         self.set_icon_name(APP_ID)
         self.set_default_size(620, 780)
 
@@ -320,13 +327,13 @@ class Window(Adw.ApplicationWindow):
         self.overlay.set_child(toolbar)
         header = Adw.HeaderBar()
         header.set_title_widget(
-            Adw.WindowTitle(title="Control Centre", subtitle=os_pretty_name())
+            Adw.WindowTitle(title=_("Control Centre"), subtitle=os_pretty_name())
         )
         toolbar.add_top_bar(header)
 
         # A shell change shows up here too, so the app that applies it and the
         # app that fixes the system do not say different things.
-        self.banner = Adw.Banner(button_label="Log out")
+        self.banner = Adw.Banner(button_label=_("Log out"))
         self.banner.connect("button-clicked", self._on_logout)
         toolbar.add_top_bar(self.banner)
         reason = pending_reason()
@@ -389,8 +396,8 @@ class Window(Adw.ApplicationWindow):
 
     def _welcome_group(self) -> Adw.PreferencesGroup:
         group = Adw.PreferencesGroup(
-            title="Welcome",
-            description="The guided setup, Android apps and the release notes.",
+            title=_("Welcome"),
+            description=_("The guided setup, Android apps and the release notes."),
         )
 
         group.add(action_row(
@@ -400,14 +407,14 @@ class Window(Adw.ApplicationWindow):
         ))
 
         android = Adw.ActionRow(
-            title="Android apps (Waydroid)",
+            title=_("Android apps (Waydroid)"),
             subtitle=android_state(),
         )
         buttons = Gtk.Box(spacing=6, valign=Gtk.Align.CENTER)
-        status_button = Gtk.Button(label="Check")
+        status_button = Gtk.Button(label=_("Check"))
         status_button.add_css_class("flat")
         status_button.connect("clicked", self._on_android_status)
-        setup_button = Gtk.Button(label="Set up")
+        setup_button = Gtk.Button(label=_("Set up"))
         setup_button.connect("clicked", self._on_android_setup)
         buttons.append(status_button)
         buttons.append(setup_button)
@@ -424,16 +431,16 @@ class Window(Adw.ApplicationWindow):
 
     def _system_group(self) -> Adw.PreferencesGroup:
         group = Adw.PreferencesGroup(
-            title="System",
-            description="Read-only state of the image, plus the update actions.",
+            title=_("System"),
+            description=_("Read-only state of the image, plus the update actions."),
         )
 
-        group.add(Adw.ActionRow(title="Edition", subtitle=os_pretty_name()))
-        group.add(Adw.ActionRow(title="Kernel", subtitle=os.uname().release))
-        group.add(Adw.ActionRow(title="Architecture", subtitle=os.uname().machine))
+        group.add(Adw.ActionRow(title=_("Edition"), subtitle=os_pretty_name()))
+        group.add(Adw.ActionRow(title=_("Kernel"), subtitle=os.uname().release))
+        group.add(Adw.ActionRow(title=_("Architecture"), subtitle=os.uname().machine))
 
         self.deployment_row = Adw.ExpanderRow(
-            title="Deployment", subtitle="bootc / rpm-ostree status"
+            title=_("Deployment"), subtitle=_("bootc / rpm-ostree status")
         )
         label = Gtk.Label(label=deployment_text(), xalign=0, wrap=True,
                           selectable=True, margin_top=8, margin_bottom=12,
@@ -442,7 +449,7 @@ class Window(Adw.ApplicationWindow):
         self.deployment_row.add_row(label)
         group.add(self.deployment_row)
 
-        check = Adw.ButtonRow(title="Check for updates")
+        check = Adw.ButtonRow(title=_("Check for updates"))
         check.connect("activated", self._on_check_updates)
         group.add(check)
 
@@ -452,7 +459,7 @@ class Window(Adw.ApplicationWindow):
             self._on_stage_update,
         ))
 
-        restart = Adw.ButtonRow(title="Restart…")
+        restart = Adw.ButtonRow(title=_("Restart…"))
         restart.connect("activated", self._on_restart)
         group.add(restart)
 
@@ -463,13 +470,13 @@ class Window(Adw.ApplicationWindow):
         ))
 
         login = Adw.ActionRow(
-            title="Login screen wallpaper",
-            subtitle="Use your own wallpaper on the GDM login screen",
+            title=_("Login screen wallpaper"),
+            subtitle=_("Use your own wallpaper on the GDM login screen"),
         )
         buttons = Gtk.Box(spacing=6, valign=Gtk.Align.CENTER)
-        use_button = Gtk.Button(label="Use mine")
+        use_button = Gtk.Button(label=_("Use mine"))
         use_button.connect("clicked", self._on_gdm_apply)
-        reset_button = Gtk.Button(label="Reset")
+        reset_button = Gtk.Button(label=_("Reset"))
         reset_button.add_css_class("flat")
         reset_button.connect("clicked", self._on_gdm_reset)
         buttons.append(use_button)
@@ -481,20 +488,20 @@ class Window(Adw.ApplicationWindow):
 
     def _maintenance_group(self) -> Adw.PreferencesGroup:
         group = Adw.PreferencesGroup(
-            title="Maintenance",
-            description="Firewall and Flatpak housekeeping.",
+            title=_("Maintenance"),
+            description=_("Firewall and Flatpak housekeeping."),
         )
 
         self.firewall_row = Adw.ActionRow(
-            title="Firewall", subtitle=f"firewalld is {firewall_active()}"
+            title=_("Firewall"), subtitle=f"firewalld is {firewall_active()}"
         )
-        firewall_button = Gtk.Button(label="Enable", valign=Gtk.Align.CENTER)
+        firewall_button = Gtk.Button(label=_("Enable"), valign=Gtk.Align.CENTER)
         firewall_button.connect("clicked", self._on_enable_firewall)
         self.firewall_row.add_suffix(firewall_button)
         self.firewall_row.set_activatable_widget(firewall_button)
         group.add(self.firewall_row)
 
-        flatpak_update = Adw.ButtonRow(title="Update all Flatpak apps")
+        flatpak_update = Adw.ButtonRow(title=_("Update all Flatpak apps"))
         flatpak_update.connect("activated", self._on_flatpak_update)
         group.add(flatpak_update)
 
@@ -508,14 +515,14 @@ class Window(Adw.ApplicationWindow):
 
     def _startup_group(self) -> Adw.PreferencesGroup:
         group = Adw.PreferencesGroup(
-            title="Startup",
-            description="Applications in ~/.config/autostart.",
+            title=_("Startup"),
+            description=_("Applications in ~/.config/autostart."),
         )
 
         entries = autostart_entries()
         if not entries:
-            group.add(Adw.ActionRow(title="Nothing starts automatically",
-                                    subtitle="Apps that add themselves appear here"))
+            group.add(Adw.ActionRow(title=_("Nothing starts automatically"),
+                                    subtitle=_("Apps that add themselves appear here")))
             return group
 
         for path in entries:
@@ -527,23 +534,23 @@ class Window(Adw.ApplicationWindow):
         return group
 
     def _tools_group(self) -> Adw.PreferencesGroup:
-        group = Adw.PreferencesGroup(title="Tools")
+        group = Adw.PreferencesGroup(title=_("Tools"))
 
         help_row = Adw.ActionRow(
-            title="Offline guide",
-            subtitle="Search the Floatfin manual without a browser",
+            title=_("Offline guide"),
+            subtitle=_("Search the Floatfin manual without a browser"),
         )
-        help_button = Gtk.Button(label="Open", valign=Gtk.Align.CENTER)
+        help_button = Gtk.Button(label=_("Open"), valign=Gtk.Align.CENTER)
         help_button.connect("clicked", self._on_open_help)
         help_row.add_suffix(help_button)
         help_row.set_activatable_widget(help_button)
         group.add(help_row)
 
         services = Adw.ActionRow(
-            title="User services",
-            subtitle="Enable or disable systemd units for this account",
+            title=_("User services"),
+            subtitle=_("Enable or disable systemd units for this account"),
         )
-        services_button = Gtk.Button(label="Manage", valign=Gtk.Align.CENTER)
+        services_button = Gtk.Button(label=_("Manage"), valign=Gtk.Align.CENTER)
         services_button.connect("clicked", self._on_open_services)
         services.add_suffix(services_button)
         services.set_activatable_widget(services_button)
@@ -558,7 +565,7 @@ class Window(Adw.ApplicationWindow):
             ("Disks", "Partitions and SMART data", ["gnome-disks"]),
         ):
             row = Adw.ActionRow(title=title, subtitle=subtitle)
-            button = Gtk.Button(label="Open", valign=Gtk.Align.CENTER)
+            button = Gtk.Button(label=_("Open"), valign=Gtk.Align.CENTER)
             button.add_css_class("flat")
             button.connect("clicked", self._on_open_tool, candidates)
             row.add_suffix(button)
@@ -574,7 +581,7 @@ class Window(Adw.ApplicationWindow):
 
     def confirm(self, heading: str, body: str, label: str, action) -> None:
         dialog = Adw.MessageDialog(transient_for=self, heading=heading, body=body)
-        dialog.add_response("cancel", "Cancel")
+        dialog.add_response("cancel", _("Cancel"))
         dialog.add_response("go", label)
         dialog.set_response_appearance("go", Adw.ResponseAppearance.SUGGESTED)
         dialog.connect("response", lambda d, response: action() if response == "go" else None)
@@ -585,23 +592,23 @@ class Window(Adw.ApplicationWindow):
         def run_action() -> None:
             ok, output = privileged(arguments)
             if ok:
-                self.notify(f"{label}: done")
+                self.notify(_("{name}: done").format(name=label))
             else:
-                self.notify(output.splitlines()[-1] if output else f"{label} failed")
+                self.notify(output.splitlines()[-1] if output else _("{name} failed").format(name=label))
 
         self.confirm(heading, body, label, run_action)
 
     # Actions
 
     def _on_check_updates(self, _row: Adw.ButtonRow) -> None:
-        self.notify("Checking for updates…")
+        self.notify(_("Checking for updates…"))
         # A check is read-only, so it does not need pkexec. bootc is the tool on
         # this base; rpm-ostree answers on older deployments.
         if shutil.which("bootc"):
             output = command_output(["bootc", "upgrade", "--check"], timeout=300)
         else:
             output = command_output(["rpm-ostree", "upgrade", "--check"], timeout=300)
-        self.notify(output.splitlines()[-1] if output else "No output")
+        self.notify(output.splitlines()[-1] if output else _("No output"))
 
     def _on_stage_update(self, _row: Adw.ButtonRow) -> None:
         self.system_action(
@@ -618,9 +625,9 @@ class Window(Adw.ApplicationWindow):
 
     def _on_rollback(self, _row: Adw.ButtonRow) -> None:
         self.system_action(
-            "Roll back?",
-            "The previous Floatfin deployment becomes the default after a restart.",
-            "Roll back",
+            _("Roll back?"),
+            _("The previous Floatfin deployment becomes the default after a restart."),
+            _("Roll back"),
             ["bootc", "rollback"],
         )
 
@@ -630,16 +637,18 @@ class Window(Adw.ApplicationWindow):
             # account's wallpaper into gdm's home.
             ok, output = privileged(["/usr/libexec/floatfin/gdm-wallpaper", "apply"])
             self.notify(
-                "Login screen wallpaper updated"
+                _("Login screen wallpaper updated")
                 if ok
-                else (output.splitlines()[-1] if output else "Could not update it")
+                else (output.splitlines()[-1] if output else _("Could not update it"))
             )
 
         self.confirm(
-            "Use your wallpaper on the login screen?",
-            "Your picture is copied into the gdm account's home, because the login "
-            "screen cannot read your home directory. It replaces the current "
-            "login background until you reset it.",
+            _("Use your wallpaper on the login screen?"),
+            _(
+                "Your picture is copied into the gdm account's home, because the login "
+                "screen cannot read your home directory. It replaces the current "
+                "login background until you reset it."
+            ),
             "Use mine",
             run_action,
         )
@@ -648,14 +657,14 @@ class Window(Adw.ApplicationWindow):
         def run_action() -> None:
             ok, output = privileged(["/usr/libexec/floatfin/gdm-wallpaper", "--reset"])
             self.notify(
-                "Login screen reset"
+                _("Login screen reset")
                 if ok
-                else (output.splitlines()[-1] if output else "Could not reset it")
+                else (output.splitlines()[-1] if output else _("Could not reset it"))
             )
 
         self.confirm(
-            "Reset the login screen?",
-            "The copied picture is removed and the image default returns.",
+            _("Reset the login screen?"),
+            _("The copied picture is removed and the image default returns."),
             "Reset",
             run_action,
         )
@@ -664,16 +673,18 @@ class Window(Adw.ApplicationWindow):
         def run_action() -> None:
             ok, output = privileged(["systemctl", "enable", "--now", "firewalld"])
             state = firewall_active()
-            self.firewall_row.set_subtitle(f"firewalld is {state}")
-            self.notify("Firewall enabled" if ok else (output or "Could not enable it"))
+            self.firewall_row.set_subtitle(_("firewalld is {state}").format(state=state))
+            self.notify(_("Firewall enabled") if ok else (output or _("Could not enable it")))
 
         if firewall_active() == "active":
-            self.notify("The firewall is already running")
+            self.notify(_("The firewall is already running"))
             return
         self.confirm(
-            "Enable the firewall?",
-            "firewalld blocks unsolicited incoming connections. Existing rules "
-            "are kept.",
+            _("Enable the firewall?"),
+            _(
+                "firewalld blocks unsolicited incoming connections. Existing rules "
+                "are kept."
+            ),
             "Enable",
             run_action,
         )
@@ -681,22 +692,26 @@ class Window(Adw.ApplicationWindow):
     def _on_flatpak_update(self, _row: Adw.ButtonRow) -> None:
         def run_action() -> None:
             ok, output = privileged(["flatpak", "update", "-y", "--noninteractive"])
-            self.notify("Flatpaks updated" if ok else (output or "Update failed"))
+            self.notify(_("Flatpaks updated") if ok else (output or _("Update failed")))
 
-        self.confirm("Update all Flatpaks?", "Apps stay open while this runs.",
-                     "Update", run_action)
+        self.confirm(_("Update all Flatpaks?"), _("Apps stay open while this runs."),
+                     _("Update"), run_action)
 
     def _on_flatpak_clean(self, _row: Adw.ButtonRow) -> None:
         def run_action() -> None:
             ok, output = privileged(["flatpak", "uninstall", "--unused", "-y"])
-            self.notify("Unused runtimes removed" if ok else (output or "Nothing removed"))
+            self.notify(_("Unused runtimes removed") if ok else (output or _("Nothing removed")))
 
-        self.confirm("Remove unused runtimes?", "Only runtimes nothing uses are removed.",
-                     "Remove", run_action)
+        self.confirm(_("Remove unused runtimes?"), _("Only runtimes nothing uses are removed."),
+                     _("Remove"), run_action)
 
     def _on_autostart_toggled(self, row: Adw.SwitchRow, _params: object, path: Path) -> None:
         set_autostart(path, row.get_active())
-        self.notify(f"{desktop_name(path)}: {'enabled' if row.get_active() else 'disabled'}")
+        self.notify(
+            _("{name}: enabled").format(name=desktop_name(path))
+            if row.get_active()
+            else _("{name}: disabled").format(name=desktop_name(path))
+        )
 
     def _on_open_help(self, _button: Gtk.Button) -> None:
         # Keep a reference: a window nobody holds is collected immediately.
@@ -710,7 +725,7 @@ class Window(Adw.ApplicationWindow):
     def _on_open_tool(self, _button: Gtk.Button, candidates: list[str]) -> None:
         if candidates[0].startswith("flatpak:"):
             if shutil.which("flatpak") is None:
-                self.notify("Flatpak is not installed")
+                self.notify(_("Flatpak is not installed"))
                 return
             launch(["flatpak", "run", candidates[0].split(":", 1)[1]])
             return
@@ -719,7 +734,7 @@ class Window(Adw.ApplicationWindow):
         else:
             binary = shutil.which(candidates[0])
             if binary is None:
-                self.notify("That app is not installed")
+                self.notify(_("That app is not installed"))
                 return
             arguments = [binary]
         launch(arguments)
@@ -727,21 +742,21 @@ class Window(Adw.ApplicationWindow):
     def _on_open_tour(self, _row: Adw.ActionRow) -> None:
         tour = shutil.which("floatfin-tour")
         if tour is None:
-            self.notify("The tour is not installed in this image")
+            self.notify(_("The tour is not installed in this image"))
             return
         launch([tour])
 
     def _on_open_news(self, _row: Adw.ActionRow) -> None:
         news = shutil.which("floatfin-news")
         if news is None:
-            self.notify("Floatfin News is not installed in this image")
+            self.notify(_("Floatfin News is not installed in this image"))
             return
         launch([news])
 
     def _on_android_status(self, _button: Gtk.Button) -> None:
         output = command_output([FLOATFIN, "waydroid", "status"], timeout=60)
         dialog = Adw.MessageDialog(
-            transient_for=self, heading="Android support", body=output
+            transient_for=self, heading=_("Android support"), body=output
         )
         dialog.add_response("close", "Close")
         dialog.present()
@@ -750,7 +765,7 @@ class Window(Adw.ApplicationWindow):
         def run_action() -> None:
             ok, output = privileged([WAYDROID_HELPER, "init"])
             if ok:
-                self.notify("Android setup finished")
+                self.notify(_("Android setup finished"))
             else:
                 self.notify(
                     output.splitlines()[-1] if output else "Android setup failed"
@@ -768,11 +783,11 @@ class Window(Adw.ApplicationWindow):
     def _on_logout(self, _banner: Adw.Banner) -> None:
         dialog = Adw.MessageDialog(
             transient_for=self,
-            heading="Log out now?",
-            body="Save your work first. The new colours and the layout appear "
-            "when you sign back in.",
+            heading=_("Log out now?"),
+            body=_("Save your work first. The new colours and the layout appear "
+            "when you sign back in."),
         )
-        dialog.add_response("cancel", "Cancel")
+        dialog.add_response("cancel", _("Cancel"))
         dialog.add_response("logout", "Log out")
         dialog.set_response_appearance("logout", Adw.ResponseAppearance.DESTRUCTIVE)
 
@@ -787,7 +802,7 @@ class Window(Adw.ApplicationWindow):
 
 class ServicesWindow(Adw.Window):
     def __init__(self, parent: Gtk.Window) -> None:
-        super().__init__(transient_for=parent, title="User services")
+        super().__init__(transient_for=parent, title=_("User services"))
         self.set_default_size(560, 640)
         toolbar = Adw.ToolbarView()
         toolbar.add_top_bar(Adw.HeaderBar())
@@ -796,8 +811,8 @@ class ServicesWindow(Adw.Window):
         page = Adw.PreferencesPage()
         toolbar.set_content(page)
         group = Adw.PreferencesGroup(
-            title="Systemd user units",
-            description="These belong to your account and never need root.",
+            title=_("Systemd user units"),
+            description=_("These belong to your account and never need root."),
         )
         page.add(group)
 
@@ -820,7 +835,7 @@ class ServicesWindow(Adw.Window):
             rows += 1
 
         if rows == 0:
-            group.add(Adw.ActionRow(title="No user services found",
+            group.add(Adw.ActionRow(title=_("No user services found"),
                                     subtitle=output or "systemctl returned nothing"))
 
     def _on_toggle(self, row: Adw.SwitchRow, _params: object, unit: str) -> None:

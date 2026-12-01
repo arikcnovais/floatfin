@@ -1,0 +1,7 @@
+# Floatfin distribution default. /etc/plymouth/plymouthd.conf overrides this,
+# and `plymouth-set-default-theme floatfin` writes that file at runtime.
+[Daemon]
+Theme=floatfin
+ShowDelay=0
+DeviceTimeout=8
+UseSimpledrmNoLuks=1

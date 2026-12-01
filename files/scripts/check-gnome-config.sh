@@ -192,6 +192,22 @@ for frame in 0001 0024 0048; do
         || fail "the splash spinner is missing frame $frame"
 done
 [[ -s "$SPLASH/progress-0060.png" ]] || fail "the splash progress ring is missing"
+# The loader stops at the first missing frame, so a hole in the middle freezes
+# the spinner instead of failing loudly.
+for ((frame = 1; frame <= 48; frame++)); do
+    [[ -s "$SPLASH/animation-$(printf '%04d' "$frame").png" ]] \
+        || fail "the splash spinner has a hole at frame $frame"
+done
+for ((frame = 1; frame <= 60; frame++)); do
+    [[ -s "$SPLASH/progress-$(printf '%04d' "$frame").png" ]] \
+        || fail "the splash progress ring has a hole at frame $frame"
+done
+# plymouth-populate-initrd reads the theme name and requires <name>/<name>.plymouth
+[[ -r "$PLYMOUTH/floatfin/floatfin.plymouth" ]] \
+    || fail "the splash descriptor is not named after its directory"
+[[ -r "${PLYMOUTHD_DEFAULTS:-/usr/share/plymouth/plymouthd.defaults}" ]] \
+    && grep -q '^Theme=floatfin' "${PLYMOUTHD_DEFAULTS:-/usr/share/plymouth/plymouthd.defaults}" \
+    || fail "plymouthd.defaults does not select Floatfin"
 # The spinner theme carries a copy of the same art: it is the fallback anyone
 # can select with plymouth-set-default-theme without losing the boot screen.
 [[ -r "$PLYMOUTH/spinner/spinner.plymouth" ]] || fail "the spinner backup theme is missing"
@@ -215,7 +231,10 @@ for font in comic-relief/ComicRelief-Regular.ttf comic-relief/ComicRelief-Bold.t
 done
 
 for file in "$APP" "$CENTRE" "$NEWS" "$TOUR" "$CALCULATOR" "$CLOCKS" \
-    "$NOTES" "$WEBAPPS" "${I18N_FILE:-/usr/share/floatfin/i18n.py}"; do
+    "$NOTES" "$WEBAPPS" "${I18N_FILE:-/usr/share/floatfin/i18n.py}" \
+    /usr/share/floatfin/i18n_extra.py /usr/share/floatfin/i18n_extra_ru_uk.py \
+    /usr/share/floatfin/i18n_extra_dialogs.py \
+    /usr/share/floatfin/i18n_extra_dialogs_ru_uk.py; do
     [[ -x "$file" ]] || continue
     python3 -m py_compile "$file" || fail "$file does not compile"
 done
