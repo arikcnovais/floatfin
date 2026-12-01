@@ -108,7 +108,7 @@ untouched; Floatfin changes appearance, the dock and a few sensible settings:
 - Night light off until you turn it on, screen blank after 5 minutes, suspend
   after 15 on AC.
 
-Everything is a normal GNOME setting: **Settings**, **GNOME Tweaks** and
+Everything is a normal GNOME setting: **Settings**, **Refine** and
 `gsettings` all work.
 
 ### Light, dark and auto
@@ -230,7 +230,7 @@ the same commands:
   same step;
 - top-bar layout;
 - performance mode and night light, with a temperature;
-- one-click access to GNOME Tweaks, Extensions, Flatseal, Extension Manager and
+- one-click access to Refine, Flatseal, Extension Manager and
   Disks.
 
 It reads and writes user settings only. It never asks for a password and never
@@ -345,15 +345,14 @@ Settings live in `~/.config/floatfin/` (`settings.conf`, plus
 The image favours simple, native GTK4 apps, because a desktop with one visual
 language is easier to use than a pile of toolkits:
 
-- **Every day**: Files, Console, Text Editor, Papers (PDF), Loupe (images),
-  Calculator, Characters, Clocks, Weather, Maps, Connections, Disks, System
-  Monitor, Software, Disk Usage, Firmware, Seahorse, File Roller, Simple Scan,
-  GParted, Firefox, Clapper, MPV, Celluloid, Transmission.
+- **Every day**: Files, Ptyxis, Text Editor, Papers (PDF), Loupe (images),
+  Calculator, Characters, Clocks, Weather, Maps, Connections, Disks, Software,
+  Disk Usage, Firmware, Seahorse, File Roller, Simple Scan, GParted, Firefox,
+  Clapper, MPV, Transmission.
 - **Productivity**: LibreOffice, Thunderbird, GIMP, Inkscape, OBS Studio,
   Snapshot.
-- **Immutable-system tools**: GNOME Tweaks, Extensions, Flatseal, Extension
-  Manager, Warehouse, Refine, Mission Center, Cockpit (browser at
-  `https://localhost:9090`).
+- **Immutable-system tools**: Refine, Extension Manager, Flatseal, Warehouse,
+  Mission Center, Cockpit (browser at `https://localhost:9090`).
 - **Terminal**: fish as the login shell, Starship, fastfetch, eza, bat, ripgrep,
   fd, fzf, zoxide, atuin, btop, helix, distrobox, podman.
 

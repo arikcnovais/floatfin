@@ -1,6 +1,6 @@
 # Floatfin GNOME defaults, read by every account through dconf.
 #
-# These are defaults, not locks: anything set with gsettings, GNOME Tweaks,
+# These are defaults, not locks: anything set with gsettings, Refine,
 # GNOME Settings or floatfin-material wins for the user. set-default-theme.sh
 # rewrites the theme and icon lines at build time with whatever actually
 # installed, so this file and /etc/gtk-*\/settings.ini never disagree.

@@ -54,6 +54,34 @@ modules:
         disable_unit docker.socket
 
         systemctl set-default graphical.target >/dev/null 2>&1 || true
+
+        # Two entries are installed but not meant for the app grid: Qt6
+        # Settings is a diagnostic for the Qt integration, and Helix is a
+        # terminal editor with its own `hx` command. Mark them NoDisplay
+        # instead of removing packages other things depend on.
+        hide_desktop_entry() {
+            local file
+            for file in "$@"; do
+                [[ -f "$file" ]] || continue
+                if grep -q '^NoDisplay=' "$file"; then
+                    sed -i 's/^NoDisplay=.*/NoDisplay=true/' "$file"
+                else
+                    printf '\nNoDisplay=true\n' >> "$file"
+                fi
+            done
+        }
+        hide_desktop_entry /usr/share/applications/qt6ct.desktop
+        hide_desktop_entry /usr/share/applications/Helix.desktop
+
+        # New app icons and desktop entries are copied in by the files module.
+        # Refresh the caches so a stale hicolor cache cannot hide them.
+        if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+            gtk-update-icon-cache -f -t /usr/share/icons/hicolor >/dev/null 2>&1 || true
+        fi
+        if command -v update-desktop-database >/dev/null 2>&1; then
+            update-desktop-database /usr/share/applications >/dev/null 2>&1 || true
+        fi
+
         echo "Floatfin service policy applied."
 
   - type: script

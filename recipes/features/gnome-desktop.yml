@@ -13,32 +13,34 @@ modules:
     install:
       skip-unavailable: true
       packages:
-        # GNOME's own settings, extension and appearance apps
-        - gnome-tweaks
-        - gnome-extensions-app
+        # GNOME's own settings and appearance apps. Tweaks and the Extensions
+        # app are deliberately absent: Refine and Extension Manager below
+        # cover the same ground without a second, older UI.
         - dconf
         - dconf-editor
         # Shell theme support: without User Themes there is no shell theme
         - gnome-shell-extension-user-theme
-        # Extensions that make GNOME work for a normal desktop
+        # Extensions that make GNOME work for a normal desktop. The background
+        # logo extension is not installed; the wallpaper should stand alone.
         - gnome-shell-extension-appindicator
         - gnome-shell-extension-dash-to-dock
         - gnome-shell-extension-caffeine
         - gnome-shell-extension-gsconnect
         - gnome-shell-extension-just-perfection
-        - gnome-shell-extension-background-logo
         - gnome-shell-extension-apps-menu
         - gnome-shell-extension-search-light
         # Simpler, GTK4 first-party applications
         - gnome-text-editor
-        - gnome-console
+        # Ptyxis replaces GNOME Console; both were being installed.
+        - ptyxis
         - gnome-calculator
         - gnome-characters
         - gnome-clocks
         - gnome-weather
         - gnome-maps
         - gnome-connections
-        - gnome-system-monitor
+        # Mission Center (Flatpak below) is the system monitor; the older
+        # gnome-system-monitor is not installed alongside it.
         - gnome-software
         - gnome-software-plugin-flatpak
         - nautilus
@@ -74,7 +76,9 @@ modules:
     notify: false
     system:
       install:
-        # Tweaking an immutable system from a GUI
+        # Tweaking an immutable system from a GUI. Refine replaces GNOME
+        # Tweaks, Extension Manager replaces the Extensions app, and Mission
+        # Center replaces GNOME System Monitor.
         - com.github.tchx84.Flatseal
         - com.mattjakeman.ExtensionManager
         - io.github.flattool.Warehouse

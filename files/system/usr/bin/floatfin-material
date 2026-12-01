@@ -93,6 +93,21 @@ def wallpapers() -> list[str]:
     )
 
 
+def action_row(title: str, subtitle: str, handler: object) -> Adw.ActionRow:
+    """A clickable row with a subtitle.
+
+    Adw.ButtonRow's subtitle property is not present in every libadwaita the
+    image may boot into, so use the older, guaranteed ActionRow instead.
+    """
+    row = Adw.ActionRow(title=title, subtitle=subtitle)
+    row.set_activatable(True)
+    row.connect("activated", handler)  # type: ignore[arg-type]
+    arrow = Gtk.Image.new_from_icon_name("go-next-symbolic")
+    arrow.add_css_class("dim-label")
+    row.add_suffix(arrow)
+    return row
+
+
 def gsettings_get(schema: str, key: str) -> str:
     try:
         result = subprocess.run(
@@ -110,6 +125,7 @@ def gsettings_get(schema: str, key: str) -> str:
 class Window(Adw.ApplicationWindow):
     def __init__(self, application: Adw.Application) -> None:
         super().__init__(application=application, title="Floatfin Appearance")
+        self.set_icon_name(APP_ID)
         self.set_default_size(560, 760)
 
         self.toast_overlay = Adw.ToastOverlay()
@@ -209,12 +225,11 @@ class Window(Adw.ApplicationWindow):
         choose.connect("activated", self._on_choose_wallpaper)
         group.add(choose)
 
-        recolor = Adw.ButtonRow(
-            title="Set it and recolour the desktop",
-            subtitle="Wallpaper and palette in one step",
-        )
-        recolor.connect("activated", self._on_wallpaper_and_colour)
-        group.add(recolor)
+        group.add(action_row(
+            "Set it and recolour the desktop",
+            "Wallpaper and palette in one step",
+            self._on_wallpaper_and_colour,
+        ))
 
         return group
 
@@ -268,10 +283,10 @@ class Window(Adw.ApplicationWindow):
         )
 
         for title, subtitle, candidates in (
-            ("GNOME Tweaks", "Fonts, startup apps, window controls", ["gnome-tweaks"]),
-            ("Extensions", "Turn extensions on or off", ["gnome-extensions-app"]),
+            ("Refine", "Fonts, startup apps and window controls",
+             ["page.tesk.Refine"]),
             ("Flatseal", "Manage Flatpak permissions", ["com.github.tchx84.Flatseal"]),
-            ("Extension Manager", "Install more extensions", ["com.mattjakeman.ExtensionManager"]),
+            ("Extension Manager", "Install and manage extensions", ["com.mattjakeman.ExtensionManager"]),
             ("Disks", "Partitions, SMART and images", ["gnome-disks", "gnome-disk-utility"]),
         ):
             row = Adw.ActionRow(title=title, subtitle=subtitle)

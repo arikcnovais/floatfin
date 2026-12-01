@@ -7,8 +7,10 @@
 #
 #   floatfin wallpaper list|current|set|next|random|default
 #   floatfin theme apply [image]     recolour everything from a wallpaper
+#   floatfin theme apply light|dark  same wallpaper, forced mode
 #   floatfin theme color <#RRGGBB>   recolour everything from one colour
 #   floatfin theme preset [name]     apply a shipped palette
+#   floatfin theme apply preset      same as above
 #   floatfin theme layout [name]     change the GNOME Shell top bar style
 #   floatfin theme mode dark|light|auto
 #   floatfin theme scheme <type>     matugen scheme (tonal-spot, vibrant...)
@@ -66,6 +68,7 @@ Usage: floatfin <command> [arguments]
 
 Appearance
   theme apply [image]     Recolour GTK3, GTK4 and the shell from a wallpaper
+                          (light or dark applies the current wallpaper in that mode)
   theme color <#RRGGBB>   Recolour from one colour instead of a wallpaper
   theme preset [name]     Apply a shipped palette; without a name, list them
   theme layout [name]     Change the top bar layout; without a name, list them
@@ -275,13 +278,27 @@ apply_generated_theme() {
 theme_apply() {
     local source="${1:-}" mode scheme
 
+    # Small conveniences so `theme apply light` and `theme apply preset` do
+    # what they look like they should instead of treating the word as a file.
+    case "$source" in
+        light | dark)
+            theme_mode "$source"
+            source=""
+            ;;
+        preset | presets | palette | palettes)
+            shift
+            theme_preset "${1:-}"
+            return 0
+            ;;
+    esac
+
     command -v matugen >/dev/null 2>&1 \
         || die "matugen is not installed; try: floatfin theme preset"
     [[ -r "$MATUGEN_CONFIG" ]] || die "missing $MATUGEN_CONFIG"
 
     ensure_user_theme
     source="${source:-$(current_wallpaper)}"
-    [[ -f "$source" ]] || die "image not found: $source"
+    [[ -f "$source" ]] || die "image not found: $source (for a shipped palette use: floatfin theme preset)"
 
     mode="$(state_get mode)"
     case "$mode" in
@@ -396,7 +413,7 @@ theme_update() {
 theme() {
     [[ $# -ge 1 ]] || die "usage: floatfin theme apply|color|preset|layout|mode|scheme|update"
     case "$1" in
-        apply | from-wallpaper) shift; theme_apply "${1:-}" ;;
+        apply | from-wallpaper) shift; theme_apply "$@" ;;
         color | colour) shift; theme_color "${1:-}" ;;
         preset | presets) shift; theme_preset "${1:-}" ;;
         layout | layouts) shift; theme_layout "${1:-}" ;;

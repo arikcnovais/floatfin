@@ -88,8 +88,7 @@ if command -v gnome-extensions >/dev/null 2>&1; then
         appindicatorsupport@rgcjonas.gmail.com \
         dash-to-dock@micxgx.gmail.com \
         caffeine@patapon.info \
-        just-perfection-desktop@just-perfection \
-        background-logo@fedorahosted.org; do
+        just-perfection-desktop@just-perfection; do
         if gnome-extensions list 2>/dev/null | grep -qx "$uuid"; then
             gnome-extensions enable "$uuid" >/dev/null 2>&1 || true
         fi

@@ -4,7 +4,7 @@
 # for the bigger suites so they update independently of the image.
 #
 # Deliberately absent: a second office suite, a second editor and a music
-# player. GNOME already has Text Editor, Console, Files, Papers, Loupe and
+# player. GNOME already has Text Editor, Ptyxis, Files, Papers, Loupe and
 # Clocks; anything duplicated is one more icon to explain on first boot.
 modules:
   - type: dnf
@@ -13,10 +13,10 @@ modules:
       packages:
         # Browser
         - firefox
-        # Media
+        # Media. Clapper is the GTK4 video player; mpv stays for the command
+        # line. Celluloid duplicated both and is not installed.
         - clapper
         - mpv
-        - celluloid
         - transmission-gtk
         # Files, archives and disks
         - p7zip
@@ -43,9 +43,9 @@ modules:
     notify: false
     system:
       install:
-        # Office and documents
+        # Office and documents. Papers is already in the image as an RPM, so
+        # there is no second Flatpak copy of the same app.
         - org.libreoffice.LibreOffice
-        - org.gnome.Papers
         # Mail and calendar
         - org.mozilla.Thunderbird
         # Creative

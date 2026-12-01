@@ -148,6 +148,24 @@ def markdown_to_pango(text: str) -> str:
     return "\n".join(out)
 
 
+def action_row(
+    title: str, subtitle: str, handler: object
+) -> Adw.ActionRow:
+    """A clickable row with a subtitle.
+
+    Adw.ButtonRow gained a subtitle only in newer libadwaita releases, so use an
+    ActionRow and its activated signal instead. That works on every version the
+    image supports and keeps the explanatory text.
+    """
+    row = Adw.ActionRow(title=title, subtitle=subtitle)
+    row.set_activatable(True)
+    row.connect("activated", handler)  # type: ignore[arg-type]
+    arrow = Gtk.Image.new_from_icon_name("go-next-symbolic")
+    arrow.add_css_class("dim-label")
+    row.add_suffix(arrow)
+    return row
+
+
 def guide_sections() -> list[tuple[str, str]]:
     try:
         text = GUIDE.read_text(encoding="utf-8")
@@ -257,6 +275,7 @@ class HelpWindow(Adw.Window):
 class Window(Adw.ApplicationWindow):
     def __init__(self, application: Adw.Application) -> None:
         super().__init__(application=application, title="Floatfin Control Centre")
+        self.set_icon_name(APP_ID)
         self.set_default_size(620, 780)
 
         self.overlay = Adw.ToastOverlay()
@@ -305,23 +324,21 @@ class Window(Adw.ApplicationWindow):
         check.connect("activated", self._on_check_updates)
         group.add(check)
 
-        install = Adw.ButtonRow(
-            title="Download and stage the update",
-            subtitle="Applies after a restart; the previous deployment is kept",
-        )
-        install.connect("activated", self._on_stage_update)
-        group.add(install)
+        group.add(action_row(
+            "Download and stage the update",
+            "Applies after a restart; the previous deployment is kept",
+            self._on_stage_update,
+        ))
 
         restart = Adw.ButtonRow(title="Restart…")
         restart.connect("activated", self._on_restart)
         group.add(restart)
 
-        rollback = Adw.ButtonRow(
-            title="Roll back to the previous deployment",
-            subtitle="Takes effect after a restart",
-        )
-        rollback.connect("activated", self._on_rollback)
-        group.add(rollback)
+        group.add(action_row(
+            "Roll back to the previous deployment",
+            "Takes effect after a restart",
+            self._on_rollback,
+        ))
 
         login = Adw.ActionRow(
             title="Login screen wallpaper",
@@ -359,12 +376,11 @@ class Window(Adw.ApplicationWindow):
         flatpak_update.connect("activated", self._on_flatpak_update)
         group.add(flatpak_update)
 
-        flatpak_clean = Adw.ButtonRow(
-            title="Remove unused Flatpak runtimes",
-            subtitle="Frees disk space without touching your apps",
-        )
-        flatpak_clean.connect("activated", self._on_flatpak_clean)
-        group.add(flatpak_clean)
+        group.add(action_row(
+            "Remove unused Flatpak runtimes",
+            "Frees disk space without touching your apps",
+            self._on_flatpak_clean,
+        ))
 
         return group
 

@@ -75,15 +75,15 @@ once, because GDM's files belong to another account.
 
 ## Applications
 
-Everyday apps are simple GTK4 apps: Files, Console, Text Editor, Papers, Loupe,
-Calculator, Clocks, Weather, Maps, Connections, Disks, System Monitor, Software,
-Seahorse and Simple Scan.
+Everyday apps are simple GTK4 apps: Files, Ptyxis, Text Editor, Papers, Loupe,
+Calculator, Clocks, Weather, Maps, Connections, Disks, Software, Seahorse and
+Simple Scan.
 
 Productivity and creative work: LibreOffice, Thunderbird, GIMP, Inkscape, OBS
 Studio and Snapshot.
 
-For an immutable system: GNOME Tweaks, Extensions, Flatseal, Extension Manager,
-Warehouse, Refine, Mission Center and Cockpit (https://localhost:9090).
+For an immutable system: Refine, Extension Manager, Flatseal, Warehouse,
+Mission Center and Cockpit (https://localhost:9090).
 
 ## Gaming and retrogaming
 

@@ -48,6 +48,7 @@ def seen_version() -> str:
 class NewsWindow(Adw.Window):
     def __init__(self, application: Adw.Application) -> None:
         super().__init__(application=application, title="What's new in Floatfin")
+        self.set_icon_name(APP_ID)
         self.set_default_size(620, 700)
 
         toolbar = Adw.ToolbarView()
@@ -111,6 +112,7 @@ class Application(Adw.Application):
 
         title = str(releases[0].get("title", "Floatfin news"))
         notification = Gio.Notification.new(title)
+        notification.set_icon(Gio.ThemedIcon.new(APP_ID))
         items = releases[0].get("items", [])
         if items:
             notification.set_body(str(items[0]))

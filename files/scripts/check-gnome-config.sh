@@ -115,6 +115,18 @@ grep -Fq "file://$WALLPAPER_FILE" "$DCONF_DIR/00-floatfin-gnome" \
     || fail "$DCONF_DIR/00-floatfin-gnome does not use $WALLPAPER_FILE"
 [[ -s "$PIXMAP" ]] || fail "$PIXMAP is missing or empty"
 [[ -s "$ANSI_LOGO" ]] || fail "$ANSI_LOGO is missing or empty"
+# Each tool has its own dog icon; the desktop entries point at these names.
+for icon in ControlCentre Material News; do
+    [[ -s "$ICONS_DIR/hicolor/48x48/apps/io.github.floatfin.$icon.png" ]] \
+        || fail "the Floatfin $icon icon is missing"
+done
+# These entries are installed for their commands, not for the app grid.
+for entry in qt6ct.desktop Helix.desktop; do
+    file="/usr/share/applications/$entry"
+    if [[ -f "$file" ]] && ! grep -qx 'NoDisplay=true' "$file"; then
+        fail "$file is not hidden from the app grid"
+    fi
+done
 # The desktop defaults name Comic Relief and Comic Mono; a missing file means
 # every app silently falls back to another face.
 for font in comic-relief/ComicRelief-Regular.ttf comic-relief/ComicRelief-Bold.ttf \

@@ -9,9 +9,14 @@
 # User Themes is required: GNOME Shell loads Material-Gnome as the shell theme
 # only through it.
 [org/gnome/shell]
-enabled-extensions=['user-theme@gnome-shell-extensions.gcampax.github.com', 'appindicatorsupport@rgcjonas.gmail.com', 'dash-to-dock@micxgx.gmail.com', 'caffeine@patapon.info', 'just-perfection-desktop@just-perfection', 'background-logo@fedorahosted.org']
+enabled-extensions=['user-theme@gnome-shell-extensions.gcampax.github.com', 'appindicatorsupport@rgcjonas.gmail.com', 'dash-to-dock@micxgx.gmail.com', 'caffeine@patapon.info', 'just-perfection-desktop@just-perfection']
+
+# The background-logo extension stamps a distribution logo over the wallpaper.
+# Floatfin ships its own wallpaper, so keep the extension off even if the base
+# image happens to install it.
+disabled-extensions=['background-logo@fedorahosted.org']
 
 # A dock that makes sense on first boot: the apps a normal day starts with.
 # Missing entries are ignored by GNOME, so a Flatpak that has not finished
 # installing yet cannot break the dock.
-favorite-apps=['firefox.desktop', 'org.gnome.Nautilus.desktop', 'org.gnome.Console.desktop', 'org.gnome.TextEditor.desktop', 'org.gnome.Papers.desktop', 'org.libreoffice.LibreOffice.desktop', 'com.obsproject.Studio.desktop', 'com.heroicgameslauncher.hgl.desktop', 'org.gnome.Software.desktop', 'io.github.flattool.Warehouse.desktop']
+favorite-apps=['firefox.desktop', 'org.gnome.Nautilus.desktop', 'org.gnome.Ptyxis.desktop', 'org.gnome.TextEditor.desktop', 'org.gnome.Papers.desktop', 'org.libreoffice.LibreOffice.desktop', 'com.obsproject.Studio.desktop', 'com.heroicgameslauncher.hgl.desktop', 'org.gnome.Software.desktop', 'io.github.flattool.Warehouse.desktop']

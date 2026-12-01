@@ -46,12 +46,12 @@ launcher, the boot splash, the login screen and the fastfetch card.
 | :--- | :--- |
 | Desktop | GNOME on Wayland, GDM, User Themes, Dash to Dock, AppIndicator, Caffeine, Just Perfection, GSConnect |
 | Look | Material GNOME theme, Tela Circle icons, Comic Relief and Comic Mono fonts, matugen, `floatfin-material` (GTK4) |
-| Day to day | Files, Console, Text Editor, Papers, Loupe, Calculator, Clocks, Weather, Maps, Disks, Firefox, Transmission |
+| Day to day | Files, Ptyxis, Text Editor, Papers, Loupe, Calculator, Clocks, Weather, Maps, Disks, Firefox, Transmission |
 | Work | LibreOffice, Thunderbird, GIMP, Inkscape, OBS Studio, Snapshot |
 | Games | Steam, GameMode, Gamescope, MangoHud (including 32-bit), Vulkan tools, Heroic, Lutris, Bottles, ProtonUp-Qt, GOverlay |
 | Old consoles | RetroArch with its core downloader |
 | Slow laptops | zram swap, earlyoom, power profiles, thermal daemon, performance mode |
-| System stuff | Floatfin Control Centre (updates, rollback, firewall, Flatpaks, services, login-screen wallpaper, offline guide), Floatfin News, GNOME Tweaks, Extensions, Flatseal, Extension Manager, Warehouse, Refine, Mission Center, Cockpit |
+| System stuff | Floatfin Control Centre (updates, rollback, firewall, Flatpaks, services, login-screen wallpaper, offline guide), Floatfin News, Refine, Extension Manager, Flatseal, Warehouse, Mission Center, Cockpit |
 | Shell | fish as the login shell, Starship, fastfetch, eza, bat, ripgrep, fzf, zoxide, atuin, helix, btop |
 
 ## Two channels
@@ -106,7 +106,7 @@ floatfin news                   # what changed in this image
 floatfin gdm apply              # put your wallpaper on the login screen
 ```
 
-GNOME Tweaks, Extensions, Flatseal and Mission Center are installed for
+Refine, Extension Manager, Flatseal and Mission Center are installed for
 everything else. `floatfin help` lists every command, and
 `/usr/share/floatfin/keybinds.txt` lists the shortcuts.
 

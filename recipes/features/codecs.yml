@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=https://schema.blue-build.org/module-stage-list-v1.json
 # Patent-free Fedora packages cannot decode H.264/H.265/AAC and cannot use
 # hardware video decode. RPM Fusion supplies the replacements used by Firefox,
-# Celluloid, MPV and the GStreamer stack.
+# Clapper, MPV and the GStreamer stack.
 #
 # `allow-erasing` is required because the freeworld packages replace Fedora's
 # `libavcodec-free`/`ffmpeg-free` packages in the same transaction.

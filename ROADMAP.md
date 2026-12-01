@@ -37,9 +37,9 @@ schedules, package availability and hardware testing can change the order.
 
 - GNOME on Wayland with GDM. Universal Blue's codecs, RPM Fusion, controller
   rules and automatic updates come from the base.
-- User Themes, Dash to Dock, AppIndicator, Caffeine, GSConnect, Just Perfection
-  and background-logo are installed as Fedora packages and enabled on first
-  login.
+- User Themes, Dash to Dock, AppIndicator, Caffeine, GSConnect and Just
+  Perfection are installed as Fedora packages and enabled on first login. The
+  background-logo extension is left disabled so the wallpaper stands alone.
 - dconf defaults set the Material theme, Tela Circle icons, dark mode, fonts,
   touchpad behaviour, the dock and the favourites. Nothing is locked.
 - `floatfin-theme-setup.service` copies the theme into `~/.themes`, links the
@@ -70,12 +70,12 @@ schedules, package availability and hardware testing can change the order.
 
 ### Applications
 
-- Everyday apps are GTK4: Files, Console, Text Editor, Papers, Loupe, Clocks,
+- Everyday apps are GTK4: Files, Ptyxis, Text Editor, Papers, Loupe, Clocks,
   Weather, Maps, Connections, Disks.
 - Productivity and creative work: LibreOffice, Thunderbird, GIMP, Inkscape, OBS
   Studio, Snapshot.
-- Immutable-system tools: GNOME Tweaks, Extensions, Flatseal, Extension
-  Manager, Warehouse, Refine, Mission Center, Cockpit.
+- Immutable-system tools: Refine, Extension Manager, Flatseal, Warehouse,
+  Mission Center, Cockpit.
 - fish is the login shell, with Starship, fastfetch and the modern CLI set.
 
 ### Gaming and low-end hardware
