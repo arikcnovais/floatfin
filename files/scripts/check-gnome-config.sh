@@ -18,6 +18,8 @@ GTK4_FILE="${GTK4_FILE:-/etc/gtk-4.0/settings.ini}"
 GDM_HELPER="${GDM_HELPER:-/usr/libexec/floatfin/gdm-wallpaper}"
 GDM_DCONF="${GDM_DCONF:-/etc/dconf/db/gdm.d/01-floatfin-login}"
 WALLPAPER_FILE="${WALLPAPER_FILE:-/usr/share/backgrounds/floatfin/minimal-lake-vector-art.jpg}"
+WALLPAPER_DIR="${WALLPAPER_DIR:-/usr/share/backgrounds/floatfin}"
+BACKGROUNDS_XML="${BACKGROUNDS_XML:-/usr/share/gnome-background-properties/floatfin.xml}"
 PIXMAP="${PIXMAP:-/usr/share/pixmaps/floatfin.png}"
 ANSI_LOGO="${ANSI_LOGO:-/usr/share/floatfin/logo.ansi}"
 FONTS_DIR="${FONTS_DIR:-/usr/share/fonts/floatfin}"
@@ -113,6 +115,40 @@ fi
 [[ -r "$WALLPAPER_FILE" ]] || fail "$WALLPAPER_FILE is missing"
 grep -Fq "file://$WALLPAPER_FILE" "$DCONF_DIR/00-floatfin-gnome" \
     || fail "$DCONF_DIR/00-floatfin-gnome does not use $WALLPAPER_FILE"
+
+# GNOME Settings reads the wallpaper picker from this XML. Every entry has to
+# point at a file that exists, or the picker shows a blank tile.
+[[ -r "$BACKGROUNDS_XML" ]] || fail "$BACKGROUNDS_XML is missing"
+if [[ -r "$BACKGROUNDS_XML" ]]; then
+    python3 - "$BACKGROUNDS_XML" "$WALLPAPER_DIR" <<'PY' || fail "$BACKGROUNDS_XML is not a usable wallpaper list"
+import sys
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+xml, wallpaper_dir = sys.argv[1], Path(sys.argv[2])
+entries = ET.parse(xml).getroot().findall("wallpaper")
+if not entries:
+    raise SystemExit(f"{xml}: no wallpapers")
+for entry in entries:
+    filename = entry.findtext("filename")
+    if not filename:
+        raise SystemExit(f"{xml}: a wallpaper has no filename")
+    path = Path(filename)
+    if not path.is_file() and not (wallpaper_dir / path.name).is_file():
+        raise SystemExit(f"{xml}: missing {filename}")
+if not any(wallpaper_dir.iterdir()):
+    raise SystemExit(f"{wallpaper_dir}: no wallpapers")
+PY
+fi
+
+# The distribution wallpaper packages would put Fedora and GNOME galleries
+# back into Settings, so the image must not contain them.
+if command -v rpm >/dev/null 2>&1; then
+    if rpm -qa | grep -Eq '^(desktop-backgrounds-gnome|fedora-workstation-backgrounds|gnome-backgrounds|f[0-9]+-backgrounds)'; then
+        fail "a Fedora or GNOME wallpaper package is still installed"
+    fi
+fi
+
 [[ -s "$PIXMAP" ]] || fail "$PIXMAP is missing or empty"
 [[ -s "$ANSI_LOGO" ]] || fail "$ANSI_LOGO is missing or empty"
 # Each tool has its own dog icon; the desktop entries point at these names.

@@ -1,9 +1,11 @@
 # yaml-language-server: $schema=https://schema.blue-build.org/module-stage-list-v1.json
-# The GNOME session itself comes from silverblue-main, so nothing here replaces
-# a Fedora package. This layer adds the pieces the Floatfin defaults and the
-# Material theme need: the tweak apps, the User Themes extension (GNOME Shell
-# loads a custom stylesheet only through it), the extensions that make a stock
-# GNOME usable for gaming and everyday work, and the portal that GNOME needs.
+# The GNOME session itself comes from silverblue-main. This layer adds the
+# pieces the Floatfin defaults and the Material theme need: the tweak apps, the
+# User Themes extension (GNOME Shell loads a custom stylesheet only through
+# it), the extensions that make a stock GNOME usable for gaming and everyday
+# work, and the portal that GNOME needs.
+# The distribution wallpapers are removed on purpose; the picker is filled from
+# /usr/share/backgrounds/floatfin by files/system/usr/share/gnome-background-properties.
 #
 # `skip-unavailable` is deliberate: extension package names move between Fedora
 # releases, and one missing extension must not stop the image from building.
@@ -71,6 +73,14 @@ modules:
         - gvfs-smb
         - gvfs-afc
         - gvfs-gphoto2
+    remove:
+      packages:
+        # Stock Fedora and GNOME wallpapers. Floatfin supplies its own set and
+        # an XML picker list, so keeping these would only add a second gallery.
+        - desktop-backgrounds-gnome
+        - fedora-workstation-backgrounds
+        - gnome-backgrounds
+        - f*-backgrounds-*
 
   - type: default-flatpaks@v1
     notify: false
