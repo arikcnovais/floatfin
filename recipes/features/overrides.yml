@@ -49,6 +49,9 @@ modules:
         # Every login: clear the "log out to finish" marker once the new session
         # has loaded the stylesheet, so the banner cannot outlive its change.
         systemctl --global enable floatfin-session-refresh.service >/dev/null 2>&1 || true
+        # Every session: follow the accent picked in GNOME Settings, so the
+        # palette never lags behind the colour the user chose there.
+        systemctl --global enable floatfin-accent.service >/dev/null 2>&1 || true
 
         # Nothing in Floatfin waits for the network during boot
         disable_unit NetworkManager-wait-online.service
@@ -95,6 +98,11 @@ modules:
       # Comic Relief for the interface and Comic Mono for code; neither is in
       # Fedora, so they come from upstream at build time.
       - install-fonts.sh
+      # The PS1 boot film's frames. They are GPL-3.0 art, so they are fetched
+      # from the pinned upstream commit instead of being vendored in this
+      # Apache-2.0 repository. This has to run before the initramfs module,
+      # which copies the theme directory into the image.
+      - install-ps1-theme.sh
       # Material-Gnome GTK and icon defaults, chosen from whatever installed.
       - set-default-theme.sh
       # Background jobs an immutable GNOME desktop does not need.

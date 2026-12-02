@@ -95,6 +95,15 @@ if command -v gnome-extensions >/dev/null 2>&1; then
     done
 fi
 
+# First palette
+#
+# Nothing has been chosen yet, so generate one now: the wallpaper's colours when
+# matugen can read it, and the shipped preset when it cannot. The appearance app
+# shows the result, so the first window is not bare Adwaita.
+if command -v floatfin >/dev/null 2>&1; then
+    floatfin theme ensure >/dev/null 2>&1 || say "the first palette could not be generated"
+fi
+
 # Flatpak
 #
 # Flatpak apps resolve themes themselves when the sandbox can read the config

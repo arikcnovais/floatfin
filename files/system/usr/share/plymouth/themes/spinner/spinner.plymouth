@@ -14,8 +14,8 @@ Description[uk]=Темна заставка із собакою Floatfin та і
 ModuleName=two-step
 
 [two-step]
-Font=Cantarell 12
-TitleFont=Cantarell Light 30
+Font=Comic Relief 12
+TitleFont=Comic Relief 30
 ImageDir=/usr/share/plymouth/themes/spinner
 DialogHorizontalAlignment=.5
 DialogVerticalAlignment=.382
@@ -30,7 +30,7 @@ TransitionDuration=0.0
 BackgroundStartColor=0x1c1f22
 BackgroundEndColor=0x0b0c0e
 ProgressBarBackgroundColor=0x2c3035
-ProgressBarForegroundColor=0xa9d18e
+ProgressBarForegroundColor=0x6f9bff
 MessageBelowAnimation=true
 
 [boot-up]

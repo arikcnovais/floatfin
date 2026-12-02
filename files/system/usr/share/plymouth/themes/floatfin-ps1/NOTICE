@@ -1,0 +1,48 @@
+Floatfin (PS1) boot splash
+==========================
+
+This theme is a separate, GPL-3.0-or-later component of the Floatfin image. The
+rest of Floatfin is Apache-2.0; this directory is not, and the two licences are
+kept apart deliberately:
+
+  floatfin-ps1.script   GPL-3.0-or-later, derived from MrE8065/PSLinux
+  frames/*.png          GPL-3.0-or-later, from MrE8065/PSLinux (not in this
+                        repository; fetched at build time by
+                        files/scripts/install-ps1-theme.sh)
+  COPYING               the full GPL-3.0 text that covers both
+
+Origin
+------
+
+  https://github.com/MrE8065/PSLinux
+  commit c0fdab4a382cc0ebe5ac625b8fb02f02dc0d7ed6 (2025-09-01)
+  "PS1 style plymouth boot animation", author MrE8065
+
+That project's own README credits its script to a template from
+https://github.com/adi1090x/plymouth-themes, so that attribution travels with it.
+
+Why the art is downloaded instead of committed here
+---------------------------------------------------
+
+Apache-2.0 and GPL-3.0 can be distributed together (Apache-2.0 is compatible
+with GPL-3.0, and the combined image is a collection of separately licensed
+parts), but Apache-2.0 code cannot absorb GPL-3.0 files into its own licence.
+Vendoring 73 MB of GPL-3.0 frames into an Apache-2.0 repository would blur that
+line for every later contributor. The frames are therefore fetched from the
+pinned upstream commit at build time, installed next to this notice, and the
+image ships the GPL-3.0 text in /usr/share/licenses/floatfin-ps1. The GPL source
+for the frames is that repository at that commit; the GPL source for the script
+is floatfin-ps1.script itself, which ships here in full.
+
+Local changes (all in floatfin-ps1.script, all GPL-3.0-or-later)
+---------------------------------------------------------------
+
+  * Frames load on demand instead of all 220 being preloaded and scaled to the
+    screen: upstream needs ~0.9 GiB at 1366x768 and ~1.7 GiB at 1080p of texture
+    in the initramfs, and the film plays once, so one frame at a time gives the
+    same picture for a few megabytes.
+  * Password and question prompts are redrawn and cleared; upstream assigns
+    through a NULL array and leaves backspaced bullets on screen.
+  * Prompt text is set in Comic Relief, the Floatfin interface font.
+
+The frames themselves are unmodified.

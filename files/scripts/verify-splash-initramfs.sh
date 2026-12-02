@@ -7,6 +7,9 @@
 # or a text console. Failing the build here is cheaper than finding out on boot.
 set -euo pipefail
 
+EXPECTED_THEME="${FLOATFIN_SPLASH_THEME:-floatfin-ps1}"
+THEMES_DIR="${FLOATFIN_THEMES_DIR:-/usr/share/plymouth/themes}"
+
 shopt -s nullglob
 # Fedora's dracut still writes /boot/initramfs-<kver>.img when /boot is a real
 # mount, but inside an image build it writes the kernel's own copy under
@@ -49,23 +52,54 @@ for image in "${images[@]}"; do
         continue
     fi
     echo "  theme: ${theme}"
-    if [[ "${theme}" != "floatfin" ]]; then
-        echo "${image}: the initramfs still boots ${theme}, not floatfin" >&2
+    if [[ "${theme}" != "${EXPECTED_THEME}" ]]; then
+        echo "${image}: the initramfs still boots ${theme}, not ${EXPECTED_THEME}" >&2
         status=1
     fi
 
+    # Which plugin the theme needs decides which files have to be inside the
+    # image: a script theme draws the screen from its own pictures, a two-step
+    # theme needs the spinner set Fedora's plugin loads by name.
+    descriptor="${THEMES_DIR}/${theme}/${theme}.plymouth"
+    module=""
+    if [[ -r "${descriptor}" ]]; then
+        module="$(sed -n 's/^ *ModuleName *= *\([^ ]*\).*/\1/p' "${descriptor}" | head -1)"
+    fi
+    if [[ -z "${module}" ]]; then
+        echo "${image}: ${descriptor} is missing or has no ModuleName" >&2
+        status=1
+        continue
+    fi
+    echo "  plugin: ${module}"
+
+    assets=("usr/share/plymouth/themes/${theme}/${theme}.plymouth")
+    case "${module}" in
+        script)
+            # The film loads frames/progress-N.png by number, so both ends of
+            # the set are checked: the script silently keeps the last picture if
+            # a frame is absent, which looks like a frozen splash.
+            assets+=(
+                "usr/share/plymouth/themes/${theme}/${theme}.script"
+                "usr/share/plymouth/themes/${theme}/frames/progress-0.png"
+                "usr/share/plymouth/themes/${theme}/frames/progress-219.png"
+            )
+            ;;
+        two-step)
+            # lock.png, entry.png and bullet.png are what two-step loads before
+            # it will show anything; throbber-* is the boot spinner.
+            assets+=(
+                "usr/share/plymouth/themes/${theme}/watermark.png"
+                "usr/share/plymouth/themes/${theme}/lock.png"
+                "usr/share/plymouth/themes/${theme}/entry.png"
+                "usr/share/plymouth/themes/${theme}/bullet.png"
+                "usr/share/plymouth/themes/${theme}/animation-0001.png"
+                "usr/share/plymouth/themes/${theme}/throbber-0001.png"
+            )
+            ;;
+    esac
+
     listing="$(lsinitrd "${image}" 2>/dev/null || true)"
-    # lock.png, entry.png and bullet.png are what two-step loads before it will
-    # show anything: without them plymouth drops the theme and paints its text
-    # splash. throbber-* is the boot spinner, animation-* the end animation.
-    for path in \
-        "usr/share/plymouth/themes/${theme}/${theme}.plymouth" \
-        "usr/share/plymouth/themes/${theme}/watermark.png" \
-        "usr/share/plymouth/themes/${theme}/lock.png" \
-        "usr/share/plymouth/themes/${theme}/entry.png" \
-        "usr/share/plymouth/themes/${theme}/bullet.png" \
-        "usr/share/plymouth/themes/${theme}/animation-0001.png" \
-        "usr/share/plymouth/themes/${theme}/throbber-0001.png"; do
+    for path in "${assets[@]}"; do
         if has_path "${path}" "${listing}"; then
             echo "  present: ${path}"
         else
@@ -75,13 +109,19 @@ for image in "${images[@]}"; do
     done
 
     plugin=""
-    for candidate in "usr/lib64/plymouth/two-step.so" "usr/lib/plymouth/two-step.so"; do
+    for candidate in \
+        "usr/lib64/plymouth/${module}.so" \
+        "usr/lib/plymouth/${module}.so" \
+        "usr/lib/x86_64-linux-gnu/plymouth/${module}.so" \
+        "usr/lib/aarch64-linux-gnu/plymouth/${module}.so"; do
         has_path "${candidate}" "${listing}" && plugin="${candidate}" && break
     done
     if [[ -n "${plugin}" ]]; then
         echo "  present: ${plugin}"
     else
-        echo "${image}: missing the two-step plugin (usr/lib64 or usr/lib)" >&2
+        # plymouth-populate-initrd exits non-zero when the plugin is missing and
+        # dracut keeps going, so the image ends up with no theme at all.
+        echo "${image}: missing the ${module} plugin (usr/lib64, usr/lib or the multiarch lib directory)" >&2
         status=1
     fi
 done

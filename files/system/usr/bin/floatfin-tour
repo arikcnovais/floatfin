@@ -42,6 +42,13 @@ STATE_FILE = CONFIG_DIR / "settings.conf"
 MARKER = CONFIG_DIR / "tour.done"
 
 MODES = ["Follow the system", "Dark", "Light"]
+LAYOUTS = (
+    ("gnome", "GNOME", "A compact dock that hides itself; buttons on the right"),
+    ("macos", "macOS", "Dock always visible along the bottom; buttons on the left"),
+    ("windows", "Windows", "A full-width taskbar that stays visible (Dash to Panel)"),
+    ("tiling", "Tiling", "Edge tiling and snap layouts (Tiling Assistant)"),
+    ("android", "Android", "A tall floating dock, no window buttons"),
+)
 MODE_VALUES = {0: "auto", 1: "dark", 2: "light"}
 EXTENSIONS = (
     ("user-theme", "User Themes", "Loads the Material shell stylesheet"),
@@ -228,6 +235,7 @@ class Window(Adw.ApplicationWindow):
         self._add_page("model", self._model_page())
         self._add_page("apps", self._apps_page())
         self._add_page("colours", self._colours_page())
+        self._add_page("layout", self._layout_page())
         self._add_page("speed", self._speed_page())
         self._add_page("extensions", self._extensions_page())
         self._add_page("finish", self._finish_page())
@@ -383,6 +391,49 @@ class Window(Adw.ApplicationWindow):
 
         page.add(group)
         return page
+
+    def _layout_page(self) -> Gtk.Widget:
+        """Pick the shape once, here, instead of hunting for it later.
+
+        Each shape is an extension switch plus a few settings, so the tour calls
+        the same `floatfin appearance layout` the terminal and Appearance use.
+        """
+        page = Adw.PreferencesPage()
+        group = Adw.PreferencesGroup(
+            title=_("Desktop layout"),
+            description="Pick the shape you already know. The dock changes now. "
+            "Dash to Panel and Tiling Assistant ship turned off, and only the "
+            "shape that needs one switches it on.",
+        )
+
+        self.layout_buttons: dict[str, Gtk.Button] = {}
+        current = state_get("desktop_layout")
+        for name, title, subtitle in LAYOUTS:
+            row = Adw.ActionRow(title=title, subtitle=subtitle)
+            button = Gtk.Button(
+                label=_("In use") if name == current else _("Apply"),
+                valign=Gtk.Align.CENTER,
+            )
+            button.add_css_class("flat")
+            button.set_sensitive(name != current)
+            button.connect("clicked", self._on_apply_layout, name)
+            row.add_suffix(button)
+            row.set_activatable_widget(button)
+            group.add(row)
+            self.layout_buttons[name] = button
+
+        page.add(group)
+        return page
+
+    def _on_apply_layout(self, _button: Gtk.Button, name: str) -> None:
+        ok, output = run("appearance", "layout", name)
+        if not ok:
+            self.notify(output.splitlines()[-1] if output else "the layout did not apply")
+            return
+        self.notify(_("Desktop layout: {value}").format(value=name))
+        for other, button in self.layout_buttons.items():
+            button.set_label(_("In use") if other == name else _("Apply"))
+            button.set_sensitive(other != name)
 
     def _speed_page(self) -> Gtk.Widget:
         page = Adw.PreferencesPage()

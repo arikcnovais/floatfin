@@ -133,20 +133,52 @@ asks for authorisation through the normal polkit dialog when it installs.
 
 ## The boot splash
 
-The Fedora spinner is gone. `floatfin` is a Plymouth theme built on the same
-two-step module, with the dog as a white silhouette in a flat circle, a spinner
-made of mint, cyan and lavender dots, and a ring that fills during updates and
-system upgrades. It is set in `/etc/plymouth/plymouthd.conf`, so it is used by
-the initramfs as well as the shutdown screen.
+The boot screen is a PS1-style film: 220 frames drawn over a black screen, from
+[MrE8065/PSLinux](https://github.com/MrE8065/PSLinux). It runs on Plymouth's
+`script` plugin instead of `two-step`, so the image installs
+`plymouth-plugin-script` (on Ubuntu the same plugin ships inside
+`plymouth-themes`). It is set in `/etc/plymouth/plymouthd.conf`, which means the
+same film runs in the initramfs and on the shutdown screen.
 
-The theme ships the same asset set as Fedora's spinner theme, because the
-plugin drops a theme it cannot fully load and paints its text splash instead —
-the grey screen with three dots. That means a boot spinner (`throbber-*.png`),
-and `lock.png`, `entry.png` and `bullet.png` for the password prompt, all in
-our own art. The `spinner` theme keeps a copy of the whole set and its own
-`spinner.plymouth`, so selecting it is a working fallback rather than a black
-screen. The colours come from the theme: edit `floatfin.plymouth` and run
-`dracut -f` to rebuild the initramfs.
+Two things about that film matter at boot. Its frames are full-screen pictures,
+so upstream's script preloads all 220 of them and scales each to the screen:
+about 0.9 GiB of texture at 1366x768 and 1.7 GiB at 1080p, allocated before the
+root filesystem exists. Floatfin loads the frame that is due and keeps one, which
+is the same film in a few megabytes. The password and question prompts were
+rebuilt as well: upstream assigns through an empty array and leaves backspaced
+bullets on screen, which can take the script down in the middle of a LUKS
+prompt. The pictures themselves are unmodified.
+
+### Licences
+
+The film is GPL-3.0-or-later and Floatfin is Apache-2.0. The two can ship in one
+image, but Apache-2.0 cannot absorb GPL-3.0 files, so the 73 MB of frames are not
+committed here. `files/scripts/install-ps1-theme.sh` downloads the pinned
+upstream commit at build time, the small adapted script ships in
+`floatfin-ps1/` with its `COPYING` and `NOTICE`, and the image installs the
+licence under `/usr/share/licenses/floatfin-ps1`. The `NOTICE` lists every local
+change, so the GPL source for the script is the file itself.
+
+### The other splash
+
+The two-step splash is still installed as `floatfin`: the dog as a white
+silhouette in a flat circle, a spinner of blue, cyan and periwinkle dots, and a
+ring that fills during updates and system upgrades. Green is the app mark, so the
+splash takes the blue this project already uses for the Fedora logo slot; its
+prompts are set in Comic Relief with Comic Mono for status lines, the same faces
+the desktop uses, which is why the fonts have to be installed before the
+initramfs module runs. Because that plugin drops any theme it cannot fully load
+(the grey screen with three dots), it ships Fedora's whole asset set in our own
+art — `throbber-*.png`, `lock.png`, `entry.png`, `bullet.png` — and `spinner`
+keeps a copy of it, so selecting either is a working screen rather than a black
+one.
+
+To change what boots, select a theme and rebuild the initramfs:
+
+```bash
+plymouth-set-default-theme -R floatfin-ps1   # the film (default)
+plymouth-set-default-theme -R floatfin       # the dog splash
+```
 
 ## Languages
 
@@ -289,14 +321,37 @@ floatfin appearance layout reset        # back to the image default
 | :--- | :--- | :--- |
 | `gnome` | bottom, hides itself, centred icons | right |
 | `macos` | bottom, always visible, larger icons | left |
-| `windows` | full-width bottom taskbar, left-aligned | right |
+| `windows` | full-width bottom taskbar that never hides, left-aligned | right |
+| `tiling` | compact bottom dock, plus Tiling Assistant's edge tiling | right |
 | `android` | tall floating dock, biggest icons | none |
 
 The dock changes immediately; the button layout applies to the next window.
 Every value is a normal `gsettings` key (`org.gnome.shell.extensions.dash-to-dock`,
 `org.gnome.desktop.wm.preferences button-layout`), so Refine or GNOME Settings
-can still change one detail without losing the rest. **Appearance → Layouts**
-has the same four choices with a description each.
+can still change one detail without losing the rest. **Appearance → Desktop**
+has the same five choices with a description each, and the setup tour asks once.
+
+The layout is also an extension decision. Dash to Dock, Dash to Panel and Tiling
+Assistant all ship turned off, because each of them draws or claims part of the
+screen and two taskbars at once is what makes a "layout" feel broken. Choosing a
+shape switches on the one it needs and switches the others off; `windows` uses
+Dash to Panel, whose taskbar is full-width and never hides, and `tiling` uses
+Tiling Assistant, the tiler that still supports GNOME 51 (Forge and Pop Shell
+stop at 50, so they are not offered).
+
+### The top bar
+
+The shell stylesheet is the theme's, with one override appended:
+`/usr/share/floatfin/shell/floatfin.css` draws GNOME's floating bar — a rounded
+surface in the palette, `#panel` with a margin — and removes the capsule, border
+and radius the theme puts behind every panel button. It is appended to
+`gnome-shell.css` *and* to the matugen template that regenerates it, so a
+recolour keeps the bar instead of restoring the pills, and it is installed as
+both the `floatfin` layout and `layouts/active-layout.css`.
+
+The GNOME accent colour is followed too: `floatfin-accent.service` monitors
+`org.gnome.desktop.interface accent-color` and regenerates the palette when the
+picker in GNOME Settings changes, in the mode the session is showing.
 
 ## The Floatfin apps
 
@@ -395,13 +450,18 @@ ignore it and freezes the theme for the rest.
 **Floatfin Appearance** (`floatfin-material`) is a GTK4/libadwaita window over
 the same commands, with a category sidebar rather than one long scroll:
 
-- **Colours** — from the wallpaper, from a picked colour, or from a shipped
-  palette; the matugen scheme; the text contrast check.
-- **Wallpaper** — the shipped set or any image, with recolouring in the same
-  step.
-- **Desktop** — performance mode and night light, with a temperature.
-- **Layouts** — the four desktop layouts below, and the GNOME Shell top-bar
-  style.
+- **Wallpaper & colours** — one section, because they are one decision. The
+  page opens with a preview of the wallpaper actually in use, read from GNOME,
+  so a picture set elsewhere shows up here; then the shipped wallpapers or any
+  image, with recolouring in the same step; then the palette: follow the GNOME
+  accent colour, take it from the wallpaper, type a colour, choose the matugen
+  scheme, or fall back to a shipped preset when nothing has been chosen yet.
+  The text contrast check is here too.
+- **Desktop** — the five desktop layouts with a description each, the GNOME
+  Shell top-bar style, performance mode and night light with a temperature.
+- **Fonts** — the four slots GNOME Settings edits (interface, documents,
+  monospace, window titles) with a size each, plus the text scale. Any family
+  fontconfig knows is accepted, and Comic Relief and Comic Mono are installed.
 - **Tools** — the tour, a shell reload and one-click access to Refine, Flatseal,
   Extension Manager and Disks.
 
@@ -492,7 +552,10 @@ floatfin appearance show|mode|theme|icons|reset
 floatfin night on|off|toggle|set|show
 floatfin keyboard show|list|set|reset
 floatfin performance on|off|status
-floatfin appearance layout [gnome|macos|windows|android|reset]
+floatfin appearance layout [gnome|macos|windows|tiling|android|reset]
+floatfin appearance fonts show|list|set <slot> <family> [size]|scale <factor>
+floatfin appearance accent show|apply|set <name|#RRGGBB>
+floatfin theme ensure
 floatfin notes
 floatfin calculator
 floatfin clocks

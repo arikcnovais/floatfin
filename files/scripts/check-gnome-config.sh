@@ -61,6 +61,16 @@ for file in gtk-3.0/gtk.css gtk-4.0/gtk.css gtk-4.0/colors.css \
     [[ -r "$THEME_DIR/$file" ]] || fail "$THEME_DIR/$file is missing"
 done
 
+# The top bar is an override appended to the theme, not part of the upstream
+# archive: a build that installed the theme but not the override ships the
+# pill-per-button bar the theme draws.
+if [[ -r "$THEME_DIR/gnome-shell/gnome-shell.css" ]]; then
+    grep -q '#dashtopanelMainPanel' "$THEME_DIR/gnome-shell/gnome-shell.css" \
+        || fail "the shell stylesheet has no Floatfin top bar override"
+fi
+[[ -r "$THEME_DIR/gnome-shell/layouts/floatfin.css" ]] \
+    || fail "the floatfin top bar layout is missing"
+
 if [[ -d "$PRESETS_DIR" ]]; then
     count="$(find "$PRESETS_DIR" -maxdepth 1 -name '*.json' | wc -l)"
     (( count > 0 )) || fail "$PRESETS_DIR has no preset palettes"
@@ -86,6 +96,15 @@ fi
 [[ -d "$ICONS_DIR/Papirus-Dark" || -d "$ICONS_DIR/Papirus" ]] \
     || warn "Papirus is not installed either; icons fall back to Adwaita"
 
+# Desktop layouts are extension switches, so the two shapes that need a package
+# are only useful when it is installed. A missing one is a warning, not a
+# failure: the layout falls back to the dock and says so.
+EXTENSIONS_DIR="${EXTENSIONS_DIR:-/usr/share/gnome-shell/extensions}"
+for uuid in dash-to-panel@jderose9.github.com tiling-assistant@leleat-on-github; do
+    [[ -d "$EXTENSIONS_DIR/$uuid" ]] \
+        || warn "the $uuid extension is not installed; that layout falls back"
+done
+
 # GTK settings point at something that exists
 
 for file in "$GTK3_FILE" "$GTK4_FILE"; do
@@ -110,9 +129,11 @@ for file in "$APP" "$CENTRE" "$NEWS" "$TOUR" "$CALCULATOR" "$CLOCKS" \
     "$NOTES" "$WEBAPPS" "$CLI" "$GDM_HELPER" "$WEBAPP_LAUNCH" \
     "$LIBEXEC_DIR/theme-setup" "$LIBEXEC_DIR/set-default-shell" \
     "$LIBEXEC_DIR/session-refresh" "$LIBEXEC_DIR/waydroid-setup" \
-    "$LIBEXEC_DIR/tour-autostart"; do
+    "$LIBEXEC_DIR/tour-autostart" "$LIBEXEC_DIR/accent-watch"; do
     [[ -x "$file" ]] || fail "$file is missing or not executable"
 done
+[[ -r "$UNIT_DIR/floatfin-accent.service" ]] \
+    || fail "$UNIT_DIR/floatfin-accent.service is missing; the accent is not followed"
 for file in "$GDM_HELPER" "$LIBEXEC_DIR/session-refresh" \
     "$LIBEXEC_DIR/waydroid-setup" "$LIBEXEC_DIR/tour-autostart" \
     "$WEBAPP_LAUNCH"; do
@@ -184,6 +205,29 @@ done
 # The splash is a theme of its own now: a missing theme file or frame list
 # leaves the machine on a text console for the whole boot.
 PLYMOUTH="${PLYMOUTH_DIR:-/usr/share/plymouth/themes}"
+
+# The boot screen is the PS1 film, a script-plugin theme. Its frames are GPL-3.0
+# art fetched at build time, so the install step is checked here too: a build
+# that skipped it would ship a descriptor and no pictures.
+PS1="$PLYMOUTH/floatfin-ps1"
+[[ -r "$PS1/floatfin-ps1.plymouth" ]] || fail "the PS1 boot theme is missing"
+[[ -r "$PS1/floatfin-ps1.script" ]] || fail "the PS1 boot script is missing"
+[[ -r "$PS1/COPYING" ]] || fail "the PS1 boot theme has no GPL text next to it"
+[[ -s "$PS1/frames/progress-0.png" && -s "$PS1/frames/progress-219.png" ]] \
+    || fail "the PS1 boot frames are missing (install-ps1-theme.sh did not run)"
+[[ -r "${LICENCE_DIR:-/usr/share/licenses}/floatfin-ps1/LICENSE" ]] \
+    || fail "the PS1 boot theme licence is not installed under /usr/share/licenses"
+GLIB_PLUGINS="${PLYMOUTH_PLUGIN_DIR:-/usr/lib64/plymouth}"
+PLUGIN=""
+for candidate in "$GLIB_PLUGINS/script.so" /usr/lib64/plymouth/script.so \
+    /usr/lib/plymouth/script.so /usr/lib/*-linux-gnu*/plymouth/script.so; do
+    [[ -e "$candidate" ]] && PLUGIN="$candidate" && break
+done
+[[ -n "$PLUGIN" ]] \
+    || fail "the plymouth script plugin is not installed; the PS1 splash cannot load"
+
+# The two-step splash stays installed as the fallback: selecting it with
+# plymouth-set-default-theme has to give a working screen, not a black one.
 SPLASH="$PLYMOUTH/floatfin"
 [[ -r "$SPLASH/floatfin.plymouth" ]] || fail "the Floatfin splash theme is missing"
 [[ -s "$SPLASH/watermark.png" ]] || fail "the splash watermark is missing"
@@ -206,8 +250,8 @@ done
 [[ -r "$PLYMOUTH/floatfin/floatfin.plymouth" ]] \
     || fail "the splash descriptor is not named after its directory"
 [[ -r "${PLYMOUTHD_DEFAULTS:-/usr/share/plymouth/plymouthd.defaults}" ]] \
-    && grep -q '^Theme=floatfin' "${PLYMOUTHD_DEFAULTS:-/usr/share/plymouth/plymouthd.defaults}" \
-    || fail "plymouthd.defaults does not select Floatfin"
+    && grep -q '^Theme=floatfin-ps1' "${PLYMOUTHD_DEFAULTS:-/usr/share/plymouth/plymouthd.defaults}" \
+    || fail "plymouthd.defaults does not select the Floatfin PS1 splash"
 # The spinner theme carries a copy of the same art: it is the fallback anyone
 # can select with plymouth-set-default-theme without losing the boot screen.
 [[ -r "$PLYMOUTH/spinner/spinner.plymouth" ]] || fail "the spinner backup theme is missing"

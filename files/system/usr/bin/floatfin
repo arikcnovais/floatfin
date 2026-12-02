@@ -15,7 +15,7 @@
 #   floatfin theme mode dark|light|auto
 #   floatfin theme scheme <type>     matugen scheme (tonal-spot, vibrant...)
 #   floatfin theme update            refresh ~/.themes from the image copy
-#   floatfin appearance show|mode|theme|icons|reset
+#   floatfin appearance show|mode|theme|icons|fonts|layout|reset
 #   floatfin night on|off|set|show
 #   floatfin keyboard show|list|set|reset
 #   floatfin performance on|off|status
@@ -114,7 +114,10 @@ Appearance
                           (light or dark applies the current wallpaper in that mode)
   theme color <#RRGGBB>   Recolour from one colour instead of a wallpaper
   theme preset [name]     Apply a shipped palette; without a name, list them
-  theme layout [name]     Change the top bar layout; without a name, list them
+  theme layout [name]     Change the top bar style; without a name, list them
+  theme accent [show|apply|set <name|#RRGGBB>]
+                          Follow the GNOME accent colour, or set one
+  theme ensure            Generate the first palette if nothing is chosen yet
   theme mode <mode>       dark, light or auto (follows the system)
   theme scheme <type>     matugen scheme: tonal-spot (default), vibrant,
                           expressive, content, fidelity, monochrome, neutral
@@ -124,7 +127,12 @@ Appearance
   appearance mode <m>     dark, light or toggle
   appearance theme <a>    List or set the GTK theme
   appearance icons <a>    List or set the icon theme
-  appearance layout [n]   Desktop layout: gnome, macos, windows, android, reset
+  appearance layout [n]   Desktop layout: gnome, macos, windows, tiling,
+                          android, reset. Each shape is an extension switch.
+  appearance fonts [show] The four font slots and the text scale
+  appearance fonts list   Families fontconfig knows
+  appearance fonts set <slot> <family> [size]
+  appearance fonts scale <1.0-2.0>
   appearance reset        Return to the image defaults
 
 Desktop
@@ -169,7 +177,8 @@ Apps
 
 Tools
   doctor                  Check the theme, the shell, Waydroid and the system
-  material                Open the GTK4 appearance app
+  material                Open the GTK4 appearance app (wallpaper, colours,
+                          layout, fonts)
   centre | control        Open the Floatfin Control Centre
   news                    What changed in this image
   version                 Print the Floatfin release
@@ -406,11 +415,7 @@ theme_apply() {
     source="${source:-$(current_wallpaper)}"
     [[ -f "$source" ]] || die "image not found: $source (for a shipped palette use: floatfin theme preset)"
 
-    mode="$(state_get mode)"
-    case "$mode" in
-        light | dark) ;;
-        *) mode=dark ;;
-    esac
+    mode="$(resolve_mode)"
     scheme="$(state_get scheme)"
     [[ -n "$scheme" ]] || scheme="scheme-tonal-spot"
 
@@ -434,8 +439,7 @@ theme_color() {
     command -v matugen >/dev/null 2>&1 || die "matugen is not installed"
 
     ensure_user_theme
-    mode="$(state_get mode)"
-    [[ -n "$mode" && "$mode" != auto ]] || mode=dark
+    mode="$(resolve_mode)"
     scheme="$(state_get scheme)"
     [[ -n "$scheme" ]] || scheme="scheme-tonal-spot"
 
@@ -691,6 +695,8 @@ theme() {
         color | colour) shift; theme_color "${1:-}" ;;
         preset | presets) shift; theme_preset "${1:-}" ;;
         layout | layouts) shift; theme_layout "${1:-}" ;;
+        accent | accents) shift; theme_accent "${1:-show}" ;;
+        ensure | first-run) theme_ensure ;;
         mode) shift; theme_mode "${1:-}" ;;
         scheme) shift; theme_scheme "${1:-}" ;;
         update | refresh) theme_update ;;
@@ -750,6 +756,180 @@ appearance_reset() {
     printf 'Appearance reset to the image defaults.\n'
 }
 
+# Fonts
+#
+# GNOME keeps four font slots and one text scale. They are plain gsettings keys,
+# so the app, the terminal and Refine all edit the same thing; this only adds a
+# name without the quotes and a size check, which is what makes a one-line
+# setting usable from a shell.
+
+fonts_show() {
+    printf 'Interface:  %s\n' "$(gsettings get org.gnome.desktop.interface font-name 2>/dev/null | tr -d "'")"
+    printf 'Document:   %s\n' "$(gsettings get org.gnome.desktop.interface document-font-name 2>/dev/null | tr -d "'")"
+    printf 'Monospace:  %s\n' "$(gsettings get org.gnome.desktop.interface monospace-font-name 2>/dev/null | tr -d "'")"
+    printf 'Titlebar:   %s\n' "$(gsettings get org.gnome.desktop.wm.preferences titlebar-font 2>/dev/null | tr -d "'")"
+    printf 'Text scale: %s\n' "$(gsettings get org.gnome.desktop.interface text-scaling-factor 2>/dev/null)"
+}
+
+fonts_list() {
+    local query="${1:-}"
+
+    command -v fc-list >/dev/null 2>&1 || return 0
+    if [[ -n "$query" ]]; then
+        fc-list : family | tr ',' '\n' | sed 's/^ *//; s/ *$//' | sort -u | grep -i -- "$query" || true
+    else
+        fc-list : family | tr ',' '\n' | sed 's/^ *//; s/ *$//' | sort -u
+    fi
+}
+
+fonts_set() {
+    local slot="${1:-}" family="${2:-}" size="${3:-}" schema setting
+
+    [[ -n "$slot" && -n "$family" ]] || die "usage: floatfin appearance fonts set <slot> <family> [size]"
+    case "$slot" in
+        interface | ui) schema=org.gnome.desktop.interface; setting=font-name ;;
+        document | doc) schema=org.gnome.desktop.interface; setting=document-font-name ;;
+        monospace | mono | code) schema=org.gnome.desktop.interface; setting=monospace-font-name ;;
+        titlebar | title | wm) schema=org.gnome.desktop.wm.preferences; setting=titlebar-font ;;
+        *) die "unknown font slot '$slot' (interface, document, monospace, titlebar)" ;;
+    esac
+
+    if [[ -z "$size" ]]; then
+        # Keep whatever size the slot already uses instead of forcing a default.
+        size="$(gsettings get "$schema" "$setting" 2>/dev/null | tr -d "'" | awk '{print $NF}')"
+    fi
+    [[ "$size" =~ ^[0-9]+$ ]] || die "the font size has to be a whole number of points"
+
+    gsettings set "$schema" "$setting" "$family $size"
+    printf '%s: %s %s\n' "$slot" "$family" "$size"
+}
+
+fonts_scale() {
+    local factor="${1:-}"
+
+    [[ "$factor" =~ ^[0-9]+([.][0-9]+)?$ ]] || die "usage: floatfin appearance fonts scale <1.0-2.0>"
+    gsettings set org.gnome.desktop.interface text-scaling-factor "$factor"
+    printf 'text scale: %s\n' "$factor"
+}
+
+appearance_fonts() {
+    local action="${1:-show}"
+
+    case "$action" in
+        show | status) fonts_show ;;
+        list | families) shift; fonts_list "${1:-}" ;;
+        set) shift; fonts_set "${1:-}" "${2:-}" "${3:-}" ;;
+        scale) shift; fonts_scale "${1:-}" ;;
+        *) die "usage: floatfin appearance fonts show|list|set|scale" ;;
+    esac
+}
+
+# Accent colour
+#
+# GNOME 47 and later let the user pick an accent in Settings. Material has to
+# follow that choice instead of the wallpaper, in the mode the session is really
+# showing: the same red is a different tone in light and in dark.
+
+resolve_mode() {
+    local mode
+
+    mode="$(state_get mode)"
+    case "$mode" in
+        light | dark) printf '%s\n' "$mode"; return 0 ;;
+    esac
+    # "auto" or nothing yet: follow the session, not a hardcoded default.
+    if [[ "$(gsettings get org.gnome.desktop.interface color-scheme 2>/dev/null)" == "'prefer-light'" ]]; then
+        printf 'light\n'
+    else
+        printf 'dark\n'
+    fi
+}
+
+gnome_accent() {
+    local value
+
+    value="$(gsettings get org.gnome.desktop.interface accent-color 2>/dev/null || true)"
+    value="${value//\'/}"
+    printf '%s\n' "${value:-default}"
+}
+
+accent_hex() {
+    case "${1,,}" in
+        blue) printf '#3584e4\n' ;;
+        teal) printf '#2190a4\n' ;;
+        green) printf '#3a944a\n' ;;
+        yellow) printf '#c88800\n' ;;
+        orange) printf '#ed5b00\n' ;;
+        red) printf '#e62d42\n' ;;
+        pink) printf '#d56199\n' ;;
+        purple) printf '#9141ac\n' ;;
+        slate) printf '#64707d\n' ;;
+        default | "") printf '\n' ;;
+        \#*) printf '%s\n' "$1" ;;
+        *) return 1 ;;
+    esac
+}
+
+theme_accent() {
+    local action="${1:-show}" accent hex
+
+    accent="$(gnome_accent)"
+    case "$action" in
+        show | status)
+            hex="$(accent_hex "$accent" || true)"
+            printf 'GNOME accent: %s\n' "$accent"
+            if [[ -n "$hex" ]]; then
+                printf 'Palette base:  %s\n' "$hex"
+            else
+                printf 'Palette base:  the wallpaper (the accent is "default")\n'
+            fi
+            printf 'Mode:          %s\n' "$(resolve_mode)"
+            printf 'Source:        %s\n' "$(state_get palette_source)"
+            ;;
+        apply | sync | from-accent)
+            hex="$(accent_hex "$accent" || true)"
+            if [[ -z "$hex" ]]; then
+                theme_apply
+                return 0
+            fi
+            theme_color "$hex"
+            ;;
+        set)
+            shift
+            accent="${1:-}"
+            [[ -n "$accent" ]] || die "usage: floatfin theme accent set <blue|teal|green|yellow|orange|red|pink|purple|slate|#RRGGBB>"
+            if [[ "$accent" == \#* ]]; then
+                hex="$accent"
+            else
+                hex="$(accent_hex "$accent")" || die "unknown accent '$accent'"
+                gsettings set org.gnome.desktop.interface accent-color "$accent" 2>/dev/null \
+                    || printf 'This GNOME has no accent-color key; the palette still uses %s.\n' "$hex"
+            fi
+            theme_color "$hex"
+            ;;
+        *) die "usage: floatfin theme accent [show|apply|set <name>]" ;;
+    esac
+}
+
+# First login, or a fresh account: nothing has been chosen yet, so the desktop
+# should not be left on bare Adwaita. The shipped palette is the fallback when
+# matugen cannot read the wallpaper.
+theme_ensure() {
+    local first
+
+    [[ -n "$(state_get palette_source)" ]] && return 0
+    if command -v matugen >/dev/null 2>&1 && [[ -f "$(current_wallpaper)" ]]; then
+        theme_apply "$(current_wallpaper)"
+        return 0
+    fi
+    first="$(theme_presets | head -1)"
+    if [[ -n "$first" ]]; then
+        theme_preset "$first"
+    else
+        printf 'No shipped palette found; colours are unchanged.\n' >&2
+    fi
+}
+
 # Desktop layouts
 #
 # One choice that moves the dock and the window buttons into a shape people
@@ -757,7 +937,11 @@ appearance_reset() {
 # Settings can still change a single detail afterwards, and this only ever
 # touches the current user.
 DOCK_SCHEMA="org.gnome.shell.extensions.dash-to-dock"
+PANEL_SCHEMA="org.gnome.shell.extensions.dash-to-panel"
 WM_SCHEMA="org.gnome.desktop.wm.preferences"
+DOCK_UUID="dash-to-dock@micxgx.gmail.com"
+PANEL_UUID="dash-to-panel@jderose9.github.com"
+TILING_UUID="tiling-assistant@leleat-on-github"
 
 layout_set() {
     gsettings set "$DOCK_SCHEMA" "$1" "$2" 2>/dev/null || true
@@ -767,17 +951,105 @@ layout_set_independent() {
     gsettings set "$1" "$2" "$3" 2>/dev/null || true
 }
 
+# Extensions are the layout.
+#
+# Dash to Dock, Dash to Panel and Tiling Assistant all ship turned off: each one
+# draws or claims part of the screen, and two taskbars at once is what makes a
+# "layout" feel broken. Choosing a shape therefore switches the others off. The
+# enabled-extensions list is what a new session reads, so it is edited through
+# python (GVariant arrays are easy to corrupt with sed) and gnome-extensions is
+# called afterwards so the change shows in the running session too.
+shell_extension_state() {
+    local action="$1" uuid="$2"
+
+    python3 - "$action" "$uuid" <<'PYCODE'
+import ast
+import subprocess
+import sys
+
+action, uuid = sys.argv[1], sys.argv[2]
+
+
+def read(key: str) -> list[str]:
+    try:
+        output = subprocess.run(
+            ["gsettings", "get", "org.gnome.shell", key],
+            capture_output=True, text=True, check=False,
+        ).stdout
+        return [str(item) for item in ast.literal_eval(output.strip())]
+    except (ValueError, SyntaxError):
+        return []
+
+
+def write(key: str, values: list[str]) -> None:
+    subprocess.run(
+        ["gsettings", "set", "org.gnome.shell", key,
+         "[" + ", ".join("'" + value + "'" for value in values) + "]"],
+        check=False,
+    )
+
+
+enabled = read("enabled-extensions")
+disabled = read("disabled-extensions")
+if action == "enable":
+    if uuid not in enabled:
+        enabled.append(uuid)
+    disabled = [item for item in disabled if item != uuid]
+    write("disabled-extensions", disabled)
+else:
+    enabled = [item for item in enabled if item != uuid]
+write("enabled-extensions", enabled)
+PYCODE
+
+    if command -v gnome-extensions >/dev/null 2>&1; then
+        gnome-extensions "$action" "$uuid" >/dev/null 2>&1 || true
+    fi
+}
+
+extension_available() {
+    [[ -d "/usr/share/gnome-shell/extensions/$1" ]]
+}
+
+# One shell shape at a time, and a warning instead of a silent half-layout when
+# the package for the chosen shape is not installed.
+shell_layout_dock() {
+    shell_extension_state enable "$DOCK_UUID"
+    shell_extension_state disable "$PANEL_UUID"
+    shell_extension_state disable "$TILING_UUID"
+}
+
+shell_layout_panel() {
+    if ! extension_available "$PANEL_UUID"; then
+        printf 'Dash to Panel is not installed; keeping the dock instead.\n' >&2
+        shell_layout_dock
+        return 1
+    fi
+    shell_extension_state disable "$DOCK_UUID"
+    shell_extension_state enable "$PANEL_UUID"
+    shell_extension_state disable "$TILING_UUID"
+}
+
+shell_layout_tiling() {
+    shell_extension_state enable "$DOCK_UUID"
+    shell_extension_state disable "$PANEL_UUID"
+    if ! extension_available "$TILING_UUID"; then
+        printf 'Tiling Assistant is not installed; the dock and window buttons are still set.\n' >&2
+        return 1
+    fi
+    shell_extension_state enable "$TILING_UUID"
+}
+
 desktop_layout_names() {
     cat <<'EOF'
   gnome    A compact bottom dock that hides itself; buttons on the right
   macos    Dock always visible along the bottom; buttons on the left
-  windows  A full-width bottom taskbar; left-aligned icons; buttons on the right
+  windows  A full-width taskbar (Dash to Panel), always visible, buttons right
+  tiling   Edge tiling with Tiling Assistant, and a compact dock
   android  A tall floating dock, no window buttons, larger touch targets
 EOF
 }
 
 desktop_layout_keys() {
-    layout_set dock-position "'BOTTOM'"
     layout_set show-trash true
     layout_set show-mounts true
     layout_set autohide-in-fullscreen true
@@ -795,7 +1067,7 @@ desktop_layout_apply() {
             printf 'Desktop layouts\n'
             desktop_layout_names
             printf '\nIn use: %s\n' "${used:-the image default}"
-            printf '\nSet one with: floatfin appearance layout macos\n'
+            printf '\nSet one with: floatfin appearance layout windows\n'
             return 0
             ;;
     esac
@@ -803,6 +1075,8 @@ desktop_layout_apply() {
     desktop_layout_keys
     case "$name" in
         gnome)
+            shell_layout_dock || true
+            layout_set dock-position "'BOTTOM'"
             layout_set autohide true
             layout_set intellihide true
             layout_set extend-height false
@@ -811,6 +1085,8 @@ desktop_layout_apply() {
             layout_set background-opacity 0.85
             ;;
         macos)
+            shell_layout_dock || true
+            layout_set dock-position "'BOTTOM'"
             layout_set autohide false
             layout_set intellihide false
             layout_set extend-height false
@@ -820,15 +1096,32 @@ desktop_layout_apply() {
             layout_set_independent "$WM_SCHEMA" button-layout "'close,minimize,maximize:'"
             ;;
         windows)
-            layout_set autohide false
-            layout_set intellihide false
-            layout_set extend-height true
-            layout_set always-center-icons false
-            layout_set show-apps-at-top true
-            layout_set dash-max-icon-size 40
-            layout_set background-opacity 1.0
+            # The taskbar is the whole point of this shape: no autohide, full
+            # length, favourites on the left and the tray on the right.
+            shell_layout_panel || true
+            layout_set_independent "$PANEL_SCHEMA" panel-position "'BOTTOM'"
+            layout_set_independent "$PANEL_SCHEMA" panel-size 40
+            layout_set_independent "$PANEL_SCHEMA" intellihide false
+            layout_set_independent "$PANEL_SCHEMA" show-favorites true
+            layout_set_independent "$PANEL_SCHEMA" show-running-apps true
+            layout_set_independent "$PANEL_SCHEMA" group-apps true
+            layout_set_independent "$PANEL_SCHEMA" dot-position "'BOTTOM'"
+            ;;
+        tiling)
+            # Tiling Assistant is the GNOME 51 compatible one: Forge and Pop
+            # Shell stop at 50, so they are not offered.
+            shell_layout_tiling || true
+            layout_set dock-position "'BOTTOM'"
+            layout_set autohide true
+            layout_set intellihide true
+            layout_set extend-height false
+            layout_set always-center-icons true
+            layout_set dash-max-icon-size 44
+            layout_set background-opacity 0.9
             ;;
         android)
+            shell_layout_dock || true
+            layout_set dock-position "'BOTTOM'"
             layout_set autohide true
             layout_set intellihide true
             layout_set extend-height false
@@ -839,6 +1132,7 @@ desktop_layout_apply() {
             layout_set_independent org.gnome.desktop.interface cursor-size 32
             ;;
         reset | default)
+            shell_layout_dock || true
             for key in dock-position autohide intellihide extend-height \
                 always-center-icons dash-max-icon-size background-opacity \
                 show-apps-at-top show-trash show-mounts autohide-in-fullscreen; do
@@ -858,7 +1152,7 @@ desktop_layout_apply() {
 
     state_set desktop_layout "$name"
     printf 'Desktop layout: %s\n' "$name"
-    printf 'The dock changed now; window buttons apply to the next window.\n'
+    printf 'The dock and the taskbar changed now; window buttons apply to the next window.\n'
 }
 
 appearance() {
@@ -869,6 +1163,8 @@ appearance() {
         theme) shift; appearance_theme "${1:-list}" "${2:-}" ;;
         icons) shift; appearance_icons "${1:-list}" "${2:-}" ;;
         layout | layouts | desktop) shift; desktop_layout_apply "${1:-}" ;;
+        fonts) shift; appearance_fonts "${1:-show}" "${2:-}" "${3:-}" "${4:-}" ;;
+        accent) shift; theme_accent "${1:-show}" "${2:-}" ;;
         reset) appearance_reset ;;
         *) appearance_show ;;
     esac
@@ -1135,6 +1431,18 @@ extension_uuid() {
         just-perfection | perfection)
             printf '%s\n' 'just-perfection-desktop@just-perfection'
             ;;
+        dash-to-panel | panel | taskbar)
+            printf '%s\n' 'dash-to-panel@jderose9.github.com'
+            ;;
+        tiling | tiling-assistant)
+            printf '%s\n' 'tiling-assistant@leleat-on-github'
+            ;;
+        blur-my-shell | blur)
+            printf '%s\n' 'blur-my-shell@aunetx'
+            ;;
+        vertical-workspaces | workspaces)
+            printf '%s\n' 'vertical-workspaces@G-dH.github.com'
+            ;;
         *) printf '%s\n' "$1" ;;
     esac
 }
@@ -1175,6 +1483,10 @@ appindicatorsupport@rgcjonas.gmail.com|AppIndicator|Tray icons for modern apps
 dash-to-dock@micxgx.gmail.com|Dash to Dock|The Floatfin bottom dock
 caffeine@patapon.info|Caffeine|Keep the screen awake on request
 just-perfection-desktop@just-perfection|Just Perfection|Adjust shell elements
+dash-to-panel@jderose9.github.com|Dash to Panel|The Windows taskbar layout
+tiling-assistant@leleat-on-github|Tiling Assistant|Edge tiling and snap layouts
+blur-my-shell@aunetx|Blur my Shell|Blur the panel and the overview
+vertical-workspaces@G-dH.github.com|Vertical Workspaces|Vertical workspace switcher
 EOF
 
     state="$(grep -c . <<<"$enabled" || true)"

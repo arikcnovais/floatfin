@@ -1,9 +1,17 @@
 #!/usr/bin/bash
-# Check that a Plymouth theme really loads: the descriptor name has to match the
-# directory (plymouth-populate-initrd looks for <theme>/<theme>.plymouth), the
-# ImageDir has to exist, the plugin has to be installed, and the animation and
-# progress frames have to be numbered without gaps, because the loader stops at
-# the first missing one and leaves a blank splash.
+# Check that a Plymouth theme really loads.
+#
+# The descriptor name has to match the directory (plymouth-populate-initrd looks
+# for <theme>/<theme>.plymouth), the ImageDir has to exist, the plugin has to be
+# installed, and the pictures the theme opens by name have to be there. A theme
+# that fails any of these is dropped by plymouth in favour of its text splash,
+# which at boot looks like a grey screen with three dots rather than an error.
+#
+# Two kinds of theme are understood:
+#   two-step  Fedora's spinner layout: watermark, lock/entry/bullet and the
+#             animation, throbber and progress frame sets.
+#   script    the plugin runs a script that draws and loads everything itself,
+#             as the PS1 boot film does.
 #
 # Usage: check-plymouth-themes.sh [root] [theme...]
 #   root    prefix to resolve absolute ImageDir paths against (default /)
@@ -14,7 +22,6 @@ ROOT="${1:-/}"
 ROOT="${ROOT%/}"
 shift || true
 THEMES_DIR="$ROOT/usr/share/plymouth/themes"
-PLUGINS_DIR="$ROOT/usr/lib64/plymouth"
 
 failures=0
 fail() {
@@ -27,79 +34,135 @@ setting() {
     sed -n "s/^ *$2 *= *\([^ ]*\).*/\1/p" "$1" | head -1
 }
 
-check_theme() {
-    local dir="$1"
-    local name
-    name="$(basename "$dir")"
-    local descriptor="$dir/$name.plymouth"
+# Plymouth keeps its plugins in lib64 on Fedora, in lib on some derivatives and
+# in the multiarch directory on Debian and Ubuntu. A theme is only loadable
+# where the module actually is, so all of them are searched, and the build host
+# is searched too when a source tree is being checked.
+find_plugin() {
+    local module="$1" directory
+    for directory in \
+        "$ROOT/usr/lib64/plymouth" \
+        "$ROOT/usr/lib/plymouth" \
+        /usr/lib64/plymouth \
+        /usr/lib/plymouth \
+        "$ROOT"/usr/lib/*-linux-gnu*/plymouth \
+        /usr/lib/*-linux-gnu*/plymouth; do
+        if [[ -n "$directory" && -e "$directory/$module.so" ]]; then
+            printf '%s\n' "$directory/$module.so"
+            return 0
+        fi
+    done
+    return 1
+}
 
-    [[ -r "$descriptor" ]] || {
+check_frames() {
+    # A hole in the middle stops the animation at that frame, which looks like a
+    # frozen spinner rather than an error, so continuity is checked, not just
+    # the first frame.
+    local directory="$1" kind="$2" minimum="$3" frame=1 last
+    if [[ ! -e "$directory/$kind-0001.png" ]]; then
+        (( minimum > 0 )) && fail "${directory##*/}: no $kind frames"
+        return
+    fi
+    while [[ -e "$directory/$kind-$(printf '%04d' "$frame").png" ]]; do
+        frame=$((frame + 1))
+    done
+    last=$((frame - 1))
+    (( last >= minimum )) || fail "${directory##*/}: only $last $kind frames"
+    for ((frame = 1; frame <= last; frame++)); do
+        [[ -s "$directory/$kind-$(printf '%04d' "$frame").png" ]] \
+            || fail "${directory##*/}: $kind frame $frame is empty"
+    done
+    printf 'plymouth: %s: %s frames 1-%d\n' "${directory##*/}" "$kind" "$last"
+}
+
+check_script_frames() {
+    # The PS1 film names its frames by number, unpadded, in frames/, and tells
+    # the script how many there are. Everything between the ends is checked so a
+    # partially downloaded or partially copied set cannot ship.
+    local directory="$1" declared="$2" index missing=0
+    for ((index = 0; index < declared; index++)); do
+        [[ -s "$directory/frames/progress-$index.png" ]] || missing=$((missing + 1))
+    done
+    if (( missing > 0 )); then
+        fail "${directory##*/}: $missing of $declared frames are missing from frames/"
+    else
+        printf 'plymouth: %s: frames 0-%d\n' "${directory##*/}" "$((declared - 1))"
+    fi
+}
+
+check_theme() {
+    local directory="$1" name descriptor module plugin image_dir resolved
+    name="$(basename "$directory")"
+    descriptor="$directory/$name.plymouth"
+
+    if [[ ! -r "$descriptor" ]]; then
         fail "$name: $name.plymouth is missing (the loader looks for the theme name)"
         return
-    }
-
-    local module plugin
-    module="$(setting "$descriptor" ModuleName)"
-    [[ -n "$module" ]] || fail "$name: no ModuleName"
-    if [[ -n "$module" ]]; then
-        # When checking a source tree the plugin lives on the build host, not
-        # under the root that is being verified.
-        plugin=""
-        for candidate in "$PLUGINS_DIR/$module.so" \
-            "$ROOT/usr/lib/plymouth/$module.so" \
-            "/usr/lib64/plymouth/$module.so" "/usr/lib/plymouth/$module.so"; do
-            [[ -e "$candidate" ]] && plugin="$candidate" && break
-        done
-        [[ -n "$plugin" ]] \
-            || fail "$name: the $module plugin is not installed ($PLUGINS_DIR/$module.so)"
     fi
 
-    local image_dir
+    module="$(setting "$descriptor" ModuleName)"
+    if [[ -z "$module" ]]; then
+        fail "$name: no ModuleName"
+    else
+        plugin="$(find_plugin "$module")" || plugin=""
+        [[ -n "$plugin" ]] || fail "$name: the $module plugin is not installed"
+    fi
+
     image_dir="$(setting "$descriptor" ImageDir)"
     [[ -n "$image_dir" ]] || image_dir="/usr/share/plymouth/themes/$name"
-    local resolved="$ROOT$image_dir"
-    [[ -d "$resolved" ]] || {
+    resolved="$ROOT$image_dir"
+    if [[ ! -d "$resolved" ]]; then
         fail "$name: ImageDir $image_dir does not exist"
         return
-    }
-    if [[ "$(readlink -f "$resolved")" != "$(readlink -f "$dir")" ]]; then
-        fail "$name: ImageDir $image_dir does not point at $dir"
+    fi
+    [[ "$(readlink -f "$resolved")" == "$(readlink -f "$directory")" ]] \
+        || fail "$name: ImageDir $image_dir does not point at $directory"
+
+    if [[ "$module" == "script" ]]; then
+        local script_file script_path asset declared
+        script_file="$(setting "$descriptor" ScriptFile)"
+        if [[ -z "$script_file" ]]; then
+            fail "$name: no ScriptFile (the script plugin draws nothing without one)"
+        else
+            script_path="$ROOT$script_file"
+            [[ -r "$script_path" ]] || fail "$name: ScriptFile $script_file is missing"
+            if [[ -r "$script_path" ]]; then
+                # Textures opened by a literal name are checked one by one: the
+                # plugin's Image() returns NULL for a missing file and the next
+                # method call takes the script down on the first refresh.
+                while read -r asset; do
+                    [[ -n "$asset" ]] || continue
+                    [[ -s "$resolved/$asset" ]] \
+                        || fail "$name: $asset is opened by the script but missing"
+                done < <(
+                    grep -o 'Image("[^"]*")' "$script_path" \
+                        | sed 's/Image("//; s/")$//' | sort -u
+                )
+                declared="$(sed -n 's/^FRAME_COUNT *= *\([0-9][0-9]*\).*/\1/p' "$script_path" | head -1)"
+                if [[ -n "$declared" ]]; then
+                    if [[ -d "$resolved/frames" ]]; then
+                        check_script_frames "$resolved" "$declared"
+                    else
+                        fail "$name: frames/ is missing ($declared frames are not installed)"
+                    fi
+                fi
+            fi
+        fi
+    else
+        [[ -s "$resolved/watermark.png" ]] || fail "$name: watermark.png is missing"
+        # lock.png is loaded before the plugin shows anything, and
+        # ply_entry_load() refuses to run without entry.png and bullet.png.
+        for asset in lock.png entry.png bullet.png; do
+            [[ -s "$resolved/$asset" ]] \
+                || fail "$name: $asset is missing (plymouth would fall back to the text splash)"
+        done
+        check_frames "$resolved" animation 8
+        check_frames "$resolved" throbber 8
+        check_frames "$resolved" progress 8
     fi
 
-    [[ -s "$resolved/watermark.png" ]] || fail "$name: watermark.png is missing"
-
-    # The two-step plugin loads lock.png before it shows anything and
-    # ply_entry_load() refuses to run without entry.png and bullet.png. A theme
-    # missing one of them is dropped and plymouth paints its text splash
-    # instead, which is the grey screen with three dots at boot.
-    local asset
-    for asset in lock.png entry.png bullet.png; do
-        [[ -s "$resolved/$asset" ]] \
-            || fail "$name: $asset is missing (plymouth would fall back to the text splash)"
-    done
-
-    local kind frame
-    for kind in animation throbber progress; do
-        if [[ ! -e "$resolved/$kind-0001.png" ]]; then
-            [[ "$kind" == "animation" ]] && fail "$name: no $kind frames"
-            continue
-        fi
-        frame=1
-        while [[ -e "$resolved/$kind-$(printf '%04d' "$frame").png" ]]; do
-            frame=$((frame + 1))
-        done
-        local last=$((frame - 1))
-        [[ "$last" -ge 8 ]] || fail "$name: only $last $kind frames"
-        # A hole in the middle stops the animation at that frame, which looks
-        # like a frozen spinner rather than an error.
-        for ((frame = 1; frame <= last; frame++)); do
-            [[ -s "$resolved/$kind-$(printf '%04d' "$frame").png" ]] \
-                || fail "$name: $kind frame $frame is empty"
-        done
-        printf 'plymouth: %s: %s frames 1-%d\n' "$name" "$kind" "$last"
-    done
-
-    printf 'plymouth: %s: %s via %s (%s)\n' "$name" "$module" "$image_dir" "$dir"
+    printf 'plymouth: %s: %s via %s (%s)\n' "$name" "$module" "$image_dir" "$directory"
 }
 
 if [[ "$#" -gt 0 ]]; then
@@ -107,13 +170,13 @@ if [[ "$#" -gt 0 ]]; then
         check_theme "$THEMES_DIR/$theme"
     done
 else
-    for dir in "$THEMES_DIR"/*/; do
-        [[ -d "$dir" ]] || continue
-        check_theme "${dir%/}"
+    for directory in "$THEMES_DIR"/*/; do
+        [[ -d "$directory" ]] || continue
+        check_theme "${directory%/}"
     done
 fi
 
-if [[ "$failures" -gt 0 ]]; then
+if (( failures > 0 )); then
     printf 'plymouth: %d problem(s) found\n' "$failures" >&2
     exit 1
 fi

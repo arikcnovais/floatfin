@@ -58,6 +58,17 @@ modules:
         # A firewall that is on and stays on, as on a curated distro
         - firewalld
         - firewalld-filesystem
+        # The boot splash is a script-plugin theme. Without this package
+        # plymouth-populate-initrd gives up and the image boots the text splash,
+        # so it is installed rather than left to the base image. On Ubuntu the
+        # same plugin lives in the `plymouth-themes` package.
+        - plymouth-plugin-script
+        # The desktop shapes in Appearance. Both ship disabled: a shape
+        # switches on the one it needs, so two taskbars never appear.
+        - gnome-shell-extension-dash-to-panel
+        - gnome-shell-extension-tiling-assistant
+        - gnome-shell-extension-blur-my-shell
+        - gnome-shell-extension-vertical-workspaces
         # Session plumbing
         - xdg-desktop-portal
         - xdg-desktop-portal-gnome

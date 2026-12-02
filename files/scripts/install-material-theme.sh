@@ -74,6 +74,37 @@ if [[ ! -f "$THEME_DIR/gtk-3.0/gtk.css" || ! -f "$THEME_DIR/gnome-shell/gnome-sh
     exit 1
 fi
 
+# Top bar
+#
+# The theme draws a capsule behind every panel button. Floatfin wants GNOME's
+# floating bar in the palette instead, so the override is appended here rather
+# than patched into the archive: the archive is upstream, pinned code, and the
+# override is ours. It is appended to the rendered stylesheet *and* to the
+# matugen template that regenerates it, because matugen rewrites
+# gnome-shell.css from the template on every palette change — an override in
+# the rendered file alone would disappear at the first recolour.
+SHELL_DIR="${FLOATFIN_SHELL_DIR:-/usr/share/floatfin/shell}"
+if [[ -r "$SHELL_DIR/floatfin.css" && -r "$SHELL_DIR/floatfin-template.css" ]]; then
+    cat "$SHELL_DIR/floatfin.css" >>"$THEME_DIR/gnome-shell/gnome-shell.css"
+    if [[ -f "$THEME_DIR/gnome-shell/gnome-shell-template.css" ]]; then
+        cat "$SHELL_DIR/floatfin-template.css" >>"$THEME_DIR/gnome-shell/gnome-shell-template.css"
+    else
+        warn "no gnome-shell-template.css; the bar will not survive a recolour"
+    fi
+    # The same override is the `floatfin` layout, and the default one: GNOME
+    # only reads layouts/active-layout.css, so both have to point at it.
+    install -d -m 755 "$THEME_DIR/gnome-shell/layouts" "$THEME_DIR/gnome-shell/layout-templates"
+    install -m 644 "$SHELL_DIR/floatfin.css" "$THEME_DIR/gnome-shell/layouts/floatfin.css"
+    install -m 644 "$SHELL_DIR/floatfin-template.css" \
+        "$THEME_DIR/gnome-shell/layout-templates/floatfin.css"
+    install -m 644 "$SHELL_DIR/floatfin.css" "$THEME_DIR/gnome-shell/layouts/active-layout.css"
+    install -m 644 "$SHELL_DIR/floatfin-template.css" \
+        "$THEME_DIR/gnome-shell/layout-templates/active-layout.css"
+    echo "Floatfin floating top bar installed as the default shell layout"
+else
+    warn "the Floatfin top bar override is missing; the theme keeps its pills"
+fi
+
 # Icons
 
 icon_archive="$WORK_DIR/tela.tar.gz"

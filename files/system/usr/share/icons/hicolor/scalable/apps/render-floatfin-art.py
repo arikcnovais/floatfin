@@ -36,6 +36,15 @@ SIZE = 512
 DISC = "#23252a"
 DOG_ON_DISC = 0.96
 
+# The boot screen is blue, not green. Green is the mark the app grid and the
+# wide logo slots use; the splash takes the blue this project already uses for
+# the Fedora logo slot, brightened until it reads on a near-black screen. The
+# apps keep their own accents either way.
+SPLASH_DEEP = "#3d5891"
+SPLASH_GLOW = "#6f9bff"
+SPLASH_CYAN = "#7fd6d6"
+SPLASH_PERIWINKLE = "#b7c8ff"
+
 # The dog badge is only the generic Floatfin mark now: pixmaps, boot splash
 # and the icon the dialogs fall back to. Apps have their own glyph icons.
 ACCENTS = {
@@ -228,11 +237,11 @@ def _dot_ring_frame(offset: float, frame_size: int, dot_ring: float, target: Pat
         angle = offset + dot * 30
         heat = dot / 11
         if heat < 0.34:
-            colour = "#a9d18e"
+            colour = SPLASH_GLOW
         elif heat < 0.67:
-            colour = "#7fd6d6"
+            colour = SPLASH_CYAN
         else:
-            colour = "#c9a7ff"
+            colour = SPLASH_PERIWINKLE
         radius = 4 + heat * 8
         drawing += [
             "-fill", colour,
@@ -401,7 +410,7 @@ def _ring_svg(sweep: float, size: int, radius: float) -> str:
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" '
         f'viewBox="0 0 {size} {size}">'
         f'<path d="M {x1:.2f} {y1:.2f} A {radius} {radius} 0 {large} 1 {x2:.2f} {y2:.2f}" '
-        'fill="none" stroke="#a9d18e" stroke-width="9" stroke-linecap="round"/>'
+        f'fill="none" stroke="{SPLASH_GLOW}" stroke-width="9" stroke-linecap="round"/>'
         f'<path d="M {x1:.2f} {y1:.2f} A {radius} {radius} 0 {large} 1 {x2:.2f} {y2:.2f}" '
         'fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity="0.55"/>'
         "</svg>"
@@ -426,7 +435,9 @@ def main() -> int:
 
         # Same badge for the splash watermark and for the theme watermark the
         # old spinner theme already overrode.
-        splash = badge(dog, ACCENTS["floatfin"], work)
+        # The splash badge is blue while the app mark stays green: the boot
+        # screen should look like the distribution, not like its icon.
+        splash = badge(dog, SPLASH_DEEP, work)
         failures += render_plymouth(splash, work)
         failures += render_dialog_assets(PLYMOUTH / "floatfin")
         backup_to_spinner(PLYMOUTH / "floatfin")
