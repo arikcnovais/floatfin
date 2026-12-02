@@ -19,7 +19,8 @@ concurrency:
 jobs:
   daily-image-builds:
     name: Build Custom Image
-    runs-on: ubuntu-latest
+    # Pinned to the same Ubuntu LTS runner Aeropulse 7 builds on.
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
       packages: write
@@ -28,9 +29,11 @@ jobs:
       fail-fast: false # stop GH from cancelling all matrix builds if one fails
       matrix:
         recipe:
-          # stable and latest both track Fedora 44 and move daily.
+          # stable and latest both track Fedora 44 and move daily; the MacBook
+          # variant is the latest channel plus the Broadcom and camera drivers.
           - floatfin-stable.yml
           - floatfin-latest.yml
+          - floatfin-macbook.yml
     steps:
       # the build is fully handled by the reusable github action
       - name: Build Custom Image
@@ -41,7 +44,9 @@ jobs:
           registry_token: ${{ github.token }}
           pr_event_number: ${{ github.event.number }}
           maximize_build_space: true
-          rechunk: false
+          # Chunkah splits the image into content-based layers, so an update only
+          # pulls the layers that changed. It replaces the old rechunk input.
+          chunkah: true
           use_cache: true
           # schema.blue-build.org has been timing out before the image build
           # starts. Validate recipes separately with retries so an upstream

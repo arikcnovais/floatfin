@@ -42,8 +42,9 @@ sudo bootc switch ghcr.io/arikcnovais/floatfin:stable
 systemctl reboot
 ```
 
-`latest` is the other channel; it follows every successful build. Your home
-directory is not touched. The previous deployment stays in the boot menu.
+`latest` is the other channel; it follows every successful build. `macbook` is
+`latest` plus the drivers a MacBook Air needs (see below). Your home directory is
+not touched. The previous deployment stays in the boot menu.
 
 If you are on a non-bootc rpm-ostree system (an older Fedora Silverblue):
 
@@ -76,6 +77,36 @@ run the helper in this repository; it installs the theme, icons, matugen and the
 ```
 
 It does not install packages, change repositories or rebuild the image.
+
+### MacBook Air
+
+MacBook Air models from 2012 to 2017 need two drivers the stock kernel does not
+carry: the Broadcom BCM4322/BCM4360 Wi-Fi card and the FaceTime HD camera, both
+from RPM Fusion. The `macbook` channel is the `latest` channel with those two
+modules built against the shipped kernel, plus the module loading and power
+settings those machines want:
+
+```bash
+sudo bootc switch ghcr.io/arikcnovais/floatfin:macbook
+systemctl reboot
+```
+
+The fans, keyboard backlight, sensors, trackpad and speakers already work:
+`applesmc`, `bcm5974` and `snd_hda_intel` come with the kernel, and the image
+loads the first two explicitly and turns off the codec's power saving, which is
+what makes the speakers click on these machines. The camera's firmware cannot be
+shipped, so the FaceTime HD module only helps if the firmware is present.
+
+The panel flicker and suspend settings are written to
+`/usr/lib/bootc/kargs.d/70-macbook-air.toml`, which only bootc based images read.
+On an older rpm-ostree system, add them once by hand:
+
+```bash
+sudo rpm-ostree kargs --append=i915.enable_psr=0 --append=mem_sleep_default=deep
+```
+
+This channel is `linux/amd64` only. The Wi-Fi driver is rebuilt whenever the
+kernel changes, so expect the image to follow the base a little behind `latest`.
 
 ## First login
 
@@ -722,6 +753,11 @@ systemctl reboot
 `rpm-ostreed-automatic.timer` and the Flatpak timers are enabled, so this can
 also happen on its own. Flatpaks update separately through Software or
 `flatpak update`.
+
+Images are split into content-based layers with
+[chunkah](https://github.com/coreos/chunkah) after the build, so an update only
+downloads the layers whose files actually changed instead of the whole image.
+That is also why update sizes stay small between daily builds.
 
 Roll back from the boot menu, or:
 

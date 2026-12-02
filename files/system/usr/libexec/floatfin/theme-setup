@@ -16,7 +16,7 @@ SYSTEM_THEME="${FLOATFIN_SYSTEM_THEME:-/usr/share/themes/Material-Gnome}"
 USER_THEME="${FLOATFIN_USER_THEME:-$HOME/.themes/Material-Gnome}"
 STATE_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/floatfin"
 MARKER="$STATE_DIR/theme-setup.done"
-GTK4_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/gtk-4.0"
+CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}"
 FORCE=0
 
 [[ "${1:-}" == "--force" ]] && FORCE=1
@@ -47,22 +47,27 @@ else
     say "Material-Gnome is not installed system-wide; nothing to copy"
 fi
 
-# GTK4 links
+# GTK links
 #
-# Libadwaita reads ~/.config/gtk-4.0/gtk.css rather than ~/.themes. Existing
-# regular files are left alone: a user who edited them meant it.
-mkdir -p "$GTK4_DIR"
-for name in gtk.css gtk-dark.css colors.css; do
-    source_file="$USER_THEME/gtk-4.0/$name"
-    target="$GTK4_DIR/$name"
-    [[ -f "$source_file" ]] || continue
-    if [[ -L "$target" ]]; then
-        ln -sfn "$source_file" "$target"
-    elif [[ -e "$target" ]]; then
-        say "keeping the existing $target"
-    else
-        ln -s "$source_file" "$target"
-    fi
+# Libadwaita reads ~/.config/gtk-4.0/gtk.css and GTK3 reads
+# ~/.config/gtk-3.0/gtk.css, both instead of looking in ~/.themes: a libadwaita
+# app never looks at the theme directory, and a GTK3 app only does once the
+# theme name is set. Linking both keeps old and new toolkit on one palette.
+# Existing regular files are left alone: a user who edited them meant it.
+for version in gtk-3.0 gtk-4.0; do
+    mkdir -p "$CONFIG_DIR/$version"
+    for name in gtk.css gtk-dark.css colors.css; do
+        source_file="$USER_THEME/$version/$name"
+        target="$CONFIG_DIR/$version/$name"
+        [[ -f "$source_file" ]] || continue
+        if [[ -L "$target" ]]; then
+            ln -sfn "$source_file" "$target"
+        elif [[ -e "$target" ]]; then
+            say "keeping the existing $target"
+        else
+            ln -s "$source_file" "$target"
+        fi
+    done
 done
 
 # Appearance settings
