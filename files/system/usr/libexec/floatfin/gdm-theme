@@ -180,17 +180,26 @@ apply_bundle() {
     mkdir -p "$tree"
     extract_bundle "$source" "$tree"
 
-    [[ -f "$tree/gnome-shell.css" ]] ||
-        fail "the bundle had no gnome-shell.css; refusing to build a broken login theme"
-
-    # Newer shells ship a light and a dark stylesheet separately. The theme has
-    # one file, so both variants get it and the login screen stays Material in
-    # either mode.
-    for css in gnome-shell.css gnome-shell-light.css gnome-shell-dark.css; do
-        [[ -f "$tree/$css" ]] || continue
-        install -m 644 "$THEME_DIR/gnome-shell/gnome-shell.css" "$tree/$css"
-        login_css >>"$tree/$css"
+    # The stylesheet's name depends on the shell: older ones ship a single
+    # gnome-shell.css, newer ones compile it into gnome-shell-light.css and
+    # gnome-shell-dark.css and keep only those in the bundle (GNOME 51 is one,
+    # and a bundle without the two is not a shell theme at all). Whatever this
+    # shell carries is what the login screen loads, so
+    # every plain variant is replaced and the ones it does not have are skipped.
+    # The high-contrast stylesheet is left alone: it is an accessibility mode
+    # rather than a colour scheme, and Material-Gnome has no counterpart for it.
+    local css replaced=0
+    for css in "$tree"/gnome-shell.css "$tree"/gnome-shell-*.css; do
+        [[ -f "$css" ]] || continue
+        case "$(basename "$css")" in
+            *high-contrast*) continue ;;
+        esac
+        install -m 644 "$THEME_DIR/gnome-shell/gnome-shell.css" "$css"
+        login_css >>"$css"
+        replaced=$((replaced + 1))
     done
+    (( replaced > 0 )) ||
+        fail "the bundle has no shell stylesheet to theme; the login screen was left alone"
 
     # The wallpaper is bundled as a resource, so the greeter reads it without
     # needing access to /usr/share/backgrounds through its sandbox.
