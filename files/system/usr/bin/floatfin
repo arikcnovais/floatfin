@@ -20,6 +20,8 @@
 #   floatfin keyboard show|list|set|reset
 #   floatfin performance on|off|status
 #   floatfin doctor                  check the theme, shell and extensions
+#   floatfin diag                    write a read-only support report
+#   floatfin shortcuts [word]        the keyboard shortcut sheet
 #   floatfin material                the same things as a GTK4 window
 
 set -euo pipefail
@@ -32,6 +34,8 @@ CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/floatfin"
 STATE_FILE="$CONFIG_DIR/settings.conf"
 MATUGEN_CONFIG="${FLOATFIN_MATUGEN_CONFIG:-/usr/share/floatfin/matugen.toml}"
 GTK4_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/gtk-4.0"
+GRESOURCE_FILE="${FLOATFIN_GRESOURCE:-/usr/share/gnome-shell/gnome-shell-theme.gresource}"
+KEYBINDS_FILE="${FLOATFIN_KEYBINDS:-/usr/share/floatfin/keybinds.txt}"
 SHELL_THEME_NAME="${FLOATFIN_SHELL_THEME:-Material-Gnome}"
 NIGHT_TEMP_MIN=1700
 NIGHT_TEMP_MAX=6500
@@ -109,6 +113,12 @@ usage() {
     cat <<'EOF'
 Usage: floatfin <command> [arguments]
 
+New here? These four answer most first questions:
+  floatfin tour           Guided setup: wallpaper, colours, layout, apps
+  floatfin shortcuts      The keyboard shortcut sheet, paged and searchable
+  floatfin doctor         Check the theme, the shell and the extensions
+  floatfin centre         Updates, firewall, Flatpaks, services and the guide
+
 Appearance
   theme apply [image]     Recolour GTK3, GTK4 and the shell from a wallpaper
                           (light or dark applies the current wallpaper in that mode)
@@ -177,6 +187,10 @@ Apps
 
 Tools
   doctor                  Check the theme, the shell, Waydroid and the system
+  diag [--stdout]         Write a read-only support report; --stdout prints it
+                          and --output <file> chooses where the file goes
+  shortcuts [word]        The keyboard shortcut sheet; a word filters the
+                          lines (--search is the same thing)
   material                Open the GTK4 appearance app (wallpaper, colours,
                           layout, fonts)
   centre | control        Open the Floatfin Control Centre
@@ -1896,9 +1910,257 @@ doctor() {
 
     if (( failures > 0 )); then
         printf 'floatfin: %d problem(s) found\n' "$failures" >&2
+        printf 'Run `floatfin diag` to collect the details for a bug report.\n' >&2
         exit 1
     fi
     printf 'Everything Floatfin needs is in place.\n'
+}
+
+# Diagnostics
+#
+# `floatfin diag` is the read-only half of support: it never changes anything,
+# it just prints what this machine is running. A beginner can attach the file
+# to a question; a sysadmin can read the same text in a terminal.
+
+diag_heading() {
+    printf '\n== %s ==\n' "$*"
+}
+
+# A label and the command that answers it. Missing tools and empty output are
+# reported in one line each, so the report stays readable without a terminal.
+diag_run() {
+    local label="$1" output
+    shift
+
+    if ! command -v "$1" >/dev/null 2>&1; then
+        printf '%s: not installed\n' "$label"
+        return 0
+    fi
+    printf '%s:\n' "$label"
+    output="$("$@" 2>&1)" || true
+    if [[ -n "$output" ]]; then
+        sed 's/^/  /' <<<"$output"
+    else
+        printf '  nothing to report\n'
+    fi
+}
+
+diag_report() {
+    local pretty="" version_id="" wallpaper="" source=""
+
+    printf 'Floatfin support report\n'
+    printf 'Generated: %s\n' "$(date -Is 2>/dev/null || date)"
+
+    diag_heading "This machine"
+    printf 'host: %s\n' "${HOSTNAME:-$(uname -n)}"
+    printf 'user: %s\n' "${USER:-$(id -un)}"
+    if [[ -r /etc/os-release ]]; then
+        # shellcheck disable=SC1091
+        pretty="$(. /etc/os-release && printf '%s' "${PRETTY_NAME:-}")"
+        # shellcheck disable=SC1091
+        version_id="$(. /etc/os-release && printf '%s' "${VERSION_ID:-}")"
+    fi
+    printf 'image: %s\n' "${pretty:-unknown}"
+    printf 'version: %s\n' "${version_id:-unknown}"
+    diag_run "kernel" uname -r
+    diag_run "uptime" uptime -p
+
+    diag_heading "Deployment"
+    # rpm-ostree's status is readable without root and names the booted and
+    # rollback deployments; bootc only answers for root, so say that instead of
+    # pasting its permission error into the report.
+    if command -v rpm-ostree >/dev/null 2>&1; then
+        diag_run "rpm-ostree status" rpm-ostree status --booted
+    elif command -v bootc >/dev/null 2>&1; then
+        if bootc status >/dev/null 2>&1; then
+            diag_run "bootc status" bootc status
+        else
+            printf 'bootc status: needs root; run: sudo bootc status\n'
+        fi
+    else
+        printf 'neither bootc nor rpm-ostree is installed\n'
+    fi
+
+    diag_heading "Desktop"
+    printf 'session: %s (%s)\n' "${XDG_CURRENT_DESKTOP:-unknown}" "${XDG_SESSION_TYPE:-unknown}"
+    if command -v gsettings >/dev/null 2>&1; then
+        printf 'gtk theme: %s\n' "$(gsettings get org.gnome.desktop.interface gtk-theme 2>/dev/null || echo unknown)"
+        printf 'icon theme: %s\n' "$(gsettings get org.gnome.desktop.interface icon-theme 2>/dev/null || echo unknown)"
+        printf 'colour scheme: %s\n' "$(gsettings get org.gnome.desktop.interface color-scheme 2>/dev/null || echo unknown)"
+    fi
+    wallpaper="$(current_wallpaper 2>/dev/null || true)"
+    printf 'wallpaper: %s\n' "${wallpaper:-unknown}"
+    source="$(state_get palette_source)"
+    printf 'palette: %s\n' "${source:-the shipped default}"
+    if [[ -n "$(pending_reason)" ]]; then
+        printf 'logout waiting: %s\n' "$(pending_reason)"
+    fi
+
+    diag_heading "Login screen"
+    if [[ -r "$GRESOURCE_FILE" ]]; then
+        if command -v gresource >/dev/null 2>&1 \
+            && gresource list "$GRESOURCE_FILE" 2>/dev/null | grep -q '/floatfin-login\.jpg$'; then
+            printf 'themed: yes (the login wallpaper is in the shell theme)\n'
+        else
+            printf 'themed: no (the stock shell theme is in use)\n'
+        fi
+        if [[ -r "$GRESOURCE_FILE.floatfin-orig" ]]; then
+            printf 'backup: %s.floatfin-orig\n' "$GRESOURCE_FILE"
+        else
+            printf 'backup: none (the login theme cannot be reverted)\n'
+        fi
+    else
+        printf 'themed: unknown (%s is missing)\n' "$GRESOURCE_FILE"
+    fi
+
+    diag_heading "Hardware"
+    diag_run "memory" free -h
+    diag_run "disks" lsblk -e7 -o NAME,SIZE,FSTYPE,MOUNTPOINTS
+    printf 'filesystems:\n'
+    df -h / /boot /var 2>/dev/null | sed 's/^/  /' || true
+
+    diag_heading "Graphics"
+    if command -v lspci >/dev/null 2>&1; then
+        lspci -nnk 2>/dev/null | grep -A3 -E 'VGA|3D|Display' | sed 's/^/  /' || true
+    else
+        printf 'lspci: not installed\n'
+    fi
+    printf 'wayland: %s\n' "${WAYLAND_DISPLAY:-no}${DISPLAY:+, X11 display $DISPLAY}"
+
+    diag_heading "Services"
+    diag_run "failed system units" systemctl --failed --no-legend
+    diag_run "failed user units" systemctl --user --failed --no-legend
+    diag_run "firewall" systemctl is-active firewalld
+    diag_run "selinux" getenforce
+    diag_run "earlyoom" systemctl is-active earlyoom
+    diag_run "swap" swapon --show
+    if command -v gnome-extensions >/dev/null 2>&1; then
+        printf 'extensions enabled: %s\n' "$(gnome-extensions list --enabled 2>/dev/null | wc -l | tr -d ' ')"
+    else
+        printf 'gnome-extensions: not installed\n'
+    fi
+
+    diag_heading "Journal (this boot, priority 3 and above)"
+    if ! command -v journalctl >/dev/null 2>&1; then
+        printf 'journalctl: not installed\n'
+    elif journalctl -b -p3 -n 1 --no-pager >/dev/null 2>&1; then
+        journalctl -b -p3 -n 80 --no-pager 2>&1 | sed 's/^/  /' || true
+    else
+        printf 'the journal is not readable for this user; try: sudo journalctl -b -p3\n'
+    fi
+
+    diag_heading "Flatpak"
+    if command -v flatpak >/dev/null 2>&1; then
+        diag_run "version" flatpak --version
+        diag_run "remotes" flatpak remotes --columns=name,url
+        printf 'installed apps: %s\n' "$(flatpak list --app --columns=application 2>/dev/null | wc -l | tr -d ' ')"
+    else
+        printf 'flatpak: not installed\n'
+    fi
+
+    # doctor exits non-zero when it finds problems, and that is expected here.
+    diag_heading "Floatfin checks"
+    ( doctor ) 2>&1 | sed 's/^/  /' || true
+
+    diag_heading "What to do with this"
+    printf 'Nothing on this machine was changed.\n'
+    printf 'Attach the report to a question, or read it with: floatfin diag --stdout\n'
+    printf 'For updates, the firewall and the guide: floatfin centre\n'
+}
+
+diag() {
+    local mode="file" output="" arg
+
+    while [[ $# -gt 0 ]]; do
+        arg="$1"
+        case "$arg" in
+            --stdout | -s | -) mode="stdout" ;;
+            --output | -o)
+                shift
+                [[ $# -ge 1 ]] || die "usage: floatfin diag [--stdout] [--output FILE]"
+                output="$1"
+                mode="file"
+                ;;
+            --output=*) output="${arg#--output=}"; mode="file" ;;
+            -h | --help | help)
+                cat <<'EOF'
+Usage: floatfin diag [--stdout] [--output FILE]
+
+Writes a read-only support report: the image and kernel, the deployment, the
+desktop, the login screen, the hardware, failed services, the journal and the
+Floatfin checks. Nothing on the machine is changed.
+
+  (no option)        Write ~/floatfin-diag-<date>.txt and say where it went
+  --stdout, -s       Print the report instead of writing a file
+  --output, -o FILE  Write the report to this file
+EOF
+                return 0
+                ;;
+            *) die "usage: floatfin diag [--stdout] [--output FILE]" ;;
+        esac
+        shift
+    done
+
+    if [[ "$mode" == stdout ]]; then
+        diag_report
+        return 0
+    fi
+    if [[ -z "$output" ]]; then
+        output="$HOME/floatfin-diag-$(date +%Y%m%d-%H%M%S).txt"
+    fi
+    mkdir -p "$(dirname -- "$output")"
+    diag_report >"$output"
+    chmod 600 "$output" 2>/dev/null || true
+    printf 'Wrote %s\n' "$output"
+    printf 'It is read-only: nothing on this machine was changed.\n'
+}
+
+# Shortcuts
+#
+# The sheet ships with the image; this only finds it and pages it. A word
+# filters the whole file, so `floatfin shortcuts lock` answers the question
+# without opening an editor.
+
+keybinds() {
+    local term=""
+
+    case "${1:-}" in
+        "") ;;
+        -h | --help | help)
+            cat <<'EOF'
+Usage: floatfin shortcuts [--search] [word]
+
+Prints the keyboard shortcut sheet, paged when the terminal can do it.
+With a word, only the lines that mention it are printed:
+
+  floatfin shortcuts lock
+  floatfin shortcuts --search screenshot
+
+The sheet is /usr/share/floatfin/keybinds.txt; FLOATFIN_KEYBINDS points
+somewhere else.
+EOF
+            return 0
+            ;;
+        --search | -s | search)
+            shift
+            term="$*"
+            [[ -n "$term" ]] || die "usage: floatfin shortcuts [--search] [word]"
+            ;;
+        -*) die "usage: floatfin shortcuts [--search] [word]" ;;
+        *) term="$*" ;;
+    esac
+
+    [[ -r "$KEYBINDS_FILE" ]] || die "the shortcut sheet is missing: $KEYBINDS_FILE"
+
+    if [[ -n "$term" ]]; then
+        grep -in -- "$term" "$KEYBINDS_FILE" || die "no shortcut mentions '$term'"
+        return 0
+    fi
+    if [[ -t 1 ]] && command -v less >/dev/null 2>&1; then
+        less -R "$KEYBINDS_FILE"
+    else
+        cat "$KEYBINDS_FILE"
+    fi
 }
 
 version() {
@@ -1938,6 +2200,8 @@ main() {
         waydroid | android) shift; waydroid "$@" ;;
         tour | setup | welcome) shift; exec floatfin-tour "$@" ;;
         doctor | check) doctor ;;
+        diag | report | support) shift; diag "$@" ;;
+        keybinds | shortcuts | keys | shortcut) shift; keybinds "$@" ;;
         notes | notebook) exec floatfin-notes "$@" ;;
         calculator | calc) exec floatfin-calculator "$@" ;;
         clocks | clock) exec floatfin-clocks "$@" ;;

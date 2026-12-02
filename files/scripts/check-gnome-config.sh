@@ -24,6 +24,7 @@ WALLPAPER_DIR="${WALLPAPER_DIR:-/usr/share/backgrounds/floatfin}"
 BACKGROUNDS_XML="${BACKGROUNDS_XML:-/usr/share/gnome-background-properties/floatfin.xml}"
 PIXMAP="${PIXMAP:-/usr/share/pixmaps/floatfin.png}"
 ANSI_LOGO="${ANSI_LOGO:-/usr/share/floatfin/logo.ansi}"
+KEYBINDS_FILE="${KEYBINDS_FILE:-/usr/share/floatfin/keybinds.txt}"
 FONTS_DIR="${FONTS_DIR:-/usr/share/fonts/floatfin}"
 APP="${APP:-/usr/bin/floatfin-material}"
 CENTRE="${CENTRE:-/usr/bin/floatfin-control-centre}"
@@ -210,6 +211,12 @@ fi
 
 [[ -s "$PIXMAP" ]] || fail "$PIXMAP is missing or empty"
 [[ -s "$ANSI_LOGO" ]] || fail "$ANSI_LOGO is missing or empty"
+# `floatfin shortcuts` pages this file; an empty one is a blank help screen.
+if [[ ! -s "$KEYBINDS_FILE" ]]; then
+    fail "$KEYBINDS_FILE is missing or empty"
+elif ! grep -q 'Super' "$KEYBINDS_FILE"; then
+    fail "$KEYBINDS_FILE has no shortcuts in it"
+fi
 # Each Floatfin app, plus the Flatpak apps Floatfin draws its own circle icons
 # for, needs a 48x48 PNG: the icon name in the desktop entry has to resolve, or
 # the dock shows a generic placeholder next to the others.

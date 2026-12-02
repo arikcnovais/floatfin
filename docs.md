@@ -633,6 +633,8 @@ floatfin extensions list|enable|disable|toggle <name>
 floatfin waydroid status|setup|start|stop|ui|diagnose
 floatfin tour
 floatfin doctor
+floatfin diag [--stdout] [--output FILE]
+floatfin shortcuts [--search] [word]
 floatfin material
 floatfin centre
 floatfin news
@@ -662,6 +664,19 @@ is GNOME's own setting, so it also appears in **Settings → Displays**. Keyboar
 `floatfin doctor` checks the theme files, the user copy, the GTK4 links, the
 shell, the extension count and matugen, and exits non-zero if something is
 missing.
+
+`floatfin diag` is the read-only half of support: it writes a plain-text report
+with the image and kernel, bootc or rpm-ostree status, the desktop settings,
+the login screen, memory and disks, the graphics driver, failed services, the
+last critical journal lines, Flatpak and the `floatfin doctor` output. Nothing
+is changed, and the file lands in `~/floatfin-diag-<date>.txt` unless you pass
+`--output`. `--stdout` prints the report instead, for pasting it into a
+question or piping it to `less`. It does contain your host name and wallpaper
+path, so skim it before posting it publicly.
+
+`floatfin shortcuts` pages `/usr/share/floatfin/keybinds.txt`, GNOME's own
+shortcuts plus the Floatfin ones; `floatfin shortcuts lock` prints only the
+lines that mention a word, and `--search` is the same thing.
 
 Settings live in `~/.config/floatfin/` (`settings.conf`, plus
 `theme-setup.done`).
@@ -961,6 +976,7 @@ journalctl -u earlyoom -b
 ```bash
 journalctl -b -p err            # this boot's errors
 journalctl --user -u floatfin-theme-setup -b
+floatfin diag                  # a support report to attach to a question
 ```
 
 ## Building the image

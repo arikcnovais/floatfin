@@ -55,6 +55,8 @@ complete -c floatfin -n '__fish_use_subcommand' -a calculator -d 'Calculator, hi
 complete -c floatfin -n '__fish_use_subcommand' -a clocks -d 'World clocks, timer and stopwatch'
 complete -c floatfin -n '__fish_use_subcommand' -a webapps -d 'Turn a website into an app entry'
 complete -c floatfin -n '__fish_use_subcommand' -a doctor -d 'Check the theme and the shell'
+complete -c floatfin -n '__fish_use_subcommand' -a diag -d 'Write a read-only support report'
+complete -c floatfin -n '__fish_use_subcommand' -a shortcuts -d 'Keyboard shortcuts, paged and searchable'
 complete -c floatfin -n '__fish_use_subcommand' -a material -d 'Open the GTK4 appearance app'
 complete -c floatfin -n '__fish_use_subcommand' -a centre -d 'Open the Control Centre'
 complete -c floatfin -n '__fish_use_subcommand' -a news -d 'What changed in this image'
@@ -153,3 +155,10 @@ complete -c floatfin -n '__fish_seen_subcommand_from waydroid' -a start -d 'Star
 complete -c floatfin -n '__fish_seen_subcommand_from waydroid' -a stop -d 'Stop the Android session'
 complete -c floatfin -n '__fish_seen_subcommand_from waydroid' -a ui -d 'Open the Android window'
 complete -c floatfin -n '__fish_seen_subcommand_from waydroid' -a diagnose -d 'The same checks as floatfin doctor'
+
+# diag and shortcuts
+complete -c floatfin -n '__fish_seen_subcommand_from diag report support' -l stdout -s s -d 'Print the report instead of writing a file'
+complete -c floatfin -n '__fish_seen_subcommand_from diag report support' -l output -s o -r -d 'Write the report to this file'
+complete -c floatfin -n '__fish_seen_subcommand_from diag report support' -l help -s h -d 'Show the help'
+complete -c floatfin -n '__fish_seen_subcommand_from keybinds shortcuts keys shortcut' -l search -s s -r -d 'Only lines that mention this word'
+complete -c floatfin -n '__fish_seen_subcommand_from keybinds shortcuts keys shortcut' -l help -s h -d 'Show the help'

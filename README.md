@@ -109,6 +109,8 @@ floatfin notes                  # Markdown notebook
 floatfin calculator             # history and unit conversion
 floatfin clocks                 # world clocks, timer, stopwatch
 floatfin webapps                # make a website an app-grid entry
+floatfin shortcuts              # the shortcut sheet, searchable by word
+floatfin diag                   # a read-only support report to share
 floatfin doctor                 # check the theme, shell, extras and Android
 floatfin tour                   # the first-run setup, again
 floatfin-material               # the same things in a GTK4 window
@@ -119,8 +121,8 @@ floatfin gdm apply              # put your wallpaper on the login screen
 ```
 
 Refine, Extension Manager, Flatseal and Mission Center are installed for
-everything else. `floatfin help` lists every command, and
-`/usr/share/floatfin/keybinds.txt` lists the shortcuts.
+everything else. `floatfin help` lists every command, and `floatfin shortcuts`
+(or `/usr/share/floatfin/keybinds.txt`) lists the shortcuts.
 
 ## Build it yourself
 

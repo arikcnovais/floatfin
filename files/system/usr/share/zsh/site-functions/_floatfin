@@ -45,6 +45,8 @@ _floatfin() {
         'clocks:World clocks, timer and stopwatch'
         'webapps:Turn a website into an app entry'
         'doctor:Check the theme and the shell'
+        'diag:Write a read-only support report'
+        'shortcuts:Keyboard shortcuts, paged and searchable'
         'material:Open the GTK4 appearance app'
         'centre:Open the Control Centre'
         'news:What changed in this image'
@@ -137,6 +139,17 @@ _floatfin() {
             ;;
         gdm)
             compadd apply status reset help
+            ;;
+        diag | report | support)
+            _arguments \
+                '(-s --stdout)'{-s,--stdout}'[Print the report instead of writing a file]' \
+                '(-o --output)'{-o,--output}'[Write the report to this file]:file:_files' \
+                '(-h --help)'{-h,--help}'[Show the help]'
+            ;;
+        keybinds | shortcuts | keys | shortcut)
+            _arguments \
+                '(-s --search)'{-s,--search}'[Only lines that mention this word]:word:' \
+                '(-h --help)'{-h,--help}'[Show the help]'
             ;;
     esac
 }
