@@ -1186,11 +1186,14 @@ gdm() {
     case "$action" in
         help | -h | --help)
             cat <<'EOF'
-Usage: floatfin gdm [apply|status|reset]
+Usage: floatfin gdm [apply|status|reset|theme]
 
   apply    Copy your GNOME wallpaper to the login screen (asks for your password)
   status   Show what the login screen uses
   reset    Remove the copy; the image default returns
+  theme    Theme the login screen itself with Material-Gnome and the default
+           wallpaper, the way Zorin OS does (asks for your password).
+           `theme reset` puts the shell's own theme back.
 
 The picture is copied into the gdm account's home, because GDM cannot read a
 user's home directory. Works with both the Fedora `gdm` and Debian `Debian-gdm`
@@ -1199,6 +1202,11 @@ EOF
             return 0
             ;;
     esac
+
+    if [[ "$action" == theme ]]; then
+        gdm_theme "${2:-apply}"
+        return 0
+    fi
 
     helper="$(gdm_helper)"
     [[ -x "$helper" ]] || die "$helper is missing; this image is incomplete"
@@ -1218,7 +1226,24 @@ EOF
         reset | off | clear)
             exec pkexec "$helper" --reset
             ;;
-        *) die "usage: floatfin gdm apply|status|reset" ;;
+        *) die "usage: floatfin gdm apply|status|reset|theme" ;;
+    esac
+}
+
+# The login screen's look is the shell's compiled theme rather than a dconf
+# key: GNOME 51 paints the greeter background with a colour, so the picture has
+# to live in the stylesheet. That is a different helper from gdm-wallpaper.
+gdm_theme() {
+    local action="${1:-apply}" helper
+
+    helper="${FLOATFIN_GDM_THEME_HELPER:-/usr/libexec/floatfin/gdm-theme}"
+    [[ -x "$helper" ]] || die "$helper is missing; this image is incomplete"
+
+    case "$action" in
+        apply | set | on) exec pkexec "$helper" --apply ;;
+        status | show) "$helper" --status ;;
+        reset | off | clear) exec pkexec "$helper" --reset ;;
+        *) die "usage: floatfin gdm theme [apply|status|reset]" ;;
     esac
 }
 

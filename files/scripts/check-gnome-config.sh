@@ -16,7 +16,9 @@ DCONF_DIR="${DCONF_DIR:-/etc/dconf/db/local.d}"
 GTK3_FILE="${GTK3_FILE:-/etc/gtk-3.0/settings.ini}"
 GTK4_FILE="${GTK4_FILE:-/etc/gtk-4.0/settings.ini}"
 GDM_HELPER="${GDM_HELPER:-/usr/libexec/floatfin/gdm-wallpaper}"
+GDM_THEME="${GDM_THEME:-/usr/libexec/floatfin/gdm-theme}"
 GDM_DCONF="${GDM_DCONF:-/etc/dconf/db/gdm.d/01-floatfin-login}"
+GRESOURCE_FILE="${GRESOURCE_FILE:-/usr/share/gnome-shell/gnome-shell-theme.gresource}"
 WALLPAPER_FILE="${WALLPAPER_FILE:-/usr/share/backgrounds/floatfin/minimal-lake-vector-art.jpg}"
 WALLPAPER_DIR="${WALLPAPER_DIR:-/usr/share/backgrounds/floatfin}"
 BACKGROUNDS_XML="${BACKGROUNDS_XML:-/usr/share/gnome-background-properties/floatfin.xml}"
@@ -126,7 +128,7 @@ done
 # The GTK4 app and the command
 
 for file in "$APP" "$CENTRE" "$NEWS" "$TOUR" "$CALCULATOR" "$CLOCKS" \
-    "$NOTES" "$WEBAPPS" "$CLI" "$GDM_HELPER" "$WEBAPP_LAUNCH" \
+    "$NOTES" "$WEBAPPS" "$CLI" "$GDM_HELPER" "$GDM_THEME" "$WEBAPP_LAUNCH" \
     "$LIBEXEC_DIR/theme-setup" "$LIBEXEC_DIR/set-default-shell" \
     "$LIBEXEC_DIR/session-refresh" "$LIBEXEC_DIR/waydroid-setup" \
     "$LIBEXEC_DIR/tour-autostart" "$LIBEXEC_DIR/accent-watch"; do
@@ -134,7 +136,7 @@ for file in "$APP" "$CENTRE" "$NEWS" "$TOUR" "$CALCULATOR" "$CLOCKS" \
 done
 [[ -r "$UNIT_DIR/floatfin-accent.service" ]] \
     || fail "$UNIT_DIR/floatfin-accent.service is missing; the accent is not followed"
-for file in "$GDM_HELPER" "$LIBEXEC_DIR/session-refresh" \
+for file in "$GDM_HELPER" "$GDM_THEME" "$LIBEXEC_DIR/session-refresh" \
     "$LIBEXEC_DIR/waydroid-setup" "$LIBEXEC_DIR/tour-autostart" \
     "$WEBAPP_LAUNCH"; do
     [[ -x "$file" ]] || continue
@@ -148,6 +150,24 @@ fi
 # The login screen has its own dconf database; without this file the greeter
 # falls back to whatever GDM was built with.
 [[ -r "$GDM_DCONF" ]] || fail "$GDM_DCONF is missing"
+# The greeter's picture and its shell styling are compiled into the shell
+# theme, not read from dconf: GNOME 51 draws #lockDialogGroup with a colour.
+# The bundle is only healthy if it still carries the wallpaper and every
+# resource the shipped one had, which is what the installer checks before it
+# installs anything.
+if [[ -r "$GRESOURCE_FILE" ]]; then
+    # The image installs glib2-devel for these two tools, and its build step is
+    # what bakes the theme in. A missing tool here means that step was skipped,
+    # which would leave the login screen unthemed without anyone noticing.
+    command -v gresource >/dev/null 2>&1 \
+        || fail "gresource is missing; the login theme was never built (glib2-devel is skipped)"
+    gresource list "$GRESOURCE_FILE" | grep -q '/floatfin-login\.jpg$' \
+        || fail "the login theme is not applied: $GRESOURCE_FILE has no login wallpaper"
+    [[ -r "$GRESOURCE_FILE.floatfin-orig" ]] \
+        || warn "no $GRESOURCE_FILE.floatfin-orig; the login theme cannot be reverted"
+else
+    warn "$GRESOURCE_FILE is missing; the login screen keeps the shell default"
+fi
 
 # Branding: a dconf default that points at a file nobody installed is a black
 # desktop, and an empty fastfetch logo is a blank card.
@@ -197,7 +217,8 @@ for icon in io.github.floatfin.ControlCentre io.github.floatfin.Material \
     io.github.floatfin.News io.github.floatfin.Tour \
     io.github.floatfin.Notes io.github.floatfin.Calculator \
     io.github.floatfin.Clocks io.github.floatfin.WebApps \
-    io.github.kolunmi.Bazaar floatfin \
+    io.github.kolunmi.Bazaar bazaar floatfin \
+    org.mozilla.Thunderbird thunderbird \
     page.tesk.Refine io.github.benjamimgois.goverlay net.lutris.Lutris; do
     [[ -s "$ICONS_DIR/hicolor/48x48/apps/$icon.png" ]] \
         || fail "the $icon icon is missing"

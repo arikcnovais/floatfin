@@ -32,6 +32,8 @@ modules:
         - gtk4
         - libadwaita
         - glib2
+        # glib-compile-resources and gresource rebuild the login screen theme.
+        - glib2-devel
         - git
         - jq
         - tar
@@ -58,5 +60,15 @@ modules:
         fi
         if [[ ! -d /usr/share/icons/Tela-circle-dark && ! -d /usr/share/icons/Tela-circle-Dark ]]; then
             echo 'warning: Tela Circle is missing; Papirus is the icon fallback' >&2
+        fi
+        # The login screen draws its own background from the shell's compiled
+        # theme, so that bundle is rebuilt here, where both the theme and the
+        # wallpaper are already installed. A failure leaves the shell's own
+        # bundle in place instead of breaking login.
+        if [[ -x /usr/libexec/floatfin/gdm-theme ]]; then
+            /usr/libexec/floatfin/gdm-theme --apply ||
+                echo 'warning: the login theme could not be built; the shell default stays' >&2
+        else
+            echo 'warning: /usr/libexec/floatfin/gdm-theme is missing' >&2
         fi
         echo 'Material theme, icons and matugen installed.'

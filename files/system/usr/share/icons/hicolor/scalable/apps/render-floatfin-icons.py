@@ -46,6 +46,16 @@ STYLES = {
     "io.github.floatfin.WebApps": dict(tone="#10382f", accent="#83d0bd", second="#c9a7ff"),
     "io.github.benjamimgois.goverlay": dict(tone="#12303f", accent="#8ec5e8", second="#a9d18e"),
     "net.lutris.Lutris": dict(tone="#3d2a12", accent="#e8c07a", second="#7fd6d6"),
+    "org.mozilla.Thunderbird": dict(tone="#16324f", accent="#7fb2f0", second="#f2c76e"),
+}
+
+# The same drawing is installed under both names an app can carry: the Flatpak
+# application ID that the store exports, and the plain name a Fedora RPM uses
+# in its desktop entry. Both resolve through the icon theme, so the dock and
+# the app grid look the same whichever way the app was installed.
+ALIASES = {
+    "thunderbird": "org.mozilla.Thunderbird",
+    "bazaar": "io.github.kolunmi.Bazaar",
 }
 
 
@@ -99,6 +109,20 @@ def glyph_bazaar() -> list[tuple[str, str]]:
         ("accent", "roundrectangle 136,190 376,240 34,34"),
         ("second", "path 'M 196,214 C 196,132 316,132 316,214'"),
         ("second", "circle 256,330 292,330"),
+    ]
+
+
+def glyph_thunderbird() -> list[tuple[str, str]]:
+    # An envelope with the bird sitting on it: the two things the app is, in a
+    # shape that still reads as mail at 16 px.
+    return [
+        ("body", "roundrectangle 92,214 420,430 30,30"),
+        ("ink", "path 'M 92,238 L 256,346 L 420,238'"),
+        ("accent", "pathf 'M 256,150 C 320,150 366,196 366,254 C 366,300 330,318 296,318 L 216,318 C 182,318 146,300 146,254 C 146,196 192,150 256,150 Z'"),
+        ("accent", "pathf 'M 300,238 L 372,286 L 300,300 Z'"),
+        ("second", "pathf 'M 232,262 L 268,262 L 250,300 Z'"),
+        ("ink", "circle 214,228 226,228"),
+        ("ink", "circle 290,228 302,228"),
     ]
 
 
@@ -199,6 +223,7 @@ GLYPHS = {
     "io.github.floatfin.WebApps": glyph_webapps,
     "io.github.benjamimgois.goverlay": glyph_goverlay,
     "net.lutris.Lutris": glyph_lutris,
+    "org.mozilla.Thunderbird": glyph_thunderbird,
 }
 
 
@@ -303,12 +328,17 @@ def main() -> int:
     failures = 0
     with tempfile.TemporaryDirectory() as directory:
         work = Path(directory)
-        for name, glyph in GLYPHS.items():
-            if name not in STYLES:
-                print(f"missing style: {name}", file=sys.stderr)
+        targets = dict(GLYPHS)
+        for alias, canonical in ALIASES.items():
+            if canonical in GLYPHS:
+                targets[alias] = GLYPHS[canonical]
+        for name, glyph in targets.items():
+            style_name = ALIASES.get(name, name)
+            if style_name not in STYLES:
+                print(f"missing style: {style_name}", file=sys.stderr)
                 failures += 1
                 continue
-            icon = clip_to_circle(build(name, glyph(), STYLES[name], work), work)
+            icon = clip_to_circle(build(name, glyph(), STYLES[style_name], work), work)
             for size in SIZES:
                 target = ICON_ROOT / f"{size}x{size}" / "apps" / f"{name}.png"
                 target.parent.mkdir(parents=True, exist_ok=True)

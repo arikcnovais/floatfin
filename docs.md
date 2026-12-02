@@ -549,9 +549,46 @@ a normal session. `floatfin gdm apply` reads the wallpaper from
 `org.gnome.desktop.background picture-uri`, so it always matches what GNOME is
 showing now. The Control Centre has the same two buttons.
 
-The image also ships `/etc/dconf/db/gdm.d/01-floatfin-login`, so the login
-screen is themed and uses the Floatfin wallpaper before any user applies their
-own. That default is a separate database: it never overrides your choice.
+The image also ships `/etc/dconf/db/gdm.d/01-floatfin-login`, so the greeter's
+GTK theme, icons and background colour are Floatfin's before any user applies
+their own. That default is a separate database: it never overrides your choice.
+
+#### The login screen theme
+
+The greeter is GNOME Shell in gdm mode. GNOME 51 paints its background with a
+colour taken from the shell stylesheet, so a `picture-uri` in dconf sets the
+colour but never the picture. Zorin OS handles this the same way a distribution
+has to: the shell stylesheet is compiled into
+`/usr/share/gnome-shell/gnome-shell-theme.gresource`, and the distribution ships
+one with its own theme and wallpaper inside.
+
+Floatfin's image rebuilds that bundle from Material-Gnome and
+`minimal-lake-vector-art.jpg`, so the login screen matches the desktop before
+anyone signs in. On a running system:
+
+```bash
+floatfin gdm theme           # apply Material-Gnome and the default wallpaper
+floatfin gdm theme status    # what the greeter is using
+floatfin gdm theme reset     # the shell's own theme back
+```
+
+The installer unpacks the bundle the installed shell shipped with, replaces its
+stylesheets with the theme's (including the separate light and dark ones on
+newer shells), adds a `#lockDialogGroup` rule that points at the wallpaper
+bundled as a resource, and packs it again. It installs the result only after
+checking that every resource the original had is still present, so a mismatch
+leaves the login screen alone instead of breaking it. The original stays as
+`gnome-shell-theme.gresource.floatfin-orig`.
+
+All of this happens in the image build, so the login screen is already themed
+on first boot. Nothing has to be installed on the running system: the image
+carries the GLib tools the command uses, and it only rebuilds a file from
+content that is already there. On an immutable system, that is the whole point
+— there is no `dnf install` and no RPM Fusion step involved.
+
+A GNOME Shell update replaces the bundle, so re-run `floatfin gdm theme` after a
+major shell upgrade; it rebuilds from the theme and wallpaper already in the
+image.
 
 The helper finds the account itself, so it works on Fedora (`gdm`,
 `/var/lib/gdm`) and on Debian/Ubuntu (`Debian-gdm`, `/var/lib/gdm3`). Run it
