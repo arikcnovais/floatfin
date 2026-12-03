@@ -41,17 +41,14 @@ modules:
         enable_unit firewalld.service
         # First boot: switch existing accounts to fish, then never run again.
         enable_unit cerasus-set-shell.service
-        # First login of every user: copy the Material theme, link GTK4 files,
-        # enable the shell theme and extensions, grant Flatpak theme access.
+        # First login of every user: set the desktop defaults, enable the shell
+        # theme and extensions, grant Flatpak theme access.
         systemctl --global enable cerasus-theme-setup.service >/dev/null 2>&1 || true
         # Once per image version: one notification with the release notes.
-        systemctl --global enable cherry-news.service >/dev/null 2>&1 || true
+        systemctl --global enable cerasus-news.service >/dev/null 2>&1 || true
         # Every login: clear the "log out to finish" marker once the new session
         # has loaded the stylesheet, so the banner cannot outlive its change.
         systemctl --global enable cerasus-session-refresh.service >/dev/null 2>&1 || true
-        # Every session: follow the accent picked in GNOME Settings, so the
-        # palette never lags behind the colour the user chose there.
-        systemctl --global enable cerasus-accent.service >/dev/null 2>&1 || true
 
         # Nothing in Cerasus waits for the network during boot
         disable_unit NetworkManager-wait-online.service
@@ -99,7 +96,9 @@ modules:
       # Apache-2.0 repository. This has to run before the initramfs module,
       # which copies the theme directory into the image.
       - install-ps1-theme.sh
-      # Material-Gnome GTK and icon defaults, chosen from whatever installed.
+      # Surpa icons, unpacked from the vendored tarball in files/art.
+      - install-surpa-icons.sh
+      # Arc GTK and Surpa icon defaults, chosen from whatever installed.
       - set-default-theme.sh
       # Background jobs an immutable GNOME desktop does not need.
       - optimize-system.sh

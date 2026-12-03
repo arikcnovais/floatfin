@@ -14,16 +14,6 @@ _cherry() {
     typeset -g -a _cherry_wallpaper_names
 
     local theme_dir
-    for theme_dir in "$HOME/.themes/Material-Gnome/themes" \
-        /usr/share/themes/Material-Gnome/themes; do
-        [[ -d "$theme_dir" ]] || continue
-        presets+=("${(@f)$(command ls -1 "$theme_dir" 2>/dev/null | sed 's/\.json$//')}")
-    done
-    for theme_dir in "$HOME/.themes/Material-Gnome/gnome-shell/layouts" \
-        /usr/share/themes/Material-Gnome/gnome-shell/layouts; do
-        [[ -d "$theme_dir" ]] || continue
-        layouts+=("${(@f)$(command ls -1 "$theme_dir" 2>/dev/null | sed 's/\.css$//' | grep -v '^active-layout$')}")
-    done
     if [[ -d /usr/share/backgrounds/cerasus ]]; then
         wallpapers=("${(@f)$(command ls -1 /usr/share/backgrounds/cerasus 2>/dev/null)}")
         _cherry_wallpaper_names=("${wallpapers[@]}")
@@ -31,7 +21,7 @@ _cherry() {
 
     commands=(
         'wallpaper:Wallpapers'
-        'theme:Material You colours (matugen)'
+        'theme:The Arc colour, light or dark'
         'appearance:Theme, icons and light/dark mode'
         'night:GNOME night light'
         'keyboard:Keyboard layouts'
@@ -79,27 +69,19 @@ _cherry() {
             ;;
         theme)
             subcommands=(
-                'apply:Recolour from the wallpaper'
-                'color:Recolour from one colour'
-                'preset:Apply a shipped palette'
-                'layout:Change the top bar layout'
-                'shell:The GNOME Shell theme (Slate, Material)'
+                'apply:Apply the chosen Arc colour'
+                'color:The Arc colour (aqua, emerald, crimson...)'
+                'shell:The GNOME Shell theme (Slate or Arc)'
                 'mode:Dark, light or auto'
-                'scheme:matugen scheme'
-                'update:Refresh the user theme copy'
-                'contrast:Measure secondary text contrast'
             )
             if (( CURRENT == 3 )); then
                 _describe 'subcommand' subcommands
                 return
             fi
             case "${words[3]}" in
-                preset) compadd -a presets ;;
-                layout) compadd -a layouts ;;
-                shell) compadd Cerasus-Slate Cerasus-Slate-Light Material-Gnome ;;
+                color | colour) compadd aqua blue-sky emerald tangerine crimson pink purpley casablanca ;;
+                shell) compadd Cerasus-Slate Cerasus-Slate-Light Arc-Aqua-Dark Arc-Aqua ;;
                 mode) compadd dark light auto toggle ;;
-                scheme) compadd tonal-spot vibrant expressive content fidelity monochrome neutral rainbow fruit-salad ;;
-                apply | color) _files ;;
             esac
             ;;
         appearance)

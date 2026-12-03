@@ -9,7 +9,7 @@
 # /etc/dconf/db/gdm.d never reaches the screen. Only the stylesheet can.
 #
 # So this unpacks the gresource the running shell shipped with, swaps its
-# stylesheet for Material-Gnome's, appends the login background rule, packs it
+# stylesheet for the Arc theme's, appends the login background rule, packs it
 # again and installs it. Unpacking the shipped file (rather than building one
 # from the theme directory alone) is what keeps every resource the shell looks
 # up — including the light and dark stylesheets on newer versions — present.
@@ -18,14 +18,14 @@
 # rebuilt bundle is only installed after it is proven to contain every resource
 # the original had. A failed or mismatched build leaves the login screen alone.
 #
-#   gdm-theme                 apply the Material theme and the default wallpaper
+#   gdm-theme                 apply the Arc theme and the default wallpaper
 #   gdm-theme --status        show what the login screen is using
 #   gdm-theme --reset         restore the shell's own bundle
 #
 # Root is needed to write /usr/share/gnome-shell, so use sudo or pkexec.
 set -euo pipefail
 
-THEME_DIR="${CERASUS_GDM_THEME_DIR:-/usr/share/themes/Material-Gnome}"
+THEME_DIR="${CERASUS_GDM_THEME_DIR:-/usr/share/themes/Arc-Aqua-Dark}"
 GRESOURCE="${CERASUS_GRESOURCE:-/usr/share/gnome-shell/gnome-shell-theme.gresource}"
 BACKUP="$GRESOURCE.cerasus-orig"
 WALLPAPER="${CERASUS_DEFAULT_WALLPAPER:-/usr/share/backgrounds/cerasus/minimal-lake-vector-art.jpg}"
@@ -36,7 +36,7 @@ usage() {
     cat <<'EOF'
 Usage: gdm-theme [--status] [--reset]
 
-  (no option)   Theme the login screen with Material-Gnome and the default
+  (no option)   Theme the login screen with Arc-Aqua-Dark and the default
                 wallpaper, then leave the original gresource as a backup
   --status      Show what the login screen is using
   --reset       Put the shell's own gresource back
@@ -108,7 +108,7 @@ require_tools() {
         fail "gresource is missing; install glib2-devel to unpack the login theme"
     [[ -f "$GRESOURCE" ]] || fail "$GRESOURCE does not exist; is gnome-shell installed?"
     [[ -f "$THEME_DIR/gnome-shell/gnome-shell.css" ]] ||
-        fail "$THEME_DIR/gnome-shell/gnome-shell.css is missing; is Material-Gnome installed?"
+        fail "$THEME_DIR/gnome-shell/gnome-shell.css is missing; is the Arc theme installed?"
     [[ -f "$WALLPAPER" ]] || fail "wallpaper not found: $WALLPAPER"
 }
 
@@ -146,7 +146,7 @@ show_status() {
     [[ -f "$BACKUP" ]] && printf '  original:  %s\n' "$BACKUP" || printf '  original:  not backed up yet\n'
     if command -v gresource >/dev/null 2>&1 && [[ -f "$bundle" ]]; then
         if gresource list "$bundle" 2>/dev/null | grep -q '/cerasus-login\.jpg$'; then
-            printf '  theme:     Cerasus (Material-Gnome with the login wallpaper)\n'
+            printf '  theme:     Cerasus (Arc with the login wallpaper)\n'
         else
             printf '  theme:     the shell default (no login wallpaper)\n'
         fi
@@ -236,7 +236,7 @@ EOF
         fail "the wallpaper did not make it into the bundle; the login screen was left alone"
 
     install -m 644 "$WORK/gnome-shell-theme.gresource" "$GRESOURCE"
-    say "login screen now uses Material-Gnome and $(basename "$WALLPAPER")"
+    say "login screen now uses $(basename "$THEME_DIR") and $(basename "$WALLPAPER")"
 }
 
 if (( EUID != 0 )) && [[ "$MODE" != status ]]; then

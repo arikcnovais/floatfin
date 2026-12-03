@@ -8,9 +8,9 @@ set -euo pipefail
 # fails the build on anything the user would notice immediately.
 #
 # Overridable for testing: THEME_DIR, ICONS_DIR, DCONF_DIR, GTK3_FILE, GTK4_FILE,
-# APP, CLI, LIBEXEC_DIR, UNIT_DIR, MATUGEN_PRESETS_DIR.
+# APP, CLI, LIBEXEC_DIR, UNIT_DIR.
 
-THEME_DIR="${THEME_DIR:-/usr/share/themes/Material-Gnome}"
+THEME_DIR="${THEME_DIR:-/usr/share/themes/Arc-Aqua-Dark}"
 ICONS_DIR="${ICONS_DIR:-/usr/share/icons}"
 DCONF_DIR="${DCONF_DIR:-/etc/dconf/db/local.d}"
 GTK3_FILE="${GTK3_FILE:-/etc/gtk-3.0/settings.ini}"
@@ -38,10 +38,8 @@ CLI="${CLI:-/usr/bin/cherry}"
 TOUR_AUTOSTART="${TOUR_AUTOSTART:-/etc/xdg/autostart/io.github.cerasus.Tour.desktop}"
 LIBEXEC_DIR="${LIBEXEC_DIR:-/usr/libexec/cerasus}"
 UNIT_DIR="${UNIT_DIR:-/usr/lib/systemd/user}"
-PRESETS_DIR="${PRESETS_DIR:-$THEME_DIR/themes}"
 DESKTOP_DIR="${DESKTOP_DIR:-/usr/share/applications}"
 THEMES_DIR="${THEMES_DIR:-/usr/share/themes}"
-MATUGEN_TOML="${MATUGEN_TOML:-/usr/share/cerasus/matugen.toml}"
 
 warnings=0
 failures=0
@@ -57,21 +55,26 @@ warn() {
 }
 
 # Theme
-
-for file in gtk-3.0/gtk.css gtk-4.0/gtk.css gtk-4.0/colors.css \
-    gnome-shell/gnome-shell.css gnome-shell/layouts/active-layout.css index.theme; do
+#
+# Arc is the GTK theme, and each installed colour also carries the shell
+# stylesheet this repository generates for it, because the packages do not
+# ship one.
+for file in gtk-3.0/gtk.css gtk-4.0/gtk.css index.theme gnome-shell/gnome-shell.css; do
     [[ -r "$THEME_DIR/$file" ]] || fail "$THEME_DIR/$file is missing"
 done
 
-# The top bar is an override appended to the theme, not part of the upstream
-# archive: a build that installed the theme but not the override ships the
-# pill-per-button bar the theme draws.
 if [[ -r "$THEME_DIR/gnome-shell/gnome-shell.css" ]]; then
-    grep -q '#dashtopanelMainPanel' "$THEME_DIR/gnome-shell/gnome-shell.css" \
-        || fail "the shell stylesheet has no Cerasus top bar override"
+    grep -q '^#panel' "$THEME_DIR/gnome-shell/gnome-shell.css" \
+        || fail "$THEME_DIR/gnome-shell/gnome-shell.css has no top bar rules"
 fi
-[[ -r "$THEME_DIR/gnome-shell/layouts/cerasus.css" ]] \
-    || fail "the cerasus top bar layout is missing"
+
+# Every colour Appearance offers is a name written straight into gsettings, so
+# a missing directory is a dead button.
+for colour in Arc-Aqua Arc-Blue-sky Arc-Casablanca Arc-Crimson Arc-Emerald \
+    Arc-Pink Arc-Purpley Arc-Tangerine; do
+    [[ -d "$THEMES_DIR/$colour-Dark" ]] \
+        || fail "$THEMES_DIR/$colour-Dark is missing; the colour picker would break"
+done
 
 # Slate is shipped by us rather than downloaded, so a missing file is a typo in
 # the repository, not a failed fetch. Both variants are selectable names in
@@ -86,28 +89,10 @@ for slate in Cerasus-Slate Cerasus-Slate-Light; do
     fi
 done
 
-if [[ -d "$PRESETS_DIR" ]]; then
-    count="$(find "$PRESETS_DIR" -maxdepth 1 -name '*.json' | wc -l)"
-    (( count > 0 )) || fail "$PRESETS_DIR has no preset palettes"
-else
-    fail "$PRESETS_DIR is missing; the preset pickers would be empty"
-fi
-
-if [[ -x "$THEME_DIR/scripts/apply-theme.py" || -r "$THEME_DIR/scripts/apply-theme.py" ]]; then
-    :
-else
-    fail "$THEME_DIR/scripts/apply-theme.py is missing; presets cannot be applied"
-fi
-
 # Icons
 
-icon_variant=0
-for dir in "$ICONS_DIR"/Tela-circle*; do
-    [[ -d "$dir" ]] && icon_variant=1
-done
-if (( icon_variant == 0 )); then
-    warn "Tela Circle is not installed; Papirus is the fallback"
-fi
+[[ -s "$ICONS_DIR/Surpa/index.theme" ]] \
+    || warn "Surpa is not installed; Papirus and then Adwaita are the fallback"
 [[ -d "$ICONS_DIR/Papirus-Dark" || -d "$ICONS_DIR/Papirus" ]] \
     || warn "Papirus is not installed either; icons fall back to Adwaita"
 
@@ -144,11 +129,9 @@ for file in "$APP" "$CENTRE" "$NEWS" "$TOUR" "$CALCULATOR" "$CLOCKS" \
     "$NOTES" "$WEBAPPS" "$CLI" "$GDM_HELPER" "$GDM_THEME" "$WEBAPP_LAUNCH" \
     "$LIBEXEC_DIR/theme-setup" "$LIBEXEC_DIR/set-default-shell" \
     "$LIBEXEC_DIR/session-refresh" "$LIBEXEC_DIR/waydroid-setup" \
-    "$LIBEXEC_DIR/tour-autostart" "$LIBEXEC_DIR/accent-watch"; do
+    "$LIBEXEC_DIR/tour-autostart"; do
     [[ -x "$file" ]] || fail "$file is missing or not executable"
 done
-[[ -r "$UNIT_DIR/cerasus-accent.service" ]] \
-    || fail "$UNIT_DIR/cerasus-accent.service is missing; the accent is not followed"
 for file in "$GDM_HELPER" "$GDM_THEME" "$LIBEXEC_DIR/session-refresh" \
     "$LIBEXEC_DIR/waydroid-setup" "$LIBEXEC_DIR/tour-autostart" \
     "$WEBAPP_LAUNCH"; do
@@ -359,18 +342,9 @@ for file in io.github.cerasus.Material.desktop io.github.cerasus.ControlCentre.d
     [[ -r "$DESKTOP_DIR/$file" ]] || fail "$DESKTOP_DIR/$file is missing"
 done
 
-# Colours
-
-if command -v matugen >/dev/null 2>&1; then
-    matugen --version >/dev/null 2>&1 || warn "matugen does not run"
-else
-    warn "matugen is not installed; colours fall back to the shipped presets"
-fi
-[[ -r "$MATUGEN_TOML" ]] || fail "$MATUGEN_TOML is missing"
-
 if (( failures > 0 )); then
     printf 'error: %d desktop problem(s) found, failing the build\n' "$failures" >&2
     exit 1
 fi
 
-printf 'GNOME desktop, Material theme and Cerasus tools verified (%d warning(s)).\n' "$warnings"
+printf 'GNOME desktop, Arc theme and Cerasus tools verified (%d warning(s)).\n' "$warnings"

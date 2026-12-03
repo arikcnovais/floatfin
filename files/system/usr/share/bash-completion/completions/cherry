@@ -42,24 +42,10 @@ _cherry() {
         done
     }
 
-    complete_presets() {
-        local dir
+    complete_colours() {
         COMPREPLY=()
-        for dir in "$HOME/.themes/Material-Gnome/themes" /usr/share/themes/Material-Gnome/themes; do
-            [[ -d "$dir" ]] || continue
-            mapfile -t -O "${#COMPREPLY[@]}" COMPREPLY \
-                < <(compgen -W "$(command ls "$dir" 2>/dev/null | sed 's/\.json$//')" -- "$cur")
-        done
-    }
-
-    complete_layouts() {
-        local dir
-        COMPREPLY=()
-        for dir in "$HOME/.themes/Material-Gnome/gnome-shell/layouts" /usr/share/themes/Material-Gnome/gnome-shell/layouts; do
-            [[ -d "$dir" ]] || continue
-            mapfile -t -O "${#COMPREPLY[@]}" COMPREPLY \
-                < <(compgen -W "$(command ls "$dir" 2>/dev/null | sed 's/\.css$//' | grep -v '^active-layout$')" -- "$cur")
-        done
+        mapfile -t -O "${#COMPREPLY[@]}" COMPREPLY \
+            < <(compgen -W "aqua blue-sky emerald tangerine crimson pink purpley casablanca" -- "$cur")
     }
 
     if (( COMP_CWORD == 1 )); then
@@ -77,15 +63,12 @@ _cherry() {
             ;;
         theme)
             if (( COMP_CWORD == 2 )); then
-                complete_words "apply color preset layout mode scheme shell update contrast"
+                complete_words "apply color mode shell"
             else
                 case "$prev" in
                     mode) complete_words "dark light auto toggle" ;;
-                    scheme) complete_words "tonal-spot vibrant expressive content fidelity monochrome neutral rainbow fruit-salad" ;;
-                    preset) complete_presets ;;
-                    layout) complete_layouts ;;
+                    color | colour) complete_colours ;;
                     shell) complete_themes ;;
-                    apply | color) complete_files ;;
                 esac
             fi
             ;;

@@ -3,7 +3,7 @@
 Cerasus is an immutable Fedora GNOME desktop built with
 [BlueBuild](https://blue-build.org) on
 [Universal Blue](https://universal-blue.org)'s Silverblue main. The desktop
-comes set up: Material You colours from your wallpaper, the apps a normal day
+comes set up: eight Arc colours with a matching shell, the apps a normal day
 needs, a gaming and retrogaming stack, and small tools for a system you cannot
 edit by hand.
 
@@ -69,7 +69,7 @@ installer and reboot into the installed system.
 ### On an existing Fedora GNOME
 
 You do not need the image to try the look. On Fedora Workstation or Silverblue,
-run the helper in this repository; it installs the theme, icons, matugen and the
+run the helper in this repository; it installs the themes, the icons and the
 `cherry` tools for the current user:
 
 ```bash
@@ -113,7 +113,7 @@ kernel changes, so expect the image to follow the base a little behind `latest`.
 Everything is already in place; three things happen once, per user, so that the
 look belongs to the account rather than the read-only image:
 
-1. The Material theme is copied to `~/.themes/Material-Gnome`, and the GTK4
+1. The Arc themes are used in place, and the GTK4
    stylesheets are linked into `~/.config/gtk-4.0`.
 2. The User Themes extension is pointed at the theme, and the desktop
    extensions (Dash to Dock, AppIndicator, Caffeine, Just Perfection) are
@@ -126,8 +126,8 @@ The system ones run as `cerasus-theme-setup.service` in your user session and
 write `~/.config/cerasus/theme-setup.done` when done. Re-run by hand with
 `/usr/libexec/cerasus/theme-setup --force`.
 
-The shell stylesheet is loaded at login. If the panel does not look Material on
-the very first boot, log out and back in once.
+The shell stylesheet is loaded at login. If the panel does not follow the
+chosen colour on the very first boot, log out and back in once.
 
 ## The welcome tour
 
@@ -288,80 +288,49 @@ Three pieces make the look:
 
 | Layer | Installed at | What it styles |
 | :--- | :--- | :--- |
-| Material GNOME | `/usr/share/themes/Material-Gnome` | GTK3, GTK4/libadwaita, GNOME Shell |
-| Tela Circle | `/usr/share/icons/Tela-circle-dark` | application and folder icons |
-| matugen | `/usr/bin/matugen` | generates the palette and renders the templates |
+| Arc | `/usr/share/themes/Arc-*` | GTK3, GTK4/libadwaita, GNOME Shell |
+| Slate | `/usr/share/themes/Cerasus-Slate*` | an alternative GNOME Shell theme |
+| Surpa | `/usr/share/icons/Surpa` | application and folder icons |
 
-Material GNOME declares its colours once per toolkit from the same templates,
-so the shell, legacy apps and modern apps cannot drift apart. Its presets live
-in `themes/`, its top-bar layouts in `gnome-shell/layouts/`.
+The themes are the kiro-arc build of Arc: eight colours, each with a dark, a
+light, a darker and a lighter variant. Cerasus ships the dark and the light one
+per colour, and generates the matching GNOME Shell stylesheet from Arc's own,
+because the packaged themes have no `gnome-shell/` directory. The result is one
+accent colour in the panel, the menus and the GTK apps at once.
 
-### Generate colours from a wallpaper
+### Choose a colour
+
+```bash
+cherry theme color                # list the eight colours
+cherry theme color emerald        # apply one
+```
+
+Aqua, blue-sky, emerald, tangerine, crimson, pink, purpley and casablanca. GTK
+apps change immediately; the panel is completed at the next login, because
+GNOME on Wayland reads its stylesheet once per session.
+
+### Light or dark
+
+```bash
+cherry theme mode dark            # dark, light or auto
+```
+
+Every colour is two themes, `Arc-<Colour>` and `Arc-<Colour>-Dark`, so the mode
+switches GTK and the shell together. `auto` follows the system's day/night
+switch; a shell theme picked by name (Slate) survives the switch.
+
+### Apply it again
 
 ```bash
 cherry theme apply
 ```
 
-This reads the current wallpaper, generates a Material 3 palette with matugen,
-and rewrites the GTK3, GTK4 and GNOME Shell colour files in your user theme.
-GTK apps change immediately; the shell picks it up at the next login. A
-different image:
-
-```bash
-cherry theme apply ~/Pictures/some-photo.jpg
-```
-
-### Generate colours from one colour
-
-```bash
-cherry theme color '#4f6f52'
-```
-
-### Use a shipped palette
-
-```bash
-cherry theme preset              # list them
-cherry theme preset Aqua-Abyss   # apply one
-```
-
-Presets do not need matugen; they are the theme's own ready-made palettes.
-
-### Shape the palette
-
-```bash
-cherry theme scheme vibrant    # tonal-spot (default), expressive, content,
-                                 # fidelity, monochrome, neutral, rainbow
-cherry theme mode dark         # dark, light or auto
-```
-
-The scheme and mode apply the next time you generate colours.
-
-### Measure the contrast
-
-A generated palette can put secondary text too close to its background: a soft
-wallpaper gives a soft surface, and the muted labels in lists and metadata rows
-suffer first, especially at low screen brightness.
-
-```bash
-cherry theme contrast           # every measured token, both schemes
-cherry theme contrast --brief   # only the pairs below their target
-```
-
-It reads the `colors.css` the theme actually wrote, resolves each hex colour to
-relative luminance and reports the WCAG ratio for body text, secondary labels,
-labels on cards, dividers and text on the accent colour. Targets are 4.5:1 for
-text and 3:1 for outlines. Nothing is changed by the check.
-
-When a pair is low, a palette with a lighter surface helps: the same wallpaper
-in light mode, a shipped preset, or the `fidelity` scheme, which stays closer to
-the source colour. `cherry doctor` reports the same result in one line.
-
-The shell stylesheet is rendered from the same palette, so the panel's labels
-follow the same numbers; there is no separate shell palette to check.
+Useful after changing GTK defaults by hand: it reads the colour and the mode
+from `~/.config/cerasus/settings.conf` and writes both themes again.
 
 ### The Slate shell theme
 
-Material You is not the only shell. **Slate** is a cold grey theme, with no
+The Arc colour is not the only shell. **Slate** is a cold grey theme, with no
 accent colour at all: the bar, the dash, the menus, notifications, dialogs and
 the overview are one cool grey ramp, and white marks only the thing you are
 looking at (the focused row, today's date, the selected window). It is the shell
@@ -371,7 +340,7 @@ half of the black and white terminal.
 cherry theme shell                     # list the installed shell themes
 cherry theme shell Cerasus-Slate       # cold grey, dark
 cherry theme shell Cerasus-Slate-Light # cold grey, light
-cherry theme shell Material-Gnome      # back to Material You
+cherry theme shell Arc-Aqua-Dark       # back to the Arc colour
 cherry theme shell default             # the shell's own stylesheet
 ```
 
@@ -379,8 +348,16 @@ The two Slate variants are separate names because GNOME's User Themes extension
 loads one stylesheet per session; it has no light/dark switch of its own. The
 theme is an overlay: it styles the surfaces Cerasus wants to differ and leaves
 everything else to GNOME, so it keeps working as the shell changes. Like any
-shell theme, it applies at the next login, and a recolour with
-`cherry theme apply` keeps whichever shell theme you chose.
+shell theme, it applies at the next login. Picking an Arc colour with
+`cherry theme color` puts the shell back on that colour.
+
+### Icons
+
+Surpa is the icon theme, set for GTK and for flatpak apps. Its `index.theme`
+inherits Paper, Surfn, breeze and Adwaita, so a missing icon falls back instead
+of going blank. The theme is CC-BY-NC-SA, which is why Cerasus unpacks it from
+`files/art/surpa-26.11.04.tar.xz` at build time rather than committing the 50k
+files, and installs its `LICENSES/` next to it.
 
 ## Desktop layouts
 
@@ -418,17 +395,10 @@ stop at 50, so they are not offered).
 
 ### The top bar
 
-The shell stylesheet is the theme's, with one override appended:
-`/usr/share/cerasus/shell/cerasus.css` draws GNOME's floating bar — a rounded
-surface in the palette, `#panel` with a margin — and removes the capsule, border
-and radius the theme puts behind every panel button. It is appended to
-`gnome-shell.css` *and* to the matugen template that regenerates it, so a
-recolour keeps the bar instead of restoring the pills, and it is installed as
-both the `cherry` layout and `layouts/active-layout.css`.
-
-The GNOME accent colour is followed too: `cerasus-accent.service` monitors
-`org.gnome.desktop.interface accent-color` and regenerates the palette when the
-picker in GNOME Settings changes, in the mode the session is showing.
+The panel keeps Arc's bar. `check-gnome-config.sh` asserts that each of the
+eight shell stylesheets starts with the theme's `^#panel` rule, so a shell
+stylesheet that fell back to the shell's own would fail the build instead of
+shipping a panel that does not match.
 
 ## The Cerasus apps
 
@@ -447,8 +417,7 @@ Four GTK4/libadwaita apps are maintained with the image instead of borrowed:
 
 They exist because the GNOME versions are no longer installed: Cerasus Text
 Editor, Calculator and Clocks are removed from the image, so the app grid has
-one text editor, one calculator and one clock, all following the Material
-palette.
+one text editor, one calculator and one clock, all following the Arc theme.
 
 ## Web apps
 
@@ -472,8 +441,8 @@ touched.
 ### Change the top bar
 
 ```bash
-cherry theme layout              # list the layouts
-cherry theme layout unified-pill
+cherry appearance layout              # list the layouts
+cherry appearance layout unified-pill
 ```
 
 The chosen layout is copied over `active-layout.css`, which the shell
@@ -481,14 +450,13 @@ stylesheet imports at its end. Log out and back in to see it.
 
 ### Refresh the theme copy
 
-After an image update, the shipped theme may be newer than your copy. This
-replaces `~/.themes/Material-Gnome` with the image's copy:
+After an image update, or if `gsettings` was changed by hand, this re-links the
+GTK4 stylesheets and writes the GTK, icon and shell theme names from the colour
+and mode in your state file:
 
 ```bash
-cherry theme update
+/usr/libexec/cerasus/theme-setup --force
 ```
-
-Your generated colours are replaced; generate them again afterwards.
 
 ### Why the shell needs a logout
 
@@ -530,10 +498,9 @@ the same commands, with a category sidebar rather than one long scroll:
 - **Wallpaper & colours** — one section, because they are one decision. The
   page opens with a preview of the wallpaper actually in use, read from GNOME,
   so a picture set elsewhere shows up here; then the shipped wallpapers or any
-  image, with recolouring in the same step; then the palette: follow the GNOME
-  accent colour, take it from the wallpaper, type a colour, choose the matugen
-  scheme, or fall back to a shipped preset when nothing has been chosen yet.
-  The text contrast check is here too.
+  image; then the colours: the eight Arc colours, light or dark or follow the
+  system, apply it again, and a row that switches the shell to Slate without
+  touching the GTK theme.
 - **Desktop** — the five desktop layouts with a description each, the GNOME
   Shell top-bar style, performance mode and night light with a temperature.
 - **Fonts** — the four slots GNOME Settings edits (interface, documents,
@@ -608,12 +575,12 @@ has to: the shell stylesheet is compiled into
 `/usr/share/gnome-shell/gnome-shell-theme.gresource`, and the distribution ships
 one with its own theme and wallpaper inside.
 
-Cerasus's image rebuilds that bundle from Material-Gnome and
+Cerasus's image rebuilds that bundle from Arc-Aqua-Dark and
 `minimal-lake-vector-art.jpg`, so the login screen matches the desktop before
 anyone signs in. On a running system:
 
 ```bash
-cherry gdm theme           # apply Material-Gnome and the default wallpaper
+cherry gdm theme           # apply Arc-Aqua-Dark and the default wallpaper
 cherry gdm theme status    # what the greeter is using
 cherry gdm theme reset     # the shell's own theme back
 ```
@@ -654,15 +621,10 @@ time. Apply it when you are happy with the wallpaper.
 
 ```text
 cherry wallpaper list|current|set|next|random|default
-cherry theme apply [image]
-cherry theme color <#RRGGBB>
-cherry theme preset [name]
-cherry theme layout [name]
-cherry theme shell [name]
+cherry theme color [name]
 cherry theme mode dark|light|auto
-cherry theme scheme <type>
-cherry theme update
-cherry theme contrast
+cherry theme apply
+cherry theme shell [name]
 cherry appearance show|mode|theme|icons|reset
 cherry night on|off|toggle|set|show
 cherry keyboard show|list|set|reset
@@ -696,9 +658,9 @@ step, so the accent is never a leftover from the previous wallpaper:
 cherry wallpaper set wallhaven-0q7jgl.jpg --recolour
 ```
 
-A generated palette remembers its source, which means `cherry doctor` can tell
-you when the wallpaper and the colours have drifted apart (a preset or a colour
-is recorded too, and never counts as drift). The default is
+The Arc colour is a choice of its own, so the wallpaper never changes it; a
+recolour with `cherry wallpaper set --recolour` only makes sure the desktop
+matches the colour already chosen. The default is
 `minimal-lake-vector-art.jpg`: the desktop, the lock screen and the login screen
 all start there, and `wallpaper default` returns to it after you have picked
 something else. `wallpaper set` and `wallpaper next`
@@ -708,9 +670,9 @@ is locked, so **Settings → Appearance** works exactly the same way. Night ligh
 is GNOME's own setting, so it also appears in **Settings → Displays**. Keyboard layouts use `gsettings` on
 `org.gnome.desktop.input-sources`, which is what GNOME Settings edits.
 
-`cherry doctor` checks the theme files, the user copy, the GTK4 links, the
-shell, the extension count and matugen, and exits non-zero if something is
-missing.
+`cherry doctor` checks the GTK theme, its shell stylesheet, the colour, the
+GTK4 links, the shell, the extension count and the login-screen reminder, and
+exits non-zero if something is missing.
 
 `cherry diag` is the read-only half of support: it writes a plain-text report
 with the image and kernel, bootc or rpm-ostree status, the desktop settings,
@@ -868,8 +830,8 @@ systemctl reboot
 The previous deployments are kept. Layered packages and `/etc` changes survive
 an update; `/usr` is replaced wholesale.
 
-After a big update, `cherry theme update` refreshes your user copy of the
-theme if the image's copy changed.
+After a big update, `/usr/libexec/cerasus/theme-setup --force` rewrites the
+GTK4 links and the theme names if the image changed them.
 
 ## Home, Flatpaks and Homebrew
 
@@ -882,7 +844,7 @@ Flatpaks installed system-wide come from Flathub and are listed in Software.
 
 ## Troubleshooting
 
-### The panel does not look Material
+### The panel does not follow the colour
 
 Log out and back in. The shell stylesheet loads when the session starts, and
 the User Themes extension must be enabled:
@@ -890,12 +852,12 @@ the User Themes extension must be enabled:
 ```bash
 gnome-extensions list --enabled
 gnome-extensions enable user-theme@gnome-shell-extensions.gcampax.github.com
-gsettings get org.gnome.shell.extensions.user-theme name   # 'Material-Gnome'
+gsettings get org.gnome.shell.extensions.user-theme name   # 'Arc-Aqua-Dark'
 ```
 
-If the name is empty, the shell is using its own stylesheet: `cherry theme shell
-Material-Gnome` sets it again. To check what Slate looks like without changing
-the GTK theme, `cherry theme shell Cerasus-Slate` is enough.
+If the name is empty, the shell is using its own stylesheet: `cherry theme
+color aqua` writes it again. To check what Slate looks like without changing the
+GTK theme, `cherry theme shell Cerasus-Slate` is enough.
 
 ### A GTK app looks like Adwaita
 
@@ -904,7 +866,7 @@ links and recreate them:
 
 ```bash
 ls -l ~/.config/gtk-4.0
-cherry theme update
+/usr/libexec/cerasus/theme-setup --force
 ```
 
 A Flatpak also needs the read-only grants; re-run
@@ -912,26 +874,21 @@ A Flatpak also needs the read-only grants; re-run
 
 ### The colours did not change
 
-matugen may be missing or the image may be unreadable:
+The Arc themes may be missing, or the shell theme name may be empty:
 
 ```bash
 cherry doctor
-matugen image ~/Pictures/test.jpg -c /usr/share/cerasus/matugen.toml
+cherry theme color           # the current colour, and the eight to choose from
 ```
 
-If matugen fails, use a shipped palette: `cherry theme preset`.
+If `doctor` says the GTK theme is not installed, the image is incomplete; the
+themes come from `files/scripts/install-arc-themes.sh` at build time.
 
 ### Secondary text is hard to read
 
-The generated palette may not have enough separation between muted labels and
-their background. Measure it instead of guessing:
-
-```bash
-cherry theme contrast --brief
-```
-
-Any pair below 4.5:1 is listed. A shipped preset, light mode or the `fidelity`
-scheme usually fixes it; the full report names the token and the surface.
+Every Arc variant is a fixed palette, so this is a theme rather than a palette
+problem: try another colour, or Arc's lighter variants with `cherry theme mode
+light`.
 
 ### Night light does nothing
 
@@ -956,7 +913,8 @@ cherry appearance reset
 gsettings reset-recursively org.gnome.desktop.interface
 ```
 
-Or delete `~/.config/gtk-4.0` and `~/.themes/Material-Gnome`, then log in again.
+Or delete `~/.config/gtk-4.0` and re-run `/usr/libexec/cerasus/theme-setup
+--force`, then log in again.
 
 ### The firewall is blocking something
 
@@ -1040,9 +998,10 @@ Requires Podman and the `bluebuild` CLI (`cargo install bluebuild`, or use the
 GitHub Actions workflows). `BUILD_DRIVER=docker` switches the driver,
 `BB_SKIP_VALIDATION=1` skips schema validation.
 
-Build-time checks fail the image rather than ship a broken desktop: the theme
-files, icon theme, dconf defaults, `cherry` syntax, the GTK4 app compilation
-and the matugen config are all verified by `check-gnome-config.sh`.
+Build-time checks fail the image rather than ship a broken desktop: the GTK3
+and GTK4 stylesheets, the eight Arc shell stylesheets, the Surpa icons, the
+dconf defaults, `cherry` syntax and the GTK4 app compilation are all verified by
+`check-gnome-config.sh`.
 
 ## Project layout
 
@@ -1052,7 +1011,7 @@ recipes/
   features/
     cerasus.yml          the module list every channel shares
     gnome-desktop.yml     GNOME session tools, extensions, first-party apps
-    material-theme.yml    theme, icons, matugen, GTK4 dependencies
+    arc-theme.yml         Arc themes, Surpa icons, GTK4 dependencies
     desktop-apps.yml      everyday and productivity apps
     gaming.yml            Steam, launchers, RetroArch
     low-end.yml           zram, earlyoom, power profiles
@@ -1062,7 +1021,7 @@ recipes/
 files/
   scripts/                build-time installers and checks
   system/                 everything copied into the image:
-    etc/dconf             Material theme, dock and extension defaults
+    etc/dconf             Arc theme, Surpa icons, dock and extension defaults
     etc/systemd           zram
     usr/bin/cherry                 the command
     etc/xdg/autostart      the one-time welcome tour
@@ -1071,8 +1030,7 @@ files/
     usr/bin/cherry-news            release notes and the login notice
     usr/bin/cherry-tour            the first-run setup wizard
     usr/libexec/cerasus  first-login setup, session refresh, Waydroid helper
-    usr/share/cerasus              matugen config, ascii art, shortcuts,
-                                   Brewfile, news, help
+    usr/share/cerasus              ascii art, shortcuts, Brewfile, news, help
     usr/share/themes/Cerasus-Slate the cold grey shell theme (light and dark)
 installer/                live ISO payload
 .github/workflows/        daily builds, ISO builds, validation
@@ -1081,9 +1039,11 @@ installer/                live ISO payload
 ## Credits
 
 Fedora Project, Universal Blue, GNOME, BlueBuild.
-[Material GNOME](https://github.com/SakibShahariar/material-gnome-theme) by
-Sakib Shahariar (GPL-3.0), [Tela Circle](https://github.com/vinceliuice/Tela-circle-icon-theme)
-by vinceliuice, [matugen](https://github.com/InioX/matugen) by InioX.
+[Arc](https://github.com/erikdubois/nemesis_repo/tree/main/x86_64) as packaged
+by Erik Dubois for Nemesis (GPL-3.0), [Surpa](https://github.com/) icons
+(CC-BY-NC-SA, see `/usr/share/icons/Surpa/LICENSES`), [Inter](https://rsms.me/inter/)
+by Rasmus Andersson (OFL-1.1) and [JetBrains Mono](https://www.jetbrains.com/lp/mono/)
+(Apache-2.0).
 The Cerasus mark is a braille cherry: the art in
 `/usr/share/cerasus/ascii.txt` is the original, and the PNGs (launcher, splash,
 website) are rendered from it. Wallpapers from Pexels and Wallhaven, plus the

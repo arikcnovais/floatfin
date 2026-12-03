@@ -1,22 +1,21 @@
 #!/usr/bin/bash
-# One-time per-user appearance setup.
+# One-time per-user appearance setup for the Arc theme.
 #
-# GNOME honours a custom GTK4/libadwaita stylesheet only through
-# ~/.config/gtk-4.0, and a custom shell stylesheet only when the User Themes
-# extension is pointed at a theme directory the user can write. This copies
-# Material-Gnome from /usr/share to ~/.themes, links the GTK4 files, enables the
-# extensions and grants Flatpak apps read-only access to the result.
+# GTK3 reads /usr/share/themes directly, but libadwaita only honours a custom
+# stylesheet through ~/.config/gtk-4.0, and GNOME Shell only loads a theme
+# through the User Themes extension. So this links the GTK4 files, points the
+# extension at the theme and enables the extensions Cerasus expects.
 #
 # It runs once (the unit has a marker condition). Everything is re-runnable by
 # hand: /usr/libexec/cerasus/theme-setup --force
 set -euo pipefail
 
 HOME="${HOME:?HOME is not set}"
-SYSTEM_THEME="${CERASUS_SYSTEM_THEME:-/usr/share/themes/Material-Gnome}"
-USER_THEME="${CERASUS_USER_THEME:-$HOME/.themes/Material-Gnome}"
+THEME="${CERASUS_THEME:-Arc-Aqua-Dark}"
+ICONS="${CERASUS_ICONS:-Surpa}"
 STATE_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/cerasus"
-MARKER="$STATE_DIR/theme-setup.done"
 CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}"
+MARKER="$STATE_DIR/theme-setup.done"
 FORCE=0
 
 [[ "${1:-}" == "--force" ]] && FORCE=1
@@ -29,36 +28,23 @@ if [[ $FORCE -eq 0 && -f "$MARKER" ]]; then
     exit 0
 fi
 
-# Theme copy
-#
-# The user copy is intentionally not refreshed on every login: it holds the
-# generated colours. `cherry theme update` refreshes it on demand.
-if [[ -d "$SYSTEM_THEME" ]]; then
-    if [[ ! -e "$USER_THEME/gtk-3.0/gtk.css" ]]; then
-        mkdir -p "$HOME/.themes"
-        staging="$HOME/.themes/.Material-Gnome.$$"
-        rm -rf "$staging"
-        cp -a "$SYSTEM_THEME" "$staging"
-        rm -rf "$USER_THEME"
-        mv "$staging" "$USER_THEME"
-        say "installed Material-Gnome in ~/.themes"
-    fi
-else
-    say "Material-Gnome is not installed system-wide; nothing to copy"
-fi
+# The theme is installed system-wide, so there is nothing to copy: the name in
+# gsettings is the directory name, and a user copy in ~/.themes still wins if
+# one exists.
+theme_dir="/usr/share/themes/$THEME"
+[[ -d "$HOME/.themes/$THEME" ]] && theme_dir="$HOME/.themes/$THEME"
 
-# GTK links
+# GTK4 links
 #
-# Libadwaita reads ~/.config/gtk-4.0/gtk.css and GTK3 reads
-# ~/.config/gtk-3.0/gtk.css, both instead of looking in ~/.themes: a libadwaita
-# app never looks at the theme directory, and a GTK3 app only does once the
-# theme name is set. Linking both keeps old and new toolkit on one palette.
-# Existing regular files are left alone: a user who edited them meant it.
-for version in gtk-3.0 gtk-4.0; do
-    mkdir -p "$CONFIG_DIR/$version"
-    for name in gtk.css gtk-dark.css colors.css; do
-        source_file="$USER_THEME/$version/$name"
-        target="$CONFIG_DIR/$version/$name"
+# Libadwaita reads ~/.config/gtk-4.0/gtk.css instead of looking in the theme
+# directory. The assets are linked beside it because Arc's stylesheet addresses
+# them relative to itself. Existing regular files are left alone: a user who
+# edited them meant it.
+if [[ -d "$theme_dir/gtk-4.0" ]]; then
+    mkdir -p "$CONFIG_DIR/gtk-4.0"
+    for name in gtk.css gtk-dark.css; do
+        source_file="$theme_dir/gtk-4.0/$name"
+        target="$CONFIG_DIR/gtk-4.0/$name"
         [[ -f "$source_file" ]] || continue
         if [[ -L "$target" ]]; then
             ln -sfn "$source_file" "$target"
@@ -68,7 +54,12 @@ for version in gtk-3.0 gtk-4.0; do
             ln -s "$source_file" "$target"
         fi
     done
-done
+    if [[ -d "$theme_dir/gtk-4.0/assets" && ! -e "$CONFIG_DIR/gtk-4.0/assets" ]]; then
+        ln -s "$theme_dir/gtk-4.0/assets" "$CONFIG_DIR/gtk-4.0/assets"
+    fi
+else
+    say "$THEME is not installed system-wide; the GTK4 link is skipped"
+fi
 
 # Appearance settings
 #
@@ -76,10 +67,16 @@ done
 # choice is never quietly overwritten.
 if command -v gsettings >/dev/null 2>&1; then
     current_gtk="$(gsettings get org.gnome.desktop.interface gtk-theme 2>/dev/null | tr -d "'" || true)"
-    if [[ -d "$USER_THEME/gtk-3.0" && ( -z "$current_gtk" || "$current_gtk" == "Adwaita" || "$current_gtk" == "adw-gtk3" || "$current_gtk" == "adw-gtk3-dark" ) ]]; then
-        gsettings set org.gnome.desktop.interface gtk-theme 'Material-Gnome' || true
+    if [[ -d "$theme_dir/gtk-3.0" && ( -z "$current_gtk" || "$current_gtk" == "Adwaita" || "$current_gtk" == "adw-gtk3" || "$current_gtk" == "adw-gtk3-dark" ) ]]; then
+        gsettings set org.gnome.desktop.interface gtk-theme "$THEME" || true
     fi
-    gsettings set org.gnome.shell.extensions.user-theme name 'Material-Gnome' 2>/dev/null \
+    if [[ -d "/usr/share/icons/$ICONS" ]]; then
+        current_icons="$(gsettings get org.gnome.desktop.interface icon-theme 2>/dev/null | tr -d "'" || true)"
+        if [[ -z "$current_icons" || "$current_icons" == "Adwaita" || "$current_icons" == "Papirus-Dark" ]]; then
+            gsettings set org.gnome.desktop.interface icon-theme "$ICONS" || true
+        fi
+    fi
+    gsettings set org.gnome.shell.extensions.user-theme name "$THEME" 2>/dev/null \
         || say "User Themes is not available; the shell keeps the default stylesheet"
 fi
 
@@ -98,15 +95,6 @@ if command -v gnome-extensions >/dev/null 2>&1; then
             gnome-extensions enable "$uuid" >/dev/null 2>&1 || true
         fi
     done
-fi
-
-# First palette
-#
-# Nothing has been chosen yet, so generate one now: the wallpaper's colours when
-# matugen can read it, and the shipped preset when it cannot. The appearance app
-# shows the result, so the first window is not bare Adwaita.
-if command -v cherry >/dev/null 2>&1; then
-    cherry theme ensure >/dev/null 2>&1 || say "the first palette could not be generated"
 fi
 
 # Flatpak

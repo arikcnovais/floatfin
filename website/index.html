@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Cerasus: a GNOME image with the desktop set up and themed</title>
-  <meta name="description" content="A ready-to-use GNOME image built on Universal Blue Silverblue main: Material You colours from your wallpaper with matugen, Tela Circle icons, gaming and retrogaming apps, simpler GTK4 apps, and a GTK4 appearance app. Two channels, bootc updates.">
+  <meta name="description" content="A ready-to-use GNOME image built on Universal Blue Silverblue main: eight Arc colours with a matching GNOME Shell, Surpa icons, gaming and retrogaming apps, simpler GTK4 apps, and a GTK4 appearance app. Two channels, bootc updates.">
   <meta name="color-scheme" content="light dark">
   <link rel="icon" type="image/png" href="assets/img/favicon.png">
   <meta property="og:title" content="Cerasus: a GNOME image with the desktop set up and themed">
-  <meta property="og:description" content="GNOME on Universal Blue Silverblue main, with Material You colours, gaming apps and simpler GTK4 apps already in the image.">
+  <meta property="og:description" content="GNOME on Universal Blue Silverblue main, with eight Arc colours, gaming apps and simpler GTK4 apps already in the image.">
   <meta property="og:image" content="https://raw.githubusercontent.com/floatingskies/cerasus/main/website/assets/img/og.jpg">
   <meta property="og:type" content="website">
   <meta name="twitter:card" content="summary_large_image">
@@ -34,7 +34,7 @@
         <a href="#download">Download</a>
         <a href="#changes">Changes</a>
         <a href="https://github.com/floatingskies/cerasus" target="_blank" rel="noopener noreferrer">GitHub</a>
-        <div class="seeds" role="group" aria-label="Material You palette">
+        <div class="seeds" role="group" aria-label="Arc colour">
           <button type="button" data-seed="teal" aria-label="Teal palette" aria-pressed="true"></button>
           <button type="button" data-seed="indigo" aria-label="Indigo palette" aria-pressed="false"></button>
           <button type="button" data-seed="rose" aria-label="Rose palette" aria-pressed="false"></button>
@@ -60,7 +60,8 @@
           Cerasus is a personal image built on Universal Blue's Silverblue main, so the
           GNOME session, the codecs, RPM Fusion, the controller rules and the automatic
           updates are already underneath. The image adds the work after an install: a
-          Material You desktop generated from your wallpaper, matching icons, a dock,           the apps a normal day needs, a gaming and retrogaming stack, and simpler GTK4 tools
+          Arc desktop with eight colours and a panel that matches them, Surpa icons, a
+          dock, the apps a normal day needs, a gaming and retrogaming stack, and simpler GTK4 tools
           for a system you cannot edit by hand. It opens on a quiet vector lake, and changes
           it in one command when you would rather have something else.
         </p>
@@ -165,21 +166,20 @@
           </p>
         </article>
         <article>
-          <h3>Colours from one image</h3>
+          <h3>Eight colours, one panel</h3>
           <p>
-            matugen reads the wallpaper, generates a Material 3 palette and renders the
-            theme's GTK3, GTK4 and GNOME Shell stylesheets, so every part of the desktop
-            agrees. A colour instead of an image works too, and fourteen ready-made
-            palettes ship for anyone who would rather pick one.
+            The theme is the kiro-arc build of Arc: aqua, blue-sky, emerald, tangerine,
+            crimson, pink, purpley and casablanca, each light and dark. Cerasus generates
+            the GNOME Shell stylesheet for every one of them, so the panel, the menus and
+            the GTK apps share one accent instead of drifting apart.
           </p>
         </article>
         <article>
           <h3>An app for the look</h3>
           <p>
             <strong>Cerasus Appearance</strong> is a GTK4/libadwaita window over the same
-            commands, with a sidebar: colour from the wallpaper or a picked colour, a shipped
-            palette, wallpaper, desktop layout, top-bar style, night light, performance mode
-            and a contrast check for the generated palette. One-click access to Refine,
+            commands, with a sidebar: the eight Arc colours, light or dark, wallpaper, desktop
+            layout, night light and performance mode. One-click access to Refine,
             Flatseal, Extension Manager and Disks; user settings only, never a password.
           </p>
         </article>
@@ -280,18 +280,18 @@
           <h3>Say goodbye to the duplicates</h3>
           <p>
             GNOME Text Editor, Calculator and Clocks are removed from the image; the Cerasus
-            versions replace them and inherit the Material palette. Bazaar replaces GNOME
+            versions replace them and inherit the theme. Bazaar replaces GNOME
             Software as the store, and the dock is re-ordered around the apps a day starts with.
           </p>
         </article>
         <article>
-          <h3>Layouts and a readable palette</h3>
+          <h3>Layouts and a readable desktop</h3>
           <p>
             GNOME, macOS, Windows and Android layouts move the dock, the icon size and the
-            window buttons together. <code>cherry theme contrast</code> measures muted labels
-            against their surfaces, and <code>cherry theme apply</code> now records the
-            wallpaper its palette came from, so <code>cherry doctor</code> notices when the two
-            drift apart.
+            window buttons together. <code>cherry theme color</code> switches the eight Arc
+            colours, <code>cherry theme mode</code> moves between their light and dark themes,
+            and <code>cherry doctor</code> checks that the theme, its shell stylesheet and the
+            GTK4 links are all in place.
           </p>
         </article>
         <article>
@@ -581,7 +581,7 @@
         <code>cherry wallpaper set &lt;name&gt;</code> changes it, <code>next</code> and
         <code>random</code> cycle, and the choice is remembered. The same list is in
         <strong>Cerasus Appearance</strong>. Any image of your own works too, and
-        <em>Set it and recolour</em> regenerates the Material palette from it.
+        <em>Set it and recolour</em> applies the Arc theme again after it.
       </p>
     </section>
 
@@ -706,8 +706,8 @@ systemctl reboot</code></pre>
           <li><a href="https://fedoraproject.org" target="_blank" rel="noopener noreferrer">Fedora</a></li>
           <li><a href="https://universal-blue.org" target="_blank" rel="noopener noreferrer">Universal Blue</a></li>
           <li><a href="https://www.gnome.org" target="_blank" rel="noopener noreferrer">GNOME</a></li>
-          <li><a href="https://github.com/SakibShahariar/material-gnome-theme" target="_blank" rel="noopener noreferrer">Material GNOME</a></li>
-          <li><a href="https://github.com/InioX/matugen" target="_blank" rel="noopener noreferrer">matugen</a></li>
+          <li><a href="https://github.com/erikdubois/nemesis_repo/tree/main/x86_64" target="_blank" rel="noopener noreferrer">Arc themes</a></li>
+          <li><a href="https://rsms.me/inter/" target="_blank" rel="noopener noreferrer">Inter</a></li>
         </ul>
       </div>
     </div>

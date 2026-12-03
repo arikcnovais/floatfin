@@ -1,8 +1,8 @@
 # Cerasus
 
 A GNOME image I build for myself. It's Fedora Atomic with the setup I'd otherwise
-redo after every install already done: Material You colours pulled from your
-wallpaper, a dock, the apps I actually use, the games I actually play, and a
+redo after every install already done: eight Arc colours with a panel that
+matches them, a dock, the apps I actually use, the games I actually play, and a
 terminal that doesn't fight me.
 
 This is a hobby project. No company, no road map, no affiliation with Fedora or
@@ -32,16 +32,15 @@ Four desktop layouts (GNOME, macOS, Windows, Android) move the dock and the
 window buttons in one step, from Appearance or
 `cherry appearance layout`.
 
-I let [matugen](https://github.com/InioX/matugen) steal the palette from whatever
-wallpaper you pick. It feeds [Material GNOME](https://github.com/SakibShahariar/material-gnome-theme),
-GTK3, GTK4 and the shell, so the whole desktop agrees. Tela Circle icons match,
-Inter sets the desktop and JetBrains Mono the terminal, and fourteen ready-made palettes ship
-for days when you don't want to generate one.
+The theme is the kiro-arc build of [Arc](https://github.com/erikdubois/nemesis_repo/tree/main/x86_64):
+eight colours, each with a light and a dark theme, and a GNOME Shell stylesheet
+generated for every one of them so the panel matches the GTK apps instead of
+staying blue. Surpa is the icon theme, Inter sets the desktop and JetBrains Mono
+the terminal.
 
-It opens on a pale vector lake because it's quiet behind windows and gives
-matugen a soft palette. Change it with `cherry wallpaper set` (or
-`next`/`random`), in Settings, or in **Cerasus Appearance**, a GTK4 app that
-does the same things as the CLI.
+It opens on a pale vector lake because it's quiet behind windows. Change it with
+`cherry wallpaper set` (or `next`/`random`), in Settings, or in **Cerasus
+Appearance**, a GTK4 app that does the same things as the CLI.
 
 The mark is a cherry, drawn as braille in `/usr/share/cerasus/ascii.txt` and
 rendered from those same dots into the launcher, the boot splash, the login
@@ -50,15 +49,15 @@ the terminal and the icon in the dock are literally the same artwork.
 
 The terminal is black and white: a three-grey Starship prompt, matching `eza`
 and fzf colours, and the ASCII card. Slate, a cold grey GNOME Shell theme with
-no accent colour, is installed next to Material You; `cherry theme shell` lists
-both and their light and dark variants.
+no accent colour, is installed next to the Arc themes; `cherry theme shell`
+lists both and their light and dark variants.
 
 ## What's in it
 
 | | |
 | :--- | :--- |
 | Desktop | GNOME on Wayland, GDM, User Themes, Dash to Dock, AppIndicator, Caffeine, Just Perfection, GSConnect |
-| Look | Material GNOME and Slate shell themes, Tela Circle icons, Inter and JetBrains Mono fonts, matugen, `cherry-material` (GTK4) |
+| Look | Arc (eight colours, light and dark) and Slate shell themes, Surpa icons, Inter and JetBrains Mono fonts, `cherry-material` (GTK4) |
 | Day to day | Files, Ptyxis, Notes, Papers, Loupe, Calculator, Clocks, Web Apps, Weather, Maps, Disks, Firefox, Transmission |
 | Work | LibreOffice, Thunderbird, GIMP, Inkscape, OBS Studio, Snapshot |
 | Games | Steam, GameMode, Gamescope, MangoHud (including 32-bit), Vulkan tools, Heroic, Lutris, Bottles, ProtonUp-Qt, GOverlay |
@@ -106,14 +105,12 @@ in [docs.md](docs.md#live-iso).
 ```bash
 cherry wallpaper list         # the shipped set, and the default's name
 cherry wallpaper set <name>   # desktop and lock screen; any image path works
-cherry theme apply            # colours from the current wallpaper
-cherry theme preset           # or one of the shipped palettes
-cherry theme layout           # change the top bar
-cherry theme shell            # Slate or Material, light and dark
-cherry appearance mode light  # light, dark, or follow the system
+cherry theme color            # the eight Arc colours; add one to apply it
+cherry theme mode dark        # light, dark, or follow the system
+cherry theme shell            # Slate or Arc, light and dark
+cherry appearance layout      # change the desktop layout
 cherry performance on         # turn animations down on older hardware
 cherry night on               # GNOME night light
-cherry theme contrast         # is secondary text readable in this palette?
 cherry appearance layout macos  # or gnome, windows, android, reset
 cherry notes                  # Markdown notebook
 cherry calculator             # history and unit conversion
@@ -145,18 +142,19 @@ The default recipe is `recipes/cerasus-stable.yml`, and both recipes include
 `recipes/features/cerasus.yml`. `build-image.sh` uses Podman and the BlueBuild
 CLI; set `BUILD_DRIVER=docker` if you prefer Docker.
 
-The theme and icon theme are pinned by commit in
-`files/scripts/install-material-theme.sh`, and matugen comes from its release in
-`files/scripts/install-matugen.sh`. Both run at build time, so an installed
-system doesn't need to download its look on first boot.
+The Arc themes are pinned Arch packages from the Nemesis repository, fetched at
+a fixed commit by `files/scripts/install-arc-themes.sh`, and Surpa comes from
+the vendored tarball in `files/art/` through `files/scripts/install-surpa-icons.sh`.
+Both run at build time, so an installed system doesn't need to download its look
+on first boot.
 
 ## Things worth knowing
 
 - Fedora packages aren't patched. Config lives in `/etc` and the theme in
   `/usr/share`, so a base update can do its job without wiping the setup.
-- The theme is copied to `~/.themes` on first login. Colours are per user and
-  changeable without root; `cherry theme update` refreshes the copy after an
-  image update.
+- The themes stay in `/usr/share/themes` and are chosen per user, so the colour
+  is changeable without root; `/usr/libexec/cerasus/theme-setup --force` rewrites
+  the links if they break.
 - Flatpaks get read-only access to the GTK config and theme directories on
   first login. There's deliberately no `GTK_THEME` override.
 - No `libdvdcss`, so encrypted DVDs are out.
@@ -165,11 +163,12 @@ system doesn't need to download its look on first boot.
 ## Credits
 
 This stands on [Fedora](https://fedoraproject.org), [Universal Blue](https://universal-blue.org),
-GNOME and [BlueBuild](https://blue-build.org). The theme is
-[SakibShahariar's material-gnome-theme](https://github.com/SakibShahariar/material-gnome-theme)
-(GPL-3.0), the icons are [Tela Circle](https://github.com/vinceliuice/Tela-circle-icon-theme),
-and the colour engine is [matugen](https://github.com/InioX/matugen). The live
-ISO build follows the titanoboa and Universal Blue installer approach.
+GNOME and [BlueBuild](https://blue-build.org). The themes are
+[Arc as packaged by Erik Dubois](https://github.com/erikdubois/nemesis_repo/tree/main/x86_64)
+(GPL-3.0), the icons are Surpa (CC-BY-NC-SA, licenses installed with them),
+[Inter](https://rsms.me/inter/) is by Rasmus Andersson and
+[JetBrains Mono](https://www.jetbrains.com/lp/mono/) by JetBrains. The live ISO
+build follows the titanoboa and Universal Blue installer approach.
 
 The Cerasus cherry is a braille drawing; the PNG mark is rendered from it.
 Wallpapers come from Pexels and Wallhaven, plus the shipped vector lake. None of this is official or affiliated with Fedora or

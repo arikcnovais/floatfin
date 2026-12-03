@@ -5,7 +5,7 @@ set -euo pipefail
 #
 # Writes the dconf defaults, both settings.ini files and /etc/cerasus/theme.
 # Both a GTK theme and an icon theme are picked from what actually installed:
-# Material-Gnome with Tela Circle when the build fetched them, adw-gtk3 with
+# Arc with Surpa when the build unpacked them, adw-gtk3 with
 # Papirus otherwise. Paths are overridable for testing.
 THEME_FILE="${THEME_FILE:-/etc/cerasus/theme}"
 DCONF_FILE="${DCONF_FILE:-/etc/dconf/db/local.d/00-cerasus-gnome}"
@@ -33,26 +33,22 @@ choose() {
     return 1
 }
 
-gtk_theme="$(choose "$THEMES_DIR" Material-Gnome adw-gtk3-dark)" || gtk_theme="adw-gtk3-dark"
+gtk_theme="$(choose "$THEMES_DIR" Arc-Aqua-Dark Arc-Dark adw-gtk3-dark)" || gtk_theme="adw-gtk3-dark"
 
-# Tela Circle spells the variant with a lower-case or capital D depending on
-# the version of its installer, so match either.
+# Surpa is the icon theme. Papirus is the package fallback for a build where
+# the archive was not unpacked, and Adwaita covers the rest.
 icon_theme=""
-for candidate in "$ICONS_DIR"/Tela-circle-dark "$ICONS_DIR"/Tela-circle-Dark; do
-    if [[ -d "$candidate" ]]; then
-        icon_theme="$(basename "$candidate")"
-        break
-    fi
-done
-if [[ -z "$icon_theme" ]]; then
+if [[ -d "$ICONS_DIR/Surpa" ]]; then
+    icon_theme="Surpa"
+else
     icon_theme="$(choose "$ICONS_DIR" Papirus-Dark Papirus)" || icon_theme="Papirus-Dark"
 fi
 
-if [[ "$gtk_theme" != Material-Gnome ]]; then
-    warn "Material-Gnome is not installed; keeping $gtk_theme"
+if [[ "$gtk_theme" != Arc-* ]]; then
+    warn "the Arc theme is not installed; keeping $gtk_theme"
 fi
-if [[ "$icon_theme" != Tela-circle* ]]; then
-    warn "Tela Circle is not installed; keeping $icon_theme"
+if [[ "$icon_theme" != Surpa ]]; then
+    warn "Surpa is not installed; keeping $icon_theme"
 fi
 
 # dconf defaults

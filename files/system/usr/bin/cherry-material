@@ -33,8 +33,7 @@ from i18n import _  # noqa: E402
 APP_ID = "io.github.cerasus.Material"
 CHERRY = shutil.which("cherry") or "/usr/bin/cherry"
 WALLPAPER_DIR = Path("/usr/share/backgrounds/cerasus")
-SYSTEM_THEME = Path("/usr/share/themes/Material-Gnome")
-USER_THEME = Path.home() / ".themes" / "Material-Gnome"
+THEMES_DIR = Path("/usr/share/themes")
 STATE_FILE = Path(GLib.get_user_config_dir()) / "cerasus" / "settings.conf"
 
 # Every shape is an extension switch plus a few gsettings keys: the extensions
@@ -54,17 +53,18 @@ DESKTOP_LAYOUTS = (
 
 MODES = ["Follow the system", "Dark", "Light"]
 MODE_VALUES = {0: "auto", 1: "dark", 2: "light"}
-SCHEMES = [
-    "tonal-spot",
-    "vibrant",
-    "expressive",
-    "content",
-    "fidelity",
-    "monochrome",
-    "neutral",
-    "rainbow",
-    "fruit-salad",
-]
+# Arc is the palette: eight colours, each with a light and a dark theme, and a
+# GNOME Shell stylesheet generated for every one of them.
+ARC_COLOURS = (
+    ("aqua", "Aqua"),
+    ("blue-sky", "Blue-sky"),
+    ("emerald", "Emerald"),
+    ("tangerine", "Tangerine"),
+    ("crimson", "Crimson"),
+    ("pink", "Pink"),
+    ("purpley", "Purpley"),
+    ("casablanca", "Casablanca"),
+)
 IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".webp"}
 
 # The four font slots GNOME keeps. The subtitle is the slot as gsettings names
@@ -94,26 +94,23 @@ def run(*arguments: str) -> tuple[bool, str]:
     return result.returncode == 0, output
 
 
-def theme_dir() -> Path:
-    if (USER_THEME / "themes").is_dir():
-        return USER_THEME
-    return SYSTEM_THEME
+def colour_names() -> list[str]:
+    return [key for key, _ in ARC_COLOURS]
 
 
-def presets() -> list[str]:
-    directory = theme_dir() / "themes"
-    if not directory.is_dir():
-        return []
-    return sorted(item.stem for item in directory.glob("*.json"))
+def colour_labels() -> list[str]:
+    return [label for _, label in ARC_COLOURS]
 
 
-def layouts() -> list[str]:
-    directory = theme_dir() / "gnome-shell" / "layouts"
-    if not directory.is_dir():
-        return []
-    return sorted(
-        item.stem for item in directory.glob("*.css") if item.stem != "active-layout"
-    )
+def colour_current() -> str:
+    name = state_get("theme_color")
+    return name if name in colour_names() else "aqua"
+
+
+def colour_value(index: int) -> str:
+    if 0 <= index < len(ARC_COLOURS):
+        return ARC_COLOURS[index][0]
+    return "aqua"
 
 
 def wallpapers() -> list[str]:
@@ -251,8 +248,6 @@ class Window(Adw.ApplicationWindow):
         self.banner.connect("button-clicked", self._on_logout)
         toolbar.add_top_bar(self.banner)
 
-        self.preset_values = presets()
-        self.layout_values = layouts()
         self.wallpaper_values = wallpapers()
         self.families = font_families()
 
@@ -300,7 +295,7 @@ class Window(Adw.ApplicationWindow):
 
         self._sync_mode()
         self._sync_switch_state()
-        self._sync_accent()
+        self._sync_colour()
         self._sync_fonts()
         self._sync_pending()
 
@@ -372,62 +367,37 @@ class Window(Adw.ApplicationWindow):
     def _colours_group(self) -> Adw.PreferencesGroup:
         group = Adw.PreferencesGroup(
             title=_("Colours"),
-            description=_("Material You derives a palette from one image or colour "
-                          "and recolours GTK, libadwaita and the GNOME Shell together."),
+            description=_("Arc ships eight colours, each with a light and a dark "
+                          "theme. A colour recolours GTK3, GTK4 and the GNOME "
+                          "Shell together."),
         )
 
-        self.accent_row = Adw.ActionRow(
-            title=_("GNOME accent colour"),
-            subtitle=_("Set in GNOME Settings › Appearance"),
+        self.colour_row = Adw.ComboRow(
+            title=_("Colour"),
+            subtitle=_("Picking a colour applies it straight away"),
+            model=Gtk.StringList.new(colour_labels()),
         )
-        follow_accent = Gtk.Button(label=_("Follow"), valign=Gtk.Align.CENTER)
-        follow_accent.add_css_class("flat")
-        follow_accent.connect("clicked", self._on_follow_accent)
-        self.accent_row.add_suffix(follow_accent)
-        self.accent_row.set_activatable_widget(follow_accent)
-        group.add(self.accent_row)
-
-        self.apply_from_wallpaper = Adw.ButtonRow(title=_("Colour from the wallpaper"))
-        self.apply_from_wallpaper.add_css_class("suggested-action")
-        self.apply_from_wallpaper.connect("activated", self._on_apply_wallpaper_colour)
-        group.add(self.apply_from_wallpaper)
-
-        self.colour_row = Adw.EntryRow(title=_("Or a colour, for example #4f6f52"))
-        apply_colour = Gtk.Button(label=_("Apply"), valign=Gtk.Align.CENTER)
-        apply_colour.add_css_class("flat")
-        apply_colour.connect("clicked", self._on_apply_colour)
-        self.colour_row.add_suffix(apply_colour)
+        index = colour_names().index(colour_current())
+        self.colour_row.set_selected(index)
+        self.colour_row.connect("notify::selected", self._on_colour_changed)
         group.add(self.colour_row)
 
-        self.mode_row = Adw.ComboRow(title=_("Mode"), model=Gtk.StringList.new(MODES))
+        self.mode_row = Adw.ComboRow(
+            title=_("Mode"),
+            subtitle=_("Arc light and dark are two themes; this switches them"),
+            model=Gtk.StringList.new(MODES),
+        )
         self.mode_row.connect("notify::selected", self._on_mode_changed)
         group.add(self.mode_row)
 
-        self.scheme_row = Adw.ComboRow(
-            title=_("Scheme"),
-            subtitle=_("How strongly the palette follows the source colour"),
-            model=Gtk.StringList.new(SCHEMES),
-        )
-        self.scheme_row.connect("notify::selected", self._on_scheme_changed)
-        group.add(self.scheme_row)
-
-        self.preset_row = Adw.ComboRow(
-            title=_("Shipped palette"),
-            subtitle=_("Ready-made palettes from the Material GNOME theme. Used "
-                       "when nothing has been chosen yet."),
-            model=Gtk.StringList.new(self.preset_values or ["No presets found"]),
-        )
-        self.preset_row.set_sensitive(bool(self.preset_values))
-        group.add(self.preset_row)
-
-        apply_preset = Adw.ButtonRow(title=_("Apply the shipped palette"))
-        apply_preset.connect("activated", self._on_apply_preset)
-        group.add(apply_preset)
+        self.apply_colour_row = Adw.ButtonRow(title=_("Apply it again"))
+        self.apply_colour_row.connect("activated", self._on_apply_colour)
+        group.add(self.apply_colour_row)
 
         group.add(action_row(
-            "Check text contrast",
-            "Measure the muted labels against the surfaces in this palette",
-            self._on_check_contrast,
+            "Change the shell theme only",
+            "Slate, the cold grey themes, instead of the Arc colour",
+            self._on_choose_shell_theme,
         ))
 
         return group
@@ -637,17 +607,12 @@ class Window(Adw.ApplicationWindow):
         self.mode_row.set_selected(selected)
         self.mode_row.handler_unblock_by_func(self._on_mode_changed)
 
-    def _sync_accent(self) -> None:
-        accent = gsettings_get("org.gnome.desktop.interface", "accent-color") or "default"
-        if accent == "default":
-            self.accent_row.set_subtitle(
-                _("Set in GNOME Settings › Appearance; currently following the wallpaper")
-            )
-        else:
-            self.accent_row.set_subtitle(
-                _("Set in GNOME Settings › Appearance; currently {value}").format(value=accent)
-            )
-
+    def _sync_colour(self) -> None:
+        index = colour_names().index(colour_current())
+        # Setting the row would otherwise run cherry during startup.
+        self.colour_row.handler_block_by_func(self._on_colour_changed)
+        self.colour_row.set_selected(index)
+        self.colour_row.handler_unblock_by_func(self._on_colour_changed)
     def _sync_switch_state(self) -> None:
         animations = gsettings_get("org.gnome.desktop.interface", "enable-animations")
         self.performance_row.handler_block_by_func(self._on_performance_toggled)
@@ -761,24 +726,35 @@ class Window(Adw.ApplicationWindow):
 
     # Actions
 
-    def _on_follow_accent(self, _button: Gtk.Button) -> None:
-        self.notify(_("Generating colours…"))
-        ok, output = run("theme", "accent", "apply")
-        self.report(ok, output, "Palette now follows the GNOME accent colour")
-
-    def _on_apply_wallpaper_colour(self, _row: Adw.ButtonRow) -> None:
-        self.notify(_("Generating colours…"))
-        ok, output = run("theme", "apply")
-        self.report(ok, output, "Colours generated from the wallpaper")
-
-    def _on_apply_colour(self, _button: Gtk.Button) -> None:
-        value = self.colour_row.get_text().strip()
-        if not value:
-            self.notify(_("Enter a colour first, for example #4f6f52"))
+    def _on_colour_changed(self, _row: Adw.ComboRow, _params: object) -> None:
+        index = self.colour_row.get_selected()
+        if index == Gtk.INVALID_LIST_POSITION:
             return
-        ok, output = run("theme", "color", value)
-        self.report(ok, output, f"Colours generated from {value}")
+        name = colour_value(index)
+        ok, output = run("theme", "color", name)
+        self.report(ok, output, _("Colour: {value}").format(value=ARC_COLOURS[index][1]))
 
+    def _on_apply_colour(self, _row: Adw.ButtonRow) -> None:
+        index = self.colour_row.get_selected()
+        if index == Gtk.INVALID_LIST_POSITION:
+            return
+        name = colour_value(index)
+        ok, output = run("theme", "color", name)
+        self.report(ok, output, _("Colour: {value}").format(value=ARC_COLOURS[index][1]))
+
+    def _on_choose_shell_theme(self, _row: Adw.ActionRow) -> None:
+        dialog = Adw.MessageDialog(
+            transient_for=self,
+            heading=_("Shell theme"),
+            body=_("Slate is cold grey: Cerasus-Slate for dark, "
+                   "Cerasus-Slate-Light for light. The Arc colour stays the GTK "
+                   "theme; only the panel changes."),
+        )
+        dialog.add_response("cancel", _("Cancel"))
+        dialog.add_response("light", _("Slate (light)"))
+        dialog.add_response("dark", _("Slate (dark)"))
+        dialog.connect("response", self._on_shell_theme_chosen)
+        dialog.present()
     def _on_mode_changed(self, _row: Adw.ComboRow, _params: object) -> None:
         mode = MODE_VALUES.get(self.mode_row.get_selected(), "auto")
         ok, output = run("theme", "mode", mode)
@@ -787,27 +763,13 @@ class Window(Adw.ApplicationWindow):
         else:
             self.report(ok, output, "")
 
-    def _on_scheme_changed(self, _row: Adw.ComboRow, _params: object) -> None:
-        index = self.scheme_row.get_selected()
-        if index == Gtk.INVALID_LIST_POSITION or index >= len(SCHEMES):
+    def _on_shell_theme_chosen(self, dialog: Adw.MessageDialog, response: str) -> None:
+        dialog.destroy()
+        if response not in ("dark", "light"):
             return
-        ok, output = run("theme", "scheme", SCHEMES[index])
-        if not ok:
-            self.report(ok, output, "")
-            return
-        self.notify(_("Scheme saved; generate the colours again to see it"))
-
-    def _on_apply_preset(self, _row: Adw.ButtonRow) -> None:
-        index = self.preset_row.get_selected()
-        if not self.preset_values or index == Gtk.INVALID_LIST_POSITION:
-            self.notify(_("No preset selected"))
-            return
-        if index >= len(self.preset_values):
-            return
-        name = self.preset_values[index]
-        ok, output = run("theme", "preset", name)
-        self.report(ok, output, f"Preset {name} applied")
-
+        name = "Cerasus-Slate" if response == "dark" else "Cerasus-Slate-Light"
+        ok, output = run("theme", "shell", name)
+        self.report(ok, output, _("Shell theme: {value}").format(value=name))
     def _on_set_wallpaper(self, _row: Adw.ButtonRow) -> None:
         path = self.chosen_wallpaper()
         if path is None:
@@ -951,16 +913,6 @@ class Window(Adw.ApplicationWindow):
             )
         except OSError as error:
             self.notify(str(error))
-
-    def _on_check_contrast(self, _row: Adw.ActionRow) -> None:
-        ok, output = run("theme", "contrast")
-        dialog = Adw.MessageDialog(
-            transient_for=self,
-            heading=_("Text contrast") if ok else _("That did not work"),
-            body=output or "cherry theme contrast returned no output.",
-        )
-        dialog.add_response("close", _("Close"))
-        dialog.present()
 
     def _on_reload_shell(self, _row: Adw.ActionRow) -> None:
         ok, output = run("session", "reload")

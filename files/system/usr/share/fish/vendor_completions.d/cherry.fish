@@ -1,22 +1,6 @@
 # Completions for the cherry command (wallpaper, theme, appearance, night,
 # keyboard, performance and the GTK4 app).
 
-function __cherry_presets
-    set -l dirs $HOME/.themes/Material-Gnome/themes /usr/share/themes/Material-Gnome/themes
-    for dir in $dirs
-        test -d $dir; or continue
-        command ls -1 $dir 2>/dev/null | string replace -r '\.json$' ''
-    end
-end
-
-function __cherry_layouts
-    set -l dirs $HOME/.themes/Material-Gnome/gnome-shell/layouts /usr/share/themes/Material-Gnome/gnome-shell/layouts
-    for dir in $dirs
-        test -d $dir; or continue
-        command ls -1 $dir 2>/dev/null | string replace -r '\.css$' '' | string match -v active-layout
-    end
-end
-
 function __cherry_themes
     for dir in $HOME/.themes /usr/local/share/themes /usr/share/themes
         test -d $dir; or continue
@@ -41,7 +25,7 @@ complete -c cherry -f
 complete -c cherry-material -f
 
 complete -c cherry -n '__fish_use_subcommand' -a wallpaper -d 'Wallpapers'
-complete -c cherry -n '__fish_use_subcommand' -a theme -d 'Material You colours (matugen)'
+complete -c cherry -n '__fish_use_subcommand' -a theme -d 'The Arc colour, light or dark'
 complete -c cherry -n '__fish_use_subcommand' -a appearance -d 'Theme, icons and light/dark mode'
 complete -c cherry -n '__fish_use_subcommand' -a night -d 'GNOME night light'
 complete -c cherry -n '__fish_use_subcommand' -a keyboard -d 'Keyboard layouts'
@@ -77,27 +61,16 @@ complete -c cherry -n '__fish_seen_subcommand_from wallpaper; and __fish_seen_su
     -a '(__fish_complete_path)' -d 'Image file'
 
 # theme
-complete -c cherry -n '__fish_seen_subcommand_from theme' -a apply -d 'Recolour from the wallpaper'
-complete -c cherry -n '__fish_seen_subcommand_from theme' -a color -d 'Recolour from one colour'
-complete -c cherry -n '__fish_seen_subcommand_from theme' -a preset -d 'Apply a shipped palette'
-complete -c cherry -n '__fish_seen_subcommand_from theme' -a layout -d 'Change the top bar layout'
+complete -c cherry -n '__fish_seen_subcommand_from theme' -a apply -d 'Apply the chosen Arc colour'
+complete -c cherry -n '__fish_seen_subcommand_from theme' -a color -d 'The Arc colour'
 complete -c cherry -n '__fish_seen_subcommand_from theme' -a shell -d 'The GNOME Shell theme'
 complete -c cherry -n '__fish_seen_subcommand_from theme; and __fish_seen_subcommand_from shell' \
-    -a 'Cerasus-Slate Cerasus-Slate-Light Material-Gnome default' -d 'Shell theme'
+    -a 'Cerasus-Slate Cerasus-Slate-Light (__cherry_themes)' -d 'Shell theme'
 complete -c cherry -n '__fish_seen_subcommand_from theme' -a mode -d 'Dark, light or auto'
-complete -c cherry -n '__fish_seen_subcommand_from theme' -a scheme -d 'matugen scheme'
-complete -c cherry -n '__fish_seen_subcommand_from theme' -a update -d 'Refresh the user theme copy'
-complete -c cherry -n '__fish_seen_subcommand_from theme' -a contrast -d 'Measure secondary text contrast'
-complete -c cherry -n '__fish_seen_subcommand_from theme; and __fish_seen_subcommand_from preset' \
-    -a '(__cherry_presets)' -d 'Preset'
-complete -c cherry -n '__fish_seen_subcommand_from theme; and __fish_seen_subcommand_from layout' \
-    -a '(__cherry_layouts)' -d 'Layout'
+complete -c cherry -n '__fish_seen_subcommand_from theme; and __fish_seen_subcommand_from color' \
+    -a 'aqua blue-sky emerald tangerine crimson pink purpley casablanca'
 complete -c cherry -n '__fish_seen_subcommand_from theme; and __fish_seen_subcommand_from mode' \
     -a 'dark light auto toggle'
-complete -c cherry -n '__fish_seen_subcommand_from theme; and __fish_seen_subcommand_from scheme' \
-    -a 'tonal-spot vibrant expressive content fidelity monochrome neutral rainbow fruit-salad'
-complete -c cherry -n '__fish_seen_subcommand_from theme; and __fish_seen_subcommand_from apply color' \
-    -a '(__fish_complete_path)' -d 'Image file'
 
 # appearance
 complete -c cherry -n '__fish_seen_subcommand_from appearance' -a show -d 'What is in use'

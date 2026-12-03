@@ -24,10 +24,9 @@ The desktop
 
 Cerasus
   cherry                  Help
-  cherry theme apply      Recolour the desktop from the wallpaper (matugen)
-  cherry theme preset     Pick one of the shipped palettes
-  cherry theme layout     Change the top bar style
-  cherry theme shell      Slate or Material: the GNOME Shell theme
+  cherry theme color      Pick one of the eight Arc colours
+  cherry theme mode       Arc light or dark, or follow the system
+  cherry theme shell      Slate or Arc: the GNOME Shell theme
   cherry appearance mode  Light, dark or follow the system
   cherry night            Night light, the GNOME setting
   cherry keyboard         Keyboard layouts

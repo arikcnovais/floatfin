@@ -24,8 +24,8 @@
         "New apps: Cerasus Notes (Markdown with a live preview), Calculator (kept history and unit conversion), Clocks (world clocks, timer, stopwatch) and Web Apps (a website becomes an app-grid entry).",
         "Bazaar replaces GNOME Software as the store: a libadwaita Flathub browser with screenshots and editor picks.",
         "Flat circle icons for Refine, GOverlay and Lutris join the new Cerasus icons, so the dock stops mixing icon styles.",
-        "GNOME Text Editor, Calculator and Clocks are no longer installed; the Cerasus apps do the same work and follow the Material palette.",
-        "cherry theme contrast measures the muted labels against their surfaces, and cherry wallpaper set --recolour takes the picture and its palette in one step.",
+        "GNOME Text Editor, Calculator and Clocks are no longer installed; the Cerasus apps do the same work and follow the theme.",
+        "The desktop is Arc now: eight colours, light and dark each, with a GNOME Shell stylesheet generated for every one of them, and Surpa icons. cherry theme color picks one and cherry theme mode switches light and dark.",
         "The welcome tour is a real setup wizard: colours, performance mode, extensions and the bootc plus Flatpak model, about two minutes, and launchable again from the Control Centre.",
         "Waydroid setup is a guided flow that checks binder, firewalld and free disk space before it downloads anything.",
         "cherry session status, the appearance banner and the Control Centre all say when a change needs a logout, and the marker clears itself at the next login."

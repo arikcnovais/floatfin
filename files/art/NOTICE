@@ -1,0 +1,18 @@
+Surpa icon theme 26.11.04
+=========================
+
+surpa-26.11.04.tar.xz is the upstream tarball, shipped here because Surpa has
+no package server to fetch it from at build time. install-surpa-icons.sh
+unpacks it into /usr/share/icons/Surpa and installs its licences beside it.
+
+Surpa combines two icon themes; all artwork belongs to its original authors.
+
+  Paper icons (the base)            Sam Hewitt and contributors   CC-BY-SA 4.0
+    https://github.com/snwh/paper-icon-theme
+  Surfn icons (the gaps)            Erik Dubois                  CC-BY-NC-SA 4.0
+    https://github.com/erikdubois/surfn
+  Surpa originals                   Erik Dubois                  CC-BY-NC-SA 4.0
+
+Surpa as a whole is non-commercial: it may be used, shared and adapted, but not
+sold, and shared copies keep these credits and licences. The full licence texts
+are unpacked to /usr/share/icons/Surpa/LICENSES.

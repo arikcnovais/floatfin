@@ -10,8 +10,8 @@ control centre, under Offline guide, and on disk at
 Three things happen once per account so the look belongs to the user rather than
 the read-only image:
 
-- The Material theme is copied to `~/.themes/Material-Gnome` and the GTK4
-  stylesheets are linked into `~/.config/gtk-4.0`.
+- The Arc themes are used in place, and the GTK4 stylesheets are linked into
+  `~/.config/gtk-4.0` as `gtk.css` and `gtk-dark.css`.
 - User Themes is pointed at the theme, and Dash to Dock, AppIndicator, Caffeine
   and Just Perfection are enabled.
 - Flatpak apps get read-only access to the GTK config and theme directories.
@@ -59,10 +59,9 @@ Tools), like the other Cerasus apps.
 
 The same actions exist in the terminal:
 
-- `cherry theme apply` recolours everything from the current wallpaper.
-- `cherry theme color '#4f6f52'` recolours from one colour.
-- `cherry theme preset` lists and applies the shipped palettes.
-- `cherry theme layout` changes the top bar.
+- `cherry theme color` lists the eight Arc colours; `cherry theme color emerald`
+  applies one.
+- `cherry theme mode light` switches Arc's light and dark themes.
 - `cherry theme shell Cerasus-Slate` switches the shell to the cold grey
   theme (add `-Light` for its light palette).
 - `cherry appearance layout macos` changes the desktop layout.
@@ -75,12 +74,11 @@ the shell says so afterwards, the appearance app shows the same sentence in a
 banner with a Log out button, and `cherry session status` answers whether
 something is still waiting. The mark clears itself at your next login.
 
-If secondary text is hard to read at low brightness, the generated palette may
-be too soft:
+If secondary text is hard to read at low brightness, the colour may be too
+close to the surfaces:
 
-- `cherry theme contrast` measures the muted labels against their surfaces.
-- `cherry theme contrast --brief` lists only the pairs below 4.5:1.
-- A shipped palette, light mode or the `fidelity` scheme usually fixes it.
+- Another Arc colour, or `cherry theme mode light`, usually separates them.
+- `cherry doctor` says whether the theme and its shell stylesheet are in place.
 
 ## Control Centre
 
@@ -201,8 +199,8 @@ sudo bootc rollback
 systemctl reboot
 ```
 
-After an update, `cherry theme update` refreshes your user copy of the theme
-if the image's copy changed.
+After an update, `/usr/libexec/cerasus/theme-setup --force` rewrites the theme
+names and the GTK4 links if the image changed them.
 
 ## Firewall and privacy
 
@@ -211,7 +209,7 @@ no account. Flatpak permissions are visible and editable in Flatseal.
 
 ## Troubleshooting
 
-If the panel does not look Material, check that User Themes is enabled:
+If the panel does not follow the colour, check that User Themes is enabled:
 
 ```
 gnome-extensions list --enabled
@@ -222,14 +220,12 @@ If a GTK4 app looks like Adwaita, the links or the Flatpak grants are missing:
 
 ```
 ls -l ~/.config/gtk-4.0
-cherry theme update
 /usr/libexec/cerasus/theme-setup --force
 ```
 
-If colours do not change, `cherry doctor` checks the theme, matugen, the shell,
-the extensions, the contrast of the palette and Android support, and says what
-is missing. `cherry theme contrast --brief` explains a palette that is merely
-hard to read rather than broken.
+If colours do not change, `cherry doctor` checks the theme, its shell
+stylesheet, the shell, the extensions and Android support, and says what is
+missing.
 
 Logs:
 

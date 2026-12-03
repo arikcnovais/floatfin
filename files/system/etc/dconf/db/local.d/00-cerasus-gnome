@@ -5,12 +5,12 @@
 # rewrites the theme and icon lines at build time with whatever actually
 # installed, so this file and /etc/gtk-*\/settings.ini never disagree.
 #
-# The theme is Material-Gnome because the image ships it; Tela-circle-dark is
-# its icon partner. Dark mode is the default the theme is designed for, and
+# The theme is Arc-Aqua-Dark because the image ships it; Surpa is its icon
+# theme. Dark mode is the default the theme is designed for, and
 # `cherry appearance mode light` or the GTK4 app switch it per user.
 [org/gnome/desktop/interface]
-gtk-theme='Material-Gnome'
-icon-theme='Tela-circle-dark'
+gtk-theme='Arc-Aqua-Dark'
+icon-theme='Surpa'
 color-scheme='prefer-dark'
 font-name='Inter 11'
 document-font-name='Inter 11'

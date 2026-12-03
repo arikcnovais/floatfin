@@ -10,8 +10,8 @@ schedules, package availability and hardware testing can change the order.
 ## Rules
 
 - Silverblue main is the base. Fedora and Universal Blue packages are not
-  patched. RPM Fusion provides codecs and Steam; the theme, the icons and
-  matugen are fetched at build time and pinned by commit or version.
+  patched. RPM Fusion provides codecs and Steam; the Arc themes and the Surpa
+  icons are fetched at build time and pinned by commit and version.
 - Two channels, one desktop. `stable` and `latest` share every feature module;
   a feature that works on one should work on both.
 - No custom system meta-command. System work belongs to `bootc`, `rpm-ostree`,
@@ -40,22 +40,22 @@ schedules, package availability and hardware testing can change the order.
 - User Themes, Dash to Dock, AppIndicator, Caffeine, GSConnect and Just
   Perfection are installed as Fedora packages and enabled on first login. The
   background-logo extension is left disabled so the wallpaper stands alone.
-- dconf defaults set the Material theme, Tela Circle icons, dark mode, fonts,
+- dconf defaults set the Arc theme, Surpa icons, dark mode, fonts,
   touchpad behaviour, the dock and the favourites. Nothing is locked.
-- `cerasus-theme-setup.service` copies the theme into `~/.themes`, links the
-  GTK4 stylesheets, enables the shell theme and extensions, and grants Flatpak
-  apps read-only theme access once per user.
+- `cerasus-theme-setup.service` links the GTK4 stylesheets, writes the GTK,
+  icon and shell theme names, enables the shell theme and extensions, and grants
+  Flatpak apps read-only theme access once per user.
 
-### Material look
+### Arc and Surpa
 
-- Material GNOME (GTK3, GTK4/libadwaita and Shell) is installed system-wide;
-  Tela Circle is the icon theme, since it is what the theme's index.theme names.
-- matugen is installed from its release and wired to the theme's own colour
-  templates, so one palette reaches all three toolkits.
-- `cherry theme` and the Cerasus Appearance GTK4 app generate colours from a
-  wallpaper or a colour, apply the shipped presets, switch the top-bar layouts,
-  and set mode and scheme.
-- Fourteen preset palettes and thirteen top-bar layouts ship with the theme.
+- The eight Arc colours (light and dark each) come from the kiro-arc packages,
+  extracted into `/usr/share/themes` at build time.
+- The packages ship no shell stylesheet, so `install-arc-themes.sh` generates one
+  per colour from Arc's own `gnome-shell.css`, with the accent remapped.
+- Surpa is unpacked from the vendored tarball into `/usr/share/icons/Surpa`.
+- `cherry theme` and the Cerasus Appearance GTK4 app switch the colour, the mode
+  and the shell theme; Slate stays available as a cold grey alternative.
+- Inter and JetBrains Mono are the desktop and terminal fonts.
 
 ### Branding
 
@@ -98,9 +98,9 @@ schedules, package availability and hardware testing can change the order.
 
 ### Verification
 
-- `check-gnome-config.sh` fails the build when the theme, the icon theme, the
-  dconf defaults, the GTK4 app, the `cherry` command or the matugen config is
-  missing or invalid.
+- `check-gnome-config.sh` fails the build when the GTK3 and GTK4 stylesheets,
+  the eight Arc shell stylesheets, the Surpa icons, the dconf defaults, the GTK4
+  app or the `cherry` command is missing or invalid.
 - Shell files are parsed and shellchecked in CI, including the new command and
   the three completions.
 

@@ -6,15 +6,9 @@
 # rpm-ostree, systemctl, gsettings and GNOME itself.
 #
 #   cherry wallpaper list|current|set|next|random|default
-#   cherry theme apply [image]     recolour everything from a wallpaper
-#   cherry theme apply light|dark  same wallpaper, forced mode
-#   cherry theme color <#RRGGBB>   recolour everything from one colour
-#   cherry theme preset [name]     apply a shipped palette
-#   cherry theme apply preset      same as above
-#   cherry theme layout [name]     change the GNOME Shell top bar style
+#   cherry theme color [name]      pick the Arc colour (eight ship)
 #   cherry theme mode dark|light|auto
-#   cherry theme scheme <type>     matugen scheme (tonal-spot, vibrant...)
-#   cherry theme update            refresh ~/.themes from the image copy
+#   cherry theme shell [name]      the GNOME Shell theme
 #   cherry appearance show|mode|theme|icons|fonts|layout|reset
 #   cherry night on|off|set|show
 #   cherry keyboard show|list|set|reset
@@ -28,15 +22,13 @@ set -euo pipefail
 
 WALLPAPER_DIR="${CHERRY_WALLPAPER_DIR:-/usr/share/backgrounds/cerasus}"
 DEFAULT_WALLPAPER="$WALLPAPER_DIR/minimal-lake-vector-art.jpg"
-SYSTEM_THEME="${CHERRY_SYSTEM_THEME:-/usr/share/themes/Material-Gnome}"
-USER_THEME="${CHERRY_USER_THEME:-$HOME/.themes/Material-Gnome}"
+THEMES_DIR="${CHERRY_THEMES_DIR:-/usr/share/themes}"
 CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/cerasus"
 STATE_FILE="$CONFIG_DIR/settings.conf"
-MATUGEN_CONFIG="${CHERRY_MATUGEN_CONFIG:-/usr/share/cerasus/matugen.toml}"
 GTK4_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/gtk-4.0"
 GRESOURCE_FILE="${CHERRY_GRESOURCE:-/usr/share/gnome-shell/gnome-shell-theme.gresource}"
 KEYBINDS_FILE="${CHERRY_KEYBINDS:-/usr/share/cerasus/keybinds.txt}"
-SHELL_THEME_NAME="${CHERRY_SHELL_THEME:-Material-Gnome}"
+SHELL_THEME_NAME="${CHERRY_SHELL_THEME:-Arc-Aqua-Dark}"
 NIGHT_TEMP_MIN=1700
 NIGHT_TEMP_MAX=6500
 
@@ -120,21 +112,12 @@ New here? These four answer most first questions:
   cherry centre         Updates, firewall, Flatpaks, services and the guide
 
 Appearance
-  theme apply [image]     Recolour GTK3, GTK4 and the shell from a wallpaper
-                          (light or dark applies the current wallpaper in that mode)
-  theme color <#RRGGBB>   Recolour from one colour instead of a wallpaper
-  theme preset [name]     Apply a shipped palette; without a name, list them
-  theme layout [name]     Change the top bar style; without a name, list them
-  theme shell [name]      The GNOME Shell theme (Material-Gnome, Cerasus-Slate
-                          or Cerasus-Slate-Light); no name lists them
-  theme accent [show|apply|set <name|#RRGGBB>]
-                          Follow the GNOME accent colour, or set one
-  theme ensure            Generate the first palette if nothing is chosen yet
-  theme mode <mode>       dark, light or auto (follows the system)
-  theme scheme <type>     matugen scheme: tonal-spot (default), vibrant,
-                          expressive, content, fidelity, monochrome, neutral
-  theme update            Refresh ~/.themes from the image copy
-  theme contrast          Measure secondary text against the surfaces
+  theme color [name]      The Arc colour: aqua, blue-sky, emerald, tangerine,
+                          crimson, pink, purpley, casablanca; no name lists them
+  theme mode <mode>       dark, light or auto (switches Arc light and dark)
+  theme apply             Apply the chosen colour again
+  theme shell [name]      The GNOME Shell theme (Arc-*, Cerasus-Slate or
+                          Cerasus-Slate-Light); no name lists them
   appearance show         Theme, icons and light/dark mode in use
   appearance mode <m>     dark, light or toggle
   appearance theme <a>    List or set the GTK theme
@@ -200,11 +183,11 @@ Tools
   version                 Print the Cerasus release
   help                    Show this help
 
-Colours come from matugen: `theme apply` reads the wallpaper, generates a
-Material 3 palette and renders the theme's GTK3, GTK4 and GNOME Shell
-stylesheets. GTK apps and the session update immediately where GNOME allows
-it; the panel is completed by a logout. Cerasus marks that change and clears
-it automatically on your next login.
+Colours are the Arc palette: eight colours ship, light and dark each, and the
+GNOME Shell stylesheet for every one of them is generated from Arc's own with
+the accent remapped. `theme color` switches GTK and the shell together. GTK
+apps pick the change up immediately; the panel finishes at your next login,
+and Cerasus clears the reminder for you.
 EOF
 }
 
@@ -281,7 +264,9 @@ wallpaper_set() {
     file="$(resolve_wallpaper "$argument")"
     apply_wallpaper "$file"
     if (( recolour )); then
-        theme_apply "$file"
+        # The palette is the Arc colour, not the picture, so this only makes
+        # sure the desktop matches the theme that is chosen.
+        apply_arc_theme
     fi
 }
 
@@ -318,24 +303,6 @@ wallpaper_random() {
 
 # Theme and colours
 
-ensure_user_theme() {
-    if [[ -e "$USER_THEME/gtk-3.0/gtk.css" ]]; then
-        return 0
-    fi
-    if [[ ! -d "$SYSTEM_THEME" ]]; then
-        die "the Material theme is not installed; this image is incomplete"
-    fi
-    mkdir -p "$HOME/.themes"
-    cp -a "$SYSTEM_THEME" "$USER_THEME"
-    mkdir -p "$GTK4_DIR"
-    local name
-    for name in gtk.css gtk-dark.css colors.css; do
-        if [[ -f "$USER_THEME/gtk-4.0/$name" && ! -e "$GTK4_DIR/$name" ]]; then
-            ln -s "$USER_THEME/gtk-4.0/$name" "$GTK4_DIR/$name"
-        fi
-    done
-}
-
 theme_mode() {
     local mode="${1:-}"
 
@@ -359,19 +326,9 @@ theme_mode() {
     esac
     state_set mode "$mode"
     printf 'mode: %s\n' "$mode"
-}
-
-theme_scheme() {
-    local scheme="${1:-}"
-
-    case "$scheme" in
-        tonal-spot | vibrant | expressive | content | fidelity | monochrome | neutral | rainbow | fruit-salad) ;;
-        "") printf '%s\n' "$(state_get scheme)" | grep . || printf 'scheme-tonal-spot\n'; return 0 ;;
-        *) die "unknown scheme '$scheme' (tonal-spot, vibrant, expressive, content, fidelity, monochrome, neutral)" ;;
-    esac
-
-    state_set scheme "scheme-$scheme"
-    printf 'scheme: %s\n' "$scheme"
+    # The GTK theme has a light and a dark directory, so the switch is part of
+    # the mode. A shell theme picked by name (Slate) is left alone.
+    apply_arc_theme --keep-shell
 }
 
 # Shell themes
@@ -379,7 +336,7 @@ theme_scheme() {
 # GNOME loads a custom shell stylesheet only through the User Themes extension,
 # and the extension reads <name>/gnome-shell/gnome-shell.css from a themes
 # directory. Cerasus ships Slate (cold grey) in a dark and a light variant next
-# to Material-Gnome. They are two names rather than one switch because the
+# to the Arc themes. They are two names rather than one switch because the
 # extension loads one stylesheet per session; the shell itself is the part that
 # cannot follow light/dark on its own.
 theme_shell() {
@@ -453,323 +410,122 @@ reload_shell_theme() {
     fi
 }
 
-apply_generated_theme() {
-    gsettings set org.gnome.desktop.interface gtk-theme 'Material-Gnome' 2>/dev/null || true
+# Colours
+#
+# Arc ships eight colours, light and dark each. Picking one writes the GTK
+# theme and the shell theme together: the shell stylesheet Cerasus generates
+# for each colour is the one that matches it.
+THEME_COLOURS="aqua blue-sky emerald tangerine crimson pink purpley casablanca"
+
+theme_colour_title() {
+    case "$1" in
+        aqua) printf 'Aqua\n' ;;
+        blue-sky) printf 'Blue-sky\n' ;;
+        emerald) printf 'Emerald\n' ;;
+        tangerine) printf 'Tangerine\n' ;;
+        crimson) printf 'Crimson\n' ;;
+        pink) printf 'Pink\n' ;;
+        purpley) printf 'Purpley\n' ;;
+        casablanca) printf 'Casablanca\n' ;;
+        *) return 1 ;;
+    esac
+}
+
+# theme_colour_dir <colour> <light|dark>
+theme_colour_dir() {
+    local title
+
+    title="$(theme_colour_title "$1")" || return 1
+    if [[ "$2" == light ]]; then
+        printf 'Arc-%s\n' "$title"
+    else
+        printf 'Arc-%s-Dark\n' "$title"
+    fi
+}
+
+theme_colour_current() {
+    local name
+
+    name="$(state_get theme_color)"
+    printf '%s\n' "${name:-aqua}"
+}
+
+apply_arc_theme() {
+    local keep_shell="${1:-}" colour mode dir shell
+
+    colour="$(theme_colour_current)"
+    mode="$(resolve_mode)"
+    dir="$(theme_colour_dir "$colour" "$mode")" || die "unknown colour '$colour'"
+    if [[ ! -d "$THEMES_DIR/$dir" ]]; then
+        dir="$(theme_colour_dir "$colour" dark)"
+    fi
+    [[ -d "$THEMES_DIR/$dir" ]] \
+        || die "the Arc themes are missing from $THEMES_DIR; this image is incomplete"
+
+    gsettings set org.gnome.desktop.interface gtk-theme "$dir" 2>/dev/null || true
+    printf 'GTK theme: %s\n' "$dir"
+
+    shell="$(state_get shell_theme)"
+    # A named theme such as Slate survives a light/dark switch; a colour change
+    # moves the shell with the GTK theme.
+    if [[ "$keep_shell" == --keep-shell && -n "$shell" && "$shell" != Arc-* ]]; then
+        return 0
+    fi
+    gsettings set org.gnome.shell.extensions.user-theme name "$dir" 2>/dev/null || true
+    state_set shell_theme "$dir"
     reload_shell_theme
+    printf 'Shell theme: %s\n' "$dir"
 }
 
 theme_apply() {
-    local source="${1:-}" mode scheme
+    local source="${1:-}"
 
-    # Small conveniences so `theme apply light` and `theme apply preset` do
-    # what they look like they should instead of treating the word as a file.
     case "$source" in
         light | dark)
             theme_mode "$source"
-            source=""
-            ;;
-        preset | presets | palette | palettes)
-            shift
-            theme_preset "${1:-}"
             return 0
             ;;
+        "") ;;
+        *) die "colours come from the Arc palette now; try: cherry theme color" ;;
     esac
 
-    command -v matugen >/dev/null 2>&1 \
-        || die "matugen is not installed; try: cherry theme preset"
-    [[ -r "$MATUGEN_CONFIG" ]] || die "missing $MATUGEN_CONFIG"
-
-    ensure_user_theme
-    source="${source:-$(current_wallpaper)}"
-    [[ -f "$source" ]] || die "image not found: $source (for a shipped palette use: cherry theme preset)"
-
-    mode="$(resolve_mode)"
-    scheme="$(state_get scheme)"
-    [[ -n "$scheme" ]] || scheme="scheme-tonal-spot"
-
-    printf 'Generating colours from %s (%s, %s)\n' "$source" "$mode" "$scheme"
-    if ! matugen image "$source" -m "$mode" -t "$scheme" -c "$MATUGEN_CONFIG"; then
-        die "matugen could not generate a palette from that image"
-    fi
-
-    apply_generated_theme
-    state_set palette_source "$source"
-    pending_set "colours generated from $(basename -- "$source")"
-    printf 'Colours applied. GTK apps update now.\n'
+    apply_arc_theme
+    pending_set "the theme is now $(state_get shell_theme)"
     pending_notice
 }
 
 theme_color() {
-    local color="${1:-}" mode scheme
+    local name="${1:-}" title
 
-    [[ "$color" =~ ^#?[0-9a-fA-F]{6}$ ]] || die "usage: cherry theme color <#RRGGBB>"
-    [[ "$color" == \#* ]] || color="#$color"
-    command -v matugen >/dev/null 2>&1 || die "matugen is not installed"
-
-    ensure_user_theme
-    mode="$(resolve_mode)"
-    scheme="$(state_get scheme)"
-    [[ -n "$scheme" ]] || scheme="scheme-tonal-spot"
-
-    matugen color hex "$color" -m "$mode" -t "$scheme" -c "$MATUGEN_CONFIG" \
-        || die "matugen could not generate a palette from $color"
-    apply_generated_theme
-    state_set palette_source "$color"
-    pending_set "colours generated from $color"
-    printf 'Colours applied from %s.\n' "$color"
-    pending_notice
-}
-
-theme_presets() {
-    local dir="$USER_THEME/themes"
-    [[ -d "$dir" ]] || dir="$SYSTEM_THEME/themes"
-    [[ -d "$dir" ]] || return 0
-    find "$dir" -maxdepth 1 -name '*.json' -printf '%f\n' | sed 's/\.json$//' | sort
-}
-
-theme_preset() {
-    local name="${1:-}" file renderer
-
-    if [[ -z "$name" ]]; then
-        printf 'Shipped palettes:\n'
-        theme_presets | sed 's/^/  /'
+    if [[ -z "$name" || "$name" == list || "$name" == show ]]; then
+        printf 'Arc colours:\n'
+        for name in $THEME_COLOURS; do
+            title="$(theme_colour_title "$name")"
+            if [[ "$name" == "$(theme_colour_current)" ]]; then
+                printf '  %-11s %s (in use)\n' "$name" "$title"
+            else
+                printf '  %-11s %s\n' "$name" "$title"
+            fi
+        done
         return 0
     fi
 
-    ensure_user_theme
-    file="$USER_THEME/themes/$name.json"
-    [[ -f "$file" ]] || file="$SYSTEM_THEME/themes/$name.json"
-    [[ -f "$file" ]] || die "no preset named '$name' (try: cherry theme preset)"
-
-    renderer="$USER_THEME/scripts/apply-theme.py"
-    [[ -r "$renderer" ]] || renderer="$SYSTEM_THEME/scripts/apply-theme.py"
-    [[ -r "$renderer" ]] || die "the theme's apply-theme.py is missing"
-
-    python3 "$renderer" "$file" || die "the preset could not be rendered"
-    # apply-theme.py writes relative to the theme it lives in, which is the
-    # user copy here.
-    apply_generated_theme
-    state_set preset "$name"
-    state_set palette_source "preset:$name"
-    pending_set "preset $name applied"
-    printf 'Preset %s applied.\n' "$name"
+    name="$(printf '%s' "$name" | tr '[:upper:]' '[:lower:]')"
+    theme_colour_title "$name" >/dev/null || die "unknown colour '$name' (try: cherry theme color)"
+    state_set theme_color "$name"
+    apply_arc_theme
+    pending_set "the theme colour is now $(theme_colour_title "$name")"
+    printf 'Colour: %s\n' "$(theme_colour_title "$name")"
     pending_notice
-}
-
-theme_layouts() {
-    local dir="$USER_THEME/gnome-shell/layouts"
-    [[ -d "$dir" ]] || dir="$SYSTEM_THEME/gnome-shell/layouts"
-    [[ -d "$dir" ]] || return 0
-    find "$dir" -maxdepth 1 -name '*.css' -printf '%f\n' \
-        | sed 's/\.css$//' | grep -v '^active-layout$' | sort
-}
-
-theme_layout() {
-    local name="${1:-}" dir source
-
-    if [[ -z "$name" ]]; then
-        printf 'Top bar layouts:\n'
-        theme_layouts | sed 's/^/  /'
-        return 0
-    fi
-
-    ensure_user_theme
-    dir="$USER_THEME/gnome-shell"
-    source="$dir/layouts/$name.css"
-    [[ -f "$source" ]] || die "no layout named '$name' (try: cherry theme layout)"
-    cp -f "$source" "$dir/layouts/active-layout.css"
-    reload_shell_theme
-    state_set layout "$name"
-    pending_set "top bar layout $name"
-    printf 'layout: %s applied.\n' "$name"
-    pending_notice
-}
-
-theme_update() {
-    [[ -d "$SYSTEM_THEME" ]] || die "the Material theme is not installed"
-    mkdir -p "$HOME/.themes"
-    rm -rf "${USER_THEME:?}"
-    cp -a "$SYSTEM_THEME" "$USER_THEME"
-    mkdir -p "$GTK4_DIR"
-    local name
-    for name in gtk.css gtk-dark.css colors.css; do
-        [[ -f "$USER_THEME/gtk-4.0/$name" ]] || continue
-        ln -sfn "$USER_THEME/gtk-4.0/$name" "$GTK4_DIR/$name"
-    done
-    pending_set "the user theme was refreshed from the image"
-    printf 'Theme refreshed from %s. Your colours were replaced with the shipped palette.\n' "$SYSTEM_THEME"
-    pending_notice
-}
-
-# Contrast
-#
-# The palette is generated, so a wallpaper with a very dark or very soft source
-# colour can push secondary text below a readable ratio. This measures the
-# tokens the theme actually wrote, in every palette block it found, so a muted
-# label can be judged at low screen brightness instead of guessed at.
-theme_contrast() {
-    local mode="${1:-}" file
-
-    case "$mode" in
-        "" | --strict | --brief) ;;
-        *) die "usage: cherry theme contrast [--strict|--brief]" ;;
-    esac
-
-    file="$USER_THEME/gtk-4.0/colors.css"
-    [[ -r "$file" ]] || file="$SYSTEM_THEME/gtk-4.0/colors.css"
-    [[ -r "$file" ]] || die "no colors.css found; run: cherry theme update"
-
-    python3 - "$file" "$mode" <<'PY'
-import re
-import sys
-
-path, mode = sys.argv[1], sys.argv[2]
-
-VARIABLE = re.compile(r"--([A-Za-z0-9_-]+)\s*:\s*([^;]+);")
-DEFINE = re.compile(r"@define-color\s+([A-Za-z0-9_-]+)\s+([^;]+);")
-RGB = re.compile(r"rgb\(\s*(\d{1,3})\s*[ ,]\s*(\d{1,3})\s*[ ,]\s*(\d{1,3})")
-HEX = re.compile(r"^#([0-9a-f]{6})(?:[0-9a-f]{2})?$")
-
-
-def parse(raw):
-    value = raw.strip().lower()
-    match = HEX.match(value)
-    if match:
-        digits = match.group(1)
-        return tuple(int(digits[i:i + 2], 16) / 255 for i in (0, 2, 4))
-    match = RGB.search(value)
-    if match and all(0 <= int(part) <= 255 for part in match.groups()):
-        return tuple(int(part) / 255 for part in match.groups())
-    return None
-
-
-def linear(channel):
-    return channel / 12.92 if channel <= 0.04045 else ((channel + 0.055) / 1.055) ** 2.4
-
-
-def luminance(colour):
-    red, green, blue = (linear(channel) for channel in colour)
-    return 0.2126 * red + 0.7152 * green + 0.0722 * blue
-
-
-def ratio(foreground, background):
-    first, second = luminance(foreground), luminance(background)
-    high, low = max(first, second), min(first, second)
-    return (high + 0.05) / (low + 0.05)
-
-
-# The theme writes one block per colour scheme, so remember which block each
-# token came from. A token outside any block is reported on its own.
-palettes = {}
-current = "default"
-try:
-    source = open(path, encoding="utf-8", errors="replace").read()
-except OSError as error:
-    raise SystemExit(f"cherry: cannot read {path}: {error}")
-
-for line in source.splitlines():
-    stripped = line.strip()
-    if stripped.startswith("/*") and stripped.endswith("*/"):
-        continue
-    lowered = stripped.lower()
-    if "prefer-dark" in lowered or "gtk-dark" in lowered or re.search(r"\.dark\b", lowered):
-        current = "dark"
-    elif "prefer-light" in lowered or re.search(r"\.light\b", lowered):
-        current = "light"
-
-    tokens = palettes.setdefault(current, {})
-    for match in VARIABLE.finditer(line):
-        colour = parse(match.group(2))
-        if colour:
-            tokens[match.group(1).replace("_", "-").lower()] = colour
-    for match in DEFINE.finditer(line):
-        colour = parse(match.group(2))
-        if colour:
-            tokens[match.group(1).replace("_", "-").lower()] = colour
-
-# Foreground, background, minimum ratio, what it is used for.
-CHECKS = (
-    ("on-surface", ("surface",), 4.5, "body text"),
-    ("on-surface-variant", ("surface",), 4.5, "secondary labels"),
-    ("on-surface-variant", ("surface-container", "surface-container-low",
-                            "surface-variant", "surface"), 4.5,
-     "labels on cards and rows"),
-    ("outline", ("surface",), 3.0, "dividers and outlines"),
-    ("on-primary", ("primary",), 4.5, "text on the accent colour"),
-)
-
-reported = 0
-problems = []
-measured = []
-for name in ("dark", "light", "default"):
-    tokens = palettes.get(name)
-    if not tokens or not any(key.startswith("surface") for key in tokens):
-        continue
-    rows = []
-    for foreground, backgrounds, minimum, label in CHECKS:
-        if foreground not in tokens:
-            continue
-        background = next((key for key in backgrounds if key in tokens), None)
-        if background is None:
-            continue
-        value = ratio(tokens[foreground], tokens[background])
-        ok = value >= minimum
-        rows.append((ok, value, foreground, background, minimum, label))
-        if not ok:
-            problems.append(f"{name}: {foreground} on {background} {value:.2f}:1")
-    if not rows:
-        continue
-    if mode == "--brief":
-        continue
-    reported += len(rows)
-    measured.append(name)
-    heading = "palette in use" if name == "default" else f"{name} palette"
-    print(f"{heading.capitalize()}  ({path})")
-    for ok, value, foreground, background, minimum, label in rows:
-        state = "ok " if ok else "LOW"
-        print(f"  {state}  {value:5.2f}:1  {foreground} on {background}")
-        print(f"         {label}; the target is {minimum:.1f}:1")
-    print()
-
-if mode == "--brief":
-    for problem in problems:
-        print(problem)
-    raise SystemExit(1 if problems else 0)
-
-if reported == 0:
-    print(f"No colour tokens found in {path}.")
-    print("The theme may not name its colours as CSS variables; nothing to measure.")
-    raise SystemExit(0)
-
-if problems:
-    print("Secondary text below 4.5:1 is hard to read at low brightness.")
-    print("A palette with a lighter surface helps; try the same wallpaper in light")
-    print("mode, a shipped preset, or another scheme:")
-    print("  cherry theme preset")
-    print("  cherry theme scheme fidelity && cherry theme apply")
-    if mode == "--strict":
-        raise SystemExit(1)
-else:
-    print("Every measured text token meets its target.")
-print("GNOME Shell is rendered from the same palette, so its labels follow")
-print("these numbers too.")
-PY
 }
 
 theme() {
-    [[ $# -ge 1 ]] || die "usage: cherry theme apply|color|preset|layout|shell|mode|scheme|update|contrast"
+    [[ $# -ge 1 ]] || die "usage: cherry theme apply|color|mode|shell"
     case "$1" in
         apply | from-wallpaper) shift; theme_apply "$@" ;;
-        color | colour) shift; theme_color "${1:-}" ;;
-        preset | presets) shift; theme_preset "${1:-}" ;;
-        layout | layouts) shift; theme_layout "${1:-}" ;;
+        color | colour | colors | colours) shift; theme_color "${1:-}" ;;
         shell | shells) shift; theme_shell "${1:-}" ;;
-        accent | accents) shift; theme_accent "${1:-show}" ;;
-        ensure | first-run) theme_ensure ;;
         mode) shift; theme_mode "${1:-}" ;;
-        scheme) shift; theme_scheme "${1:-}" ;;
-        update | refresh) theme_update ;;
-        contrast | readability) shift; theme_contrast "${1:-}" ;;
         *) die "unknown theme command '$1' (try: cherry help)" ;;
     esac
 }
@@ -911,91 +667,6 @@ resolve_mode() {
         printf 'light\n'
     else
         printf 'dark\n'
-    fi
-}
-
-gnome_accent() {
-    local value
-
-    value="$(gsettings get org.gnome.desktop.interface accent-color 2>/dev/null || true)"
-    value="${value//\'/}"
-    printf '%s\n' "${value:-default}"
-}
-
-accent_hex() {
-    case "${1,,}" in
-        blue) printf '#3584e4\n' ;;
-        teal) printf '#2190a4\n' ;;
-        green) printf '#3a944a\n' ;;
-        yellow) printf '#c88800\n' ;;
-        orange) printf '#ed5b00\n' ;;
-        red) printf '#e62d42\n' ;;
-        pink) printf '#d56199\n' ;;
-        purple) printf '#9141ac\n' ;;
-        slate) printf '#64707d\n' ;;
-        default | "") printf '\n' ;;
-        \#*) printf '%s\n' "$1" ;;
-        *) return 1 ;;
-    esac
-}
-
-theme_accent() {
-    local action="${1:-show}" accent hex
-
-    accent="$(gnome_accent)"
-    case "$action" in
-        show | status)
-            hex="$(accent_hex "$accent" || true)"
-            printf 'GNOME accent: %s\n' "$accent"
-            if [[ -n "$hex" ]]; then
-                printf 'Palette base:  %s\n' "$hex"
-            else
-                printf 'Palette base:  the wallpaper (the accent is "default")\n'
-            fi
-            printf 'Mode:          %s\n' "$(resolve_mode)"
-            printf 'Source:        %s\n' "$(state_get palette_source)"
-            ;;
-        apply | sync | from-accent)
-            hex="$(accent_hex "$accent" || true)"
-            if [[ -z "$hex" ]]; then
-                theme_apply
-                return 0
-            fi
-            theme_color "$hex"
-            ;;
-        set)
-            shift
-            accent="${1:-}"
-            [[ -n "$accent" ]] || die "usage: cherry theme accent set <blue|teal|green|yellow|orange|red|pink|purple|slate|#RRGGBB>"
-            if [[ "$accent" == \#* ]]; then
-                hex="$accent"
-            else
-                hex="$(accent_hex "$accent")" || die "unknown accent '$accent'"
-                gsettings set org.gnome.desktop.interface accent-color "$accent" 2>/dev/null \
-                    || printf 'This GNOME has no accent-color key; the palette still uses %s.\n' "$hex"
-            fi
-            theme_color "$hex"
-            ;;
-        *) die "usage: cherry theme accent [show|apply|set <name>]" ;;
-    esac
-}
-
-# First login, or a fresh account: nothing has been chosen yet, so the desktop
-# should not be left on bare Adwaita. The shipped palette is the fallback when
-# matugen cannot read the wallpaper.
-theme_ensure() {
-    local first
-
-    [[ -n "$(state_get palette_source)" ]] && return 0
-    if command -v matugen >/dev/null 2>&1 && [[ -f "$(current_wallpaper)" ]]; then
-        theme_apply "$(current_wallpaper)"
-        return 0
-    fi
-    first="$(theme_presets | head -1)"
-    if [[ -n "$first" ]]; then
-        theme_preset "$first"
-    else
-        printf 'No shipped palette found; colours are unchanged.\n' >&2
     fi
 }
 
@@ -1233,7 +904,6 @@ appearance() {
         icons) shift; appearance_icons "${1:-list}" "${2:-}" ;;
         layout | layouts | desktop) shift; desktop_layout_apply "${1:-}" ;;
         fonts) shift; appearance_fonts "${1:-show}" "${2:-}" "${3:-}" "${4:-}" ;;
-        accent) shift; theme_accent "${1:-show}" "${2:-}" ;;
         reset) appearance_reset ;;
         *) appearance_show ;;
     esac
@@ -1260,7 +930,7 @@ Usage: cherry gdm [apply|status|reset|theme]
   apply    Copy your GNOME wallpaper to the login screen (asks for your password)
   status   Show what the login screen uses
   reset    Remove the copy; the image default returns
-  theme    Theme the login screen itself with Material-Gnome and the default
+  theme    Theme the login screen itself with the Arc theme and the default
            wallpaper, the way Zorin OS does (asks for your password).
            `theme reset` puts the shell's own theme back.
 
@@ -1829,29 +1499,28 @@ waydroid() {
 # Doctor
 
 doctor() {
-    local failures=0 low source
+    local failures=0 gtk_theme
 
     printf 'Theme\n'
-    for file in "$SYSTEM_THEME/gtk-3.0/gtk.css" "$SYSTEM_THEME/gtk-4.0/gtk.css" \
-        "$SYSTEM_THEME/gnome-shell/gnome-shell.css"; do
-        if [[ -r "$file" ]]; then
-            printf '  ok    %s\n' "$file"
-        else
-            printf '  FAIL  %s is missing\n' "$file"
-            failures=$((failures + 1))
-        fi
-    done
-
-    printf 'User theme\n'
-    if [[ -r "$HOME/.themes/Material-Gnome/gtk-3.0/gtk.css" ]]; then
-        printf '  ok    ~/.themes/Material-Gnome\n'
+    gtk_theme="$(gsettings get org.gnome.desktop.interface gtk-theme 2>/dev/null | tr -d "'" || true)"
+    if [[ -r "$THEMES_DIR/$gtk_theme/gtk-3.0/gtk.css" ]]; then
+        printf '  ok    %s\n' "$gtk_theme"
     else
-        printf '  note  the user copy is missing; run: cherry theme update\n'
+        printf '  FAIL  %s is not installed\n' "${gtk_theme:-no GTK theme}"
+        failures=$((failures + 1))
     fi
+    if [[ -r "$THEMES_DIR/$gtk_theme/gnome-shell/gnome-shell.css" ]]; then
+        printf '  ok    %s has a shell stylesheet\n' "$gtk_theme"
+    else
+        printf '  note  %s has no shell stylesheet\n' "$gtk_theme"
+    fi
+
+    printf 'Colour\n'
+    printf '  ok    %s\n' "$(theme_colour_current)"
     if [[ -L "$GTK4_DIR/gtk.css" ]]; then
         printf '  ok    ~/.config/gtk-4.0/gtk.css is linked\n'
     else
-        printf '  note  ~/.config/gtk-4.0/gtk.css is not linked; run: cherry theme update\n'
+        printf '  note  ~/.config/gtk-4.0/gtk.css is not linked; run: cherry theme-setup --force\n'
     fi
 
     printf 'Shell\n'
@@ -1861,23 +1530,15 @@ doctor() {
         printf '  FAIL  gnome-shell is missing\n'
         failures=$((failures + 1))
     fi
-    if [[ "$(gsettings get org.gnome.desktop.interface gtk-theme 2>/dev/null)" == "'Material-Gnome'" ]]; then
-        printf '  ok    GTK theme is Material-Gnome\n'
+    if [[ "$(gsettings get org.gnome.shell.extensions.user-theme name 2>/dev/null | tr -d "'")" == "$gtk_theme" ]]; then
+        printf '  ok    the shell follows the GTK theme\n'
     else
-        printf '  note  GTK theme is %s\n' "$(gsettings get org.gnome.desktop.interface gtk-theme 2>/dev/null)"
+        printf '  note  the shell theme is %s\n' "$(gsettings get org.gnome.shell.extensions.user-theme name 2>/dev/null)"
     fi
     if command -v gnome-extensions >/dev/null 2>&1; then
         local enabled
         enabled="$(gnome-extensions list --enabled 2>/dev/null | wc -l)"
         printf '  ok    %s extension(s) enabled\n' "$enabled"
-    fi
-
-    printf 'Colours\n'
-    if command -v matugen >/dev/null 2>&1; then
-        printf '  ok    %s\n' "$(matugen --version 2>/dev/null || echo matugen)"
-    else
-        printf '  FAIL  matugen is missing; only presets work\n'
-        failures=$((failures + 1))
     fi
 
     printf 'Session\n'
@@ -1886,30 +1547,6 @@ doctor() {
         printf '        run: cherry session logout\n'
     else
         printf '  ok    no logout is waiting\n'
-    fi
-
-    printf 'Contrast\n'
-    if low="$(theme_contrast --brief 2>/dev/null)"; then
-        printf '  ok    secondary text meets its target in the current palette\n'
-    else
-        printf '  note  low contrast: %s\n' "$(tr '\n' ';' <<<"${low:-unknown}")"
-        printf '        run: cherry theme contrast\n'
-    fi
-
-    printf 'Palette\n'
-    source="$(state_get palette_source)"
-    if [[ -z "$source" ]]; then
-        printf '  note  no palette has been generated; the shipped default is in use\n'
-    elif [[ "$source" == preset:* ]]; then
-        printf '  ok    shipped palette %s\n' "${source#preset:}"
-    elif [[ "$source" == \#* ]]; then
-        printf '  ok    generated from the colour %s\n' "$source"
-    elif [[ "$(basename -- "$source")" == "$(basename -- "$(current_wallpaper)")" ]]; then
-        printf '  ok    generated from the wallpaper in use\n'
-    else
-        printf '  note  the palette came from %s\n' "$(basename -- "$source")"
-        printf '        but the wallpaper is now %s\n' "$(basename -- "$(current_wallpaper)")"
-        printf '        run: cherry theme apply\n'
     fi
 
     printf 'Setup\n'
@@ -2045,8 +1682,7 @@ diag_report() {
     fi
     wallpaper="$(current_wallpaper 2>/dev/null || true)"
     printf 'wallpaper: %s\n' "${wallpaper:-unknown}"
-    source="$(state_get palette_source)"
-    printf 'palette: %s\n' "${source:-the shipped default}"
+    printf 'colour: %s\n' "$(theme_colour_title "$(theme_colour_current)")"
     if [[ -n "$(pending_reason)" ]]; then
         printf 'logout waiting: %s\n' "$(pending_reason)"
     fi

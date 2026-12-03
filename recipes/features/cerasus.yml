@@ -10,7 +10,7 @@
 modules:
   - from-file: features/system-files.yml
   - from-file: features/gnome-desktop.yml
-  - from-file: features/material-theme.yml
+  - from-file: features/arc-theme.yml
   - from-file: features/desktop-apps.yml
   - from-file: features/codecs.yml
   - from-file: features/fonts.yml

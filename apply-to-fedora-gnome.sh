@@ -4,10 +4,9 @@
 # This is the "try it without the image" path: it installs nothing with dnf and
 # changes no system file. Everything goes into the user's home:
 #
-#   ~/.themes/Material-Gnome        the theme, presets and matugen templates
-#   ~/.local/share/icons            Tela Circle
-#   ~/.local/bin/matugen            the colour engine
-#   ~/.local/bin/cherry            the command
+#   ~/.local/share/themes/Arc-*     the eight Arc colours, light and dark
+#   ~/.local/share/icons/Surpa      the icon theme
+#   ~/.local/bin/cherry             the command
 #   ~/.local/bin/cherry-material  the GTK4 appearance app
 #   ~/.config/gtk-4.0               links libadwaita reads
 #
@@ -16,12 +15,7 @@
 set -euo pipefail
 
 REPO_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-THEME_REPO="https://github.com/SakibShahariar/material-gnome-theme"
-THEME_REF="${THEME_REF:-b8742c7c49afcd0fa64ee32eb478962148da2ff0}"
-ICON_REPO="https://github.com/vinceliuice/Tela-circle-icon-theme"
-MATUGEN_VERSION="${MATUGEN_VERSION:-4.2.0}"
-
-THEME_DIR="$HOME/.themes/Material-Gnome"
+THEME_DIR="$HOME/.local/share/themes/Arc-Aqua-Dark"
 BIN_DIR="$HOME/.local/bin"
 CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}"
 GTK4_DIR="$CONFIG_DIR/gtk-4.0"
@@ -49,78 +43,43 @@ need python3
 
 # Theme
 
-say "downloading Material GNOME"
-curl -fsSL --retry 3 -o "$WORK_DIR/theme.tar.gz" "$THEME_REPO/archive/$THEME_REF.tar.gz"
-mkdir -p "$WORK_DIR/theme"
-tar -xzf "$WORK_DIR/theme.tar.gz" -C "$WORK_DIR/theme" --strip-components=1
-
-mkdir -p "$HOME/.themes"
-rm -rf "$THEME_DIR"
-install -d -m 755 "$THEME_DIR"
-cp -a "$WORK_DIR/theme/gtk-3.0" "$WORK_DIR/theme/gtk-4.0" \
-    "$WORK_DIR/theme/gnome-shell" "$WORK_DIR/theme/themes" \
-    "$WORK_DIR/theme/index.theme" "$THEME_DIR/"
-[[ -d "$WORK_DIR/theme/scripts" ]] && cp -a "$WORK_DIR/theme/scripts" "$THEME_DIR/"
-say "theme installed in $THEME_DIR"
+say "installing the Arc themes"
+THEMES_DIR="$HOME/.local/share/themes" \
+    WORK_DIR="$WORK_DIR/arc" \
+    bash "$REPO_DIR/files/scripts/install-arc-themes.sh"
 
 # Icons
 
-if curl -fsSL --retry 2 -o "$WORK_DIR/tela.tar.gz" "$ICON_REPO/archive/master.tar.gz"; then
-    mkdir -p "$WORK_DIR/tela"
-    tar -xzf "$WORK_DIR/tela.tar.gz" -C "$WORK_DIR/tela" --strip-components=1
-    if [[ -x "$WORK_DIR/tela/install.sh" ]]; then
-        (cd "$WORK_DIR/tela" && bash ./install.sh -c >/dev/null 2>&1) \
-            || warn "Tela Circle could not be installed; icons stay as they are"
-    fi
+if [[ -r "$REPO_DIR/files/art/surpa-26.11.04.tar.xz" ]]; then
+    ICON_DIR="$HOME/.local/share/icons" \
+        SURPA_ARCHIVE="$REPO_DIR/files/art/surpa-26.11.04.tar.xz" \
+        bash "$REPO_DIR/files/scripts/install-surpa-icons.sh" \
+        || warn "Surpa could not be unpacked; icons stay as they are"
 else
-    warn "Tela Circle could not be downloaded; icons stay as they are"
+    warn "files/art/surpa-26.11.04.tar.xz is missing; icons stay as they are"
 fi
-
-# matugen
 
 mkdir -p "$BIN_DIR"
-if ! command -v matugen >/dev/null 2>&1; then
-    case "$(uname -m)" in
-        x86_64) triple="x86_64-unknown-linux-gnu" ;;
-        aarch64) triple="aarch64-unknown-linux-gnu" ;;
-        *) triple="" ;;
-    esac
-    if [[ -n "$triple" ]] && curl -fsSL --retry 2 -o "$WORK_DIR/matugen.tar.gz" \
-        "https://github.com/InioX/matugen/releases/download/v${MATUGEN_VERSION}/matugen-${triple}.tar.gz"; then
-        mkdir -p "$WORK_DIR/matugen"
-        tar -xf "$WORK_DIR/matugen.tar.gz" -C "$WORK_DIR/matugen"
-        binary="$(find "$WORK_DIR/matugen" -type f -name matugen -print -quit)"
-        if [[ -n "$binary" ]]; then
-            install -m 755 "$binary" "$BIN_DIR/matugen"
-            say "matugen installed in $BIN_DIR"
-        fi
-    else
-        warn "matugen could not be downloaded; only the shipped presets will work"
-    fi
-fi
 
 # The Cerasus tools from this checkout
 
-install -m 755 "$REPO_DIR/files/system/usr/bin/cherry" "$BIN_DIR/cerasus"
+install -m 755 "$REPO_DIR/files/system/usr/bin/cherry" "$BIN_DIR/cherry"
 install -m 755 "$REPO_DIR/files/system/usr/bin/cherry-material" "$BIN_DIR/cherry-material"
 say "cherry and cherry-material installed in $BIN_DIR"
 
-# matugen configuration points at ~/.themes, which is where this install put
-# the theme.
+# The CLI looks in /usr/share/themes by default; this install put the themes in
+# the user's own directory, so point it there.
 mkdir -p "$CONFIG_DIR/cerasus"
-install -m 644 "$REPO_DIR/files/system/usr/share/cerasus/matugen.toml" \
-    "$CONFIG_DIR/cerasus/matugen.toml"
-# The CLI reads the system path; point it at the user copy for this setup.
 if [[ ! -e "$CONFIG_DIR/cerasus/env" ]]; then
-    printf 'CERASUS_MATUGEN_CONFIG=%s\n' "$CONFIG_DIR/cerasus/matugen.toml" \
+    printf 'CHERRY_THEMES_DIR=%s\n' "$HOME/.local/share/themes" \
         >"$CONFIG_DIR/cerasus/env"
 fi
 
 # GTK4 links
 
 mkdir -p "$GTK4_DIR"
-for name in gtk.css gtk-dark.css colors.css; do
-    [[ -f "$THEME_DIR/gtk-4.0/$name" ]] || continue
+for name in gtk.css gtk-dark.css assets; do
+    [[ -e "$THEME_DIR/gtk-4.0/$name" ]] || continue
     if [[ -e "$GTK4_DIR/$name" && ! -L "$GTK4_DIR/$name" ]]; then
         warn "keeping the existing $GTK4_DIR/$name"
         continue
@@ -131,16 +90,16 @@ done
 # Settings
 
 if command -v gsettings >/dev/null 2>&1; then
-    gsettings set org.gnome.desktop.interface gtk-theme 'Material-Gnome' || true
+    gsettings set org.gnome.desktop.interface gtk-theme 'Arc-Aqua-Dark' || true
     gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark' || true
     if gsettings list-schemas | grep -qx 'org.gnome.shell.extensions.user-theme'; then
-        gsettings set org.gnome.shell.extensions.user-theme name 'Material-Gnome' || true
+        gsettings set org.gnome.shell.extensions.user-theme name 'Arc-Aqua-Dark' || true
     else
         warn "the User Themes extension is missing; install gnome-shell-extension-user-theme"
     fi
     if find "$HOME/.local/share/icons" /usr/share/icons -maxdepth 1 -type d \
-        -name 'Tela-circle-dark' -print -quit 2>/dev/null | grep -q .; then
-        gsettings set org.gnome.desktop.interface icon-theme 'Tela-circle-dark' || true
+        -name 'Surpa' -print -quit 2>/dev/null | grep -q .; then
+        gsettings set org.gnome.desktop.interface icon-theme 'Surpa' || true
     fi
 fi
 
@@ -154,8 +113,8 @@ cat <<EOF
 
 Done. Log out and back in so GNOME Shell loads the stylesheet.
 
-  cherry theme apply        colours from the current wallpaper
-  cherry theme preset       one of the shipped palettes
+  cherry theme color        the eight Arc colours; add one to apply it
+  cherry theme mode light   Arc light and dark
   cherry-material           the GTK4 appearance app
 
 $BIN_DIR must be on PATH: it usually is on Fedora.
