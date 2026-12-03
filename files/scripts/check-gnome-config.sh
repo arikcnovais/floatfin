@@ -330,7 +330,7 @@ done
 if [[ -x "$CLI" ]]; then
     bash -n "$CLI" || fail "$CLI does not parse"
 fi
-for unit in cerasus-theme-setup.service cherry-news.service \
+for unit in cerasus-theme-setup.service cerasus-news.service \
     cerasus-session-refresh.service; do
     [[ -r "$UNIT_DIR/$unit" ]] || fail "$UNIT_DIR/$unit is missing"
 done
