@@ -1,36 +1,36 @@
 #!/usr/bin/bash
 # Install the frames of the PS1 boot film.
 #
-# The film is 220 full-screen pictures, 73 MB, and it is GPL-3.0. Floatfin's own
+# The film is 220 full-screen pictures, 73 MB, and it is GPL-3.0. Cerasus's own
 # source is Apache-2.0, so the art is not vendored in this repository: it is
 # taken from the pinned upstream commit at build time and installed beside the
 # small GPL-3.0 script that does ship here. The theme directory is therefore a
 # separate GPL-3.0 component, which its NOTICE spells out, and the licence
-# travels with the image in /usr/share/licenses/floatfin-ps1.
+# travels with the image in /usr/share/licenses/cerasus-ps1.
 #
 # Pinned by commit, not by branch: the frames are the picture the splash shows,
 # so a silent change upstream must not change what a build looks like.
 set -euo pipefail
 
-DEST="${PS1_THEME_DIR:-/usr/share/plymouth/themes/floatfin-ps1}"
+DEST="${PS1_THEME_DIR:-/usr/share/plymouth/themes/cerasus-ps1}"
 FRAMES="$DEST/frames"
 REF="${PS1_REF:-c0fdab4a382cc0ebe5ac625b8fb02f02dc0d7ed6}"
 ARCHIVE="${PS1_ARCHIVE:-https://github.com/MrE8065/PSLinux/archive/$REF.tar.gz}"
-LICENCES="${PS1_LICENCES:-/usr/share/licenses/floatfin-ps1}"
+LICENCES="${PS1_LICENCES:-/usr/share/licenses/cerasus-ps1}"
 FRAME_COUNT=220
 
 die() {
-    printf 'floatfin-ps1: %s\n' "$*" >&2
+    printf 'cerasus-ps1: %s\n' "$*" >&2
     exit 1
 }
 
 say() {
-    printf 'floatfin-ps1: %s\n' "$*"
+    printf 'cerasus-ps1: %s\n' "$*"
 }
 
 # The script and the notices come from the image itself; only the art is
 # downloaded, so a half-installed theme is never created.
-[[ -r "$DEST/floatfin-ps1.script" ]] || die "$DEST/floatfin-ps1.script is missing; the theme files are not in this image"
+[[ -r "$DEST/cerasus-ps1.script" ]] || die "$DEST/cerasus-ps1.script is missing; the theme files are not in this image"
 [[ -r "$DEST/COPYING" ]] || die "$DEST/COPYING is missing"
 
 if [[ -s "$FRAMES/progress-$((FRAME_COUNT - 1)).png" ]]; then

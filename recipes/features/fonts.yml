@@ -20,6 +20,7 @@ modules:
         - google-carlito-fonts
         - adwaita-fonts-all
         - cascadia-code-nf-fonts
+        - rsms-inter-fonts
         - jetbrains-mono-fonts
         - intel-one-mono-fonts
         - fira-code-fonts

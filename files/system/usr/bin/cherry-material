@@ -1,0 +1,1014 @@
+#!/usr/bin/python3
+"""Cerasus Appearance: a small GTK4/libadwaita front-end for cerasus.
+
+Every action runs the `cherry` command, so the app and the terminal cannot
+disagree about how a setting is applied. Nothing here writes system files: the
+theme lives in ~/.themes and the settings go through gsettings.
+
+Sections: wallpaper and colours together (they are one decision: the picture and
+the palette derived from it), the desktop layout with its shell extensions,
+fonts, and the shortcuts to the other tweak tools.
+"""
+
+from __future__ import annotations
+
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+import gi
+
+gi.require_version("Gtk", "4.0")
+gi.require_version("Adw", "1")
+from gi.repository import Adw, Gdk, Gio, GLib, Gtk  # noqa: E402
+
+SHARE = Path("/usr/share/cerasus")
+if not (SHARE / "i18n.py").is_file():
+    SHARE = Path(__file__).resolve().parent.parent / "share" / "cerasus"
+sys.path.insert(0, str(SHARE))
+from i18n import _  # noqa: E402
+
+APP_ID = "io.github.cerasus.Material"
+CHERRY = shutil.which("cherry") or "/usr/bin/cherry"
+WALLPAPER_DIR = Path("/usr/share/backgrounds/cerasus")
+SYSTEM_THEME = Path("/usr/share/themes/Material-Gnome")
+USER_THEME = Path.home() / ".themes" / "Material-Gnome"
+STATE_FILE = Path(GLib.get_user_config_dir()) / "cerasus" / "settings.conf"
+
+# Every shape is an extension switch plus a few gsettings keys: the extensions
+# ship turned off, and only the one the shape needs is enabled.
+DESKTOP_LAYOUTS = (
+    ("gnome", "GNOME", "A compact dock on the bottom edge that hides itself, "
+     "window buttons on the right."),
+    ("macos", "macOS", "A dock that stays visible along the bottom, window "
+     "buttons on the left."),
+    ("windows", "Windows", "A full-width taskbar that is always visible, "
+     "left-aligned icons and the tray on the right. Uses Dash to Panel."),
+    ("tiling", "Tiling", "Edge tiling and snap layouts with Tiling Assistant, "
+     "plus a compact dock."),
+    ("android", "Android", "A tall floating dock, bigger touch targets and no "
+     "window buttons."),
+)
+
+MODES = ["Follow the system", "Dark", "Light"]
+MODE_VALUES = {0: "auto", 1: "dark", 2: "light"}
+SCHEMES = [
+    "tonal-spot",
+    "vibrant",
+    "expressive",
+    "content",
+    "fidelity",
+    "monochrome",
+    "neutral",
+    "rainbow",
+    "fruit-salad",
+]
+IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".webp"}
+
+# The four font slots GNOME keeps. The subtitle is the slot as gsettings names
+# it, so a user who prefers the terminal can copy it straight into the command.
+FONT_SLOTS = (
+    ("interface", "Interface", "Menus, labels and buttons (font-name)"),
+    ("document", "Documents", "Text views and editors (document-font-name)"),
+    ("monospace", "Monospace", "Code and terminals (monospace-font-name)"),
+    ("titlebar", "Window titles", "Window title bars (titlebar-font)"),
+)
+
+
+def run(*arguments: str) -> tuple[bool, str]:
+    """Run cherry and return (ok, output)."""
+    try:
+        result = subprocess.run(
+            [CHERRY, *arguments],
+            capture_output=True,
+            text=True,
+            timeout=180,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError) as error:
+        return False, str(error)
+
+    output = (result.stdout + result.stderr).strip()
+    return result.returncode == 0, output
+
+
+def theme_dir() -> Path:
+    if (USER_THEME / "themes").is_dir():
+        return USER_THEME
+    return SYSTEM_THEME
+
+
+def presets() -> list[str]:
+    directory = theme_dir() / "themes"
+    if not directory.is_dir():
+        return []
+    return sorted(item.stem for item in directory.glob("*.json"))
+
+
+def layouts() -> list[str]:
+    directory = theme_dir() / "gnome-shell" / "layouts"
+    if not directory.is_dir():
+        return []
+    return sorted(
+        item.stem for item in directory.glob("*.css") if item.stem != "active-layout"
+    )
+
+
+def wallpapers() -> list[str]:
+    if not WALLPAPER_DIR.is_dir():
+        return []
+    return sorted(
+        item.name
+        for item in WALLPAPER_DIR.iterdir()
+        if item.is_file() and item.suffix.lower() in IMAGE_SUFFIXES
+    )
+
+
+def action_row(title: str, subtitle: str, handler: object) -> Adw.ActionRow:
+    """A clickable row with a subtitle.
+
+    Adw.ButtonRow's subtitle property is not present in every libadwaita the
+    image may boot into, so use the older, guaranteed ActionRow instead.
+    """
+    row = Adw.ActionRow(title=title, subtitle=subtitle)
+    row.set_activatable(True)
+    row.connect("activated", handler)  # type: ignore[arg-type]
+    arrow = Gtk.Image.new_from_icon_name("go-next-symbolic")
+    arrow.add_css_class("dim-label")
+    row.add_suffix(arrow)
+    return row
+
+
+def state_get(key: str) -> str:
+    """One value from ~/.config/cerasus/settings.conf."""
+    try:
+        for line in STATE_FILE.read_text(encoding="utf-8").splitlines():
+            if line.startswith(f"{key}="):
+                return line.split("=", 1)[1].strip()
+    except OSError:
+        pass
+    return ""
+
+
+def pending_reason() -> str:
+    """The shell change waiting for a new session, if any."""
+    return state_get("pending_restart")
+
+
+def launch(arguments: list[str]) -> None:
+    try:
+        subprocess.Popen(
+            arguments,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            start_new_session=True,
+        )
+    except OSError:
+        pass
+
+
+def gsettings_get(schema: str, key: str) -> str:
+    try:
+        result = subprocess.run(
+            ["gsettings", "get", schema, key],
+            capture_output=True,
+            text=True,
+            timeout=10,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return ""
+    return result.stdout.strip().strip("'")
+
+
+def current_wallpaper() -> str:
+    """The picture actually in use, not just a shipped one.
+
+    GNOME remembers whatever the user picked, including files outside
+    /usr/share/backgrounds, so the preview has to ask the same command the
+    terminal would.
+    """
+    ok, output = run("wallpaper", "current")
+    path = output.splitlines()[0].strip() if ok and output else ""
+    if path and Path(path).is_file():
+        return path
+    return ""
+
+
+def font_families() -> list[str]:
+    try:
+        result = subprocess.run(
+            ["fc-list", ": family"],
+            capture_output=True,
+            text=True,
+            timeout=20,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return []
+    names = {
+        part.strip()
+        for line in result.stdout.splitlines()
+        for part in line.split(",")
+        if part.strip()
+    }
+    return sorted(names, key=str.casefold)
+
+
+def split_font(value: str) -> tuple[str, int]:
+    """'Inter 11' -> ('Inter', 11)."""
+    value = value.strip()
+    family, _, size = value.rpartition(" ")
+    if size.isdigit() and family:
+        return family, int(size)
+    return value, 11
+
+
+class Window(Adw.ApplicationWindow):
+    def __init__(self, application: Adw.Application) -> None:
+        super().__init__(application=application, title=_("Cerasus Appearance"))
+        self.set_icon_name(APP_ID)
+        self.set_default_size(620, 780)
+
+        self.toast_overlay = Adw.ToastOverlay()
+        self.set_content(self.toast_overlay)
+
+        toolbar = Adw.ToolbarView()
+        self.toast_overlay.set_child(toolbar)
+
+        header = Adw.HeaderBar()
+        header.set_title_widget(
+            Adw.WindowTitle(title=_("Appearance"), subtitle=_("Material You for Cerasus"))
+        )
+        toolbar.add_top_bar(header)
+
+        # GNOME Shell on Wayland cannot be restarted in place, so be explicit
+        # instead of letting a layout or palette look half-applied.
+        self.banner = Adw.Banner()
+        self.banner.set_button_label("Log out")
+        self.banner.connect("button-clicked", self._on_logout)
+        toolbar.add_top_bar(self.banner)
+
+        self.preset_values = presets()
+        self.layout_values = layouts()
+        self.wallpaper_values = wallpapers()
+        self.families = font_families()
+
+        # A category sidebar, as in the other Cerasus apps.
+        split = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL)
+        toolbar.set_content(split)
+
+        self.sidebar = Gtk.ListBox(
+            width_request=230,
+            selection_mode=Gtk.SelectionMode.SINGLE,
+            valign=Gtk.Align.START,
+            margin_top=6,
+        )
+        self.sidebar.add_css_class("navigation-sidebar")
+        self.sidebar.connect("row-selected", self._on_sidebar_selected)
+        split.append(self.sidebar)
+
+        self.stack = Gtk.Stack(
+            transition_type=Gtk.StackTransitionType.CROSSFADE,
+            hexpand=True,
+            vexpand=True,
+        )
+        split.append(self.stack)
+
+        self.page_names: list[str] = []
+        for name, title, icon, page in (
+            ("colours", _("Wallpaper & colours"), "applications-graphics-symbolic",
+             self._colours_page()),
+            ("desktop", _("Desktop"), "video-display-symbolic", self._desktop_page()),
+            ("fonts", _("Fonts"), "preferences-desktop-font-symbolic",
+             self._fonts_page()),
+            ("tools", _("Tools"), "applications-utilities-symbolic", self._tools_page()),
+        ):
+            self.stack.add_named(page, name)
+            self.page_names.append(name)
+            row = Gtk.ListBoxRow()
+            box = Gtk.Box(spacing=10, margin_top=10, margin_bottom=10,
+                          margin_start=12, margin_end=12)
+            box.append(Gtk.Image.new_from_icon_name(icon))
+            box.append(Gtk.Label(label=title, xalign=0))
+            row.set_child(box)
+            self.sidebar.append(row)
+            if name == "colours":
+                self.sidebar.select_row(row)
+
+        self._sync_mode()
+        self._sync_switch_state()
+        self._sync_accent()
+        self._sync_fonts()
+        self._sync_pending()
+
+    # Pages and sidebar
+
+    def _on_sidebar_selected(self, _listbox: Gtk.ListBox, row: Gtk.ListBoxRow | None) -> None:
+        if row is None:
+            return
+        index = row.get_index()
+        if 0 <= index < len(self.page_names):
+            self.stack.set_visible_child_name(self.page_names[index])
+
+    def _colours_page(self) -> Adw.PreferencesPage:
+        page = Adw.PreferencesPage()
+        page.set_margin_bottom(24)
+        page.add(self._preview_group())
+        page.add(self._colours_group())
+        page.add(self._wallpaper_group())
+        return page
+
+    def _desktop_page(self) -> Adw.PreferencesPage:
+        page = Adw.PreferencesPage()
+        page.set_margin_bottom(24)
+        page.add(self._layout_group())
+        page.add(self._topbar_group())
+        page.add(self._desktop_group())
+        return page
+
+    def _fonts_page(self) -> Adw.PreferencesPage:
+        page = Adw.PreferencesPage()
+        page.set_margin_bottom(24)
+        page.add(self._fonts_group())
+        page.add(self._scale_group())
+        return page
+
+    def _tools_page(self) -> Adw.PreferencesPage:
+        page = Adw.PreferencesPage()
+        page.set_margin_bottom(24)
+        page.add(self._tools_group())
+        return page
+
+    # Groups
+
+    def _preview_group(self) -> Adw.PreferencesGroup:
+        """The picture that is in use right now, whatever it is.
+
+        The wallpaper and its palette are one decision, so the thing they are
+        both derived from is the first thing on the page.
+        """
+        group = Adw.PreferencesGroup(title=_("In use"))
+
+        self.preview = Gtk.Picture(
+            height_request=170,
+            can_shrink=True,
+            content_fit=Gtk.ContentFit.COVER,
+        )
+        self.preview.add_css_class("card")
+        group.add(self.preview)
+
+        self.wallpaper_label = Adw.ActionRow(
+            title=_("Current wallpaper"),
+            subtitle=_("Read from GNOME, so a picture you set elsewhere shows here"),
+        )
+        group.add(self.wallpaper_label)
+
+        self._refresh_preview()
+        return group
+
+    def _colours_group(self) -> Adw.PreferencesGroup:
+        group = Adw.PreferencesGroup(
+            title=_("Colours"),
+            description=_("Material You derives a palette from one image or colour "
+                          "and recolours GTK, libadwaita and the GNOME Shell together."),
+        )
+
+        self.accent_row = Adw.ActionRow(
+            title=_("GNOME accent colour"),
+            subtitle=_("Set in GNOME Settings › Appearance"),
+        )
+        follow_accent = Gtk.Button(label=_("Follow"), valign=Gtk.Align.CENTER)
+        follow_accent.add_css_class("flat")
+        follow_accent.connect("clicked", self._on_follow_accent)
+        self.accent_row.add_suffix(follow_accent)
+        self.accent_row.set_activatable_widget(follow_accent)
+        group.add(self.accent_row)
+
+        self.apply_from_wallpaper = Adw.ButtonRow(title=_("Colour from the wallpaper"))
+        self.apply_from_wallpaper.add_css_class("suggested-action")
+        self.apply_from_wallpaper.connect("activated", self._on_apply_wallpaper_colour)
+        group.add(self.apply_from_wallpaper)
+
+        self.colour_row = Adw.EntryRow(title=_("Or a colour, for example #4f6f52"))
+        apply_colour = Gtk.Button(label=_("Apply"), valign=Gtk.Align.CENTER)
+        apply_colour.add_css_class("flat")
+        apply_colour.connect("clicked", self._on_apply_colour)
+        self.colour_row.add_suffix(apply_colour)
+        group.add(self.colour_row)
+
+        self.mode_row = Adw.ComboRow(title=_("Mode"), model=Gtk.StringList.new(MODES))
+        self.mode_row.connect("notify::selected", self._on_mode_changed)
+        group.add(self.mode_row)
+
+        self.scheme_row = Adw.ComboRow(
+            title=_("Scheme"),
+            subtitle=_("How strongly the palette follows the source colour"),
+            model=Gtk.StringList.new(SCHEMES),
+        )
+        self.scheme_row.connect("notify::selected", self._on_scheme_changed)
+        group.add(self.scheme_row)
+
+        self.preset_row = Adw.ComboRow(
+            title=_("Shipped palette"),
+            subtitle=_("Ready-made palettes from the Material GNOME theme. Used "
+                       "when nothing has been chosen yet."),
+            model=Gtk.StringList.new(self.preset_values or ["No presets found"]),
+        )
+        self.preset_row.set_sensitive(bool(self.preset_values))
+        group.add(self.preset_row)
+
+        apply_preset = Adw.ButtonRow(title=_("Apply the shipped palette"))
+        apply_preset.connect("activated", self._on_apply_preset)
+        group.add(apply_preset)
+
+        group.add(action_row(
+            "Check text contrast",
+            "Measure the muted labels against the surfaces in this palette",
+            self._on_check_contrast,
+        ))
+
+        return group
+
+    def _wallpaper_group(self) -> Adw.PreferencesGroup:
+        group = Adw.PreferencesGroup(
+            title=_("Wallpaper"),
+            description=_("Changing the wallpaper does not change the colours; "
+                          "use Colour from the wallpaper when both should match."),
+        )
+
+        self.wallpaper_row = Adw.ComboRow(
+            title=_("Shipped wallpaper"),
+            model=Gtk.StringList.new(self.wallpaper_values or ["No wallpapers found"]),
+        )
+        self.wallpaper_row.set_sensitive(bool(self.wallpaper_values))
+        group.add(self.wallpaper_row)
+
+        set_wallpaper = Adw.ButtonRow(title=_("Set this wallpaper"))
+        set_wallpaper.connect("activated", self._on_set_wallpaper)
+        group.add(set_wallpaper)
+
+        choose = Adw.ButtonRow(title=_("Choose an image…"))
+        choose.connect("activated", self._on_choose_wallpaper)
+        group.add(choose)
+
+        group.add(action_row(
+            "Set it and recolour the desktop",
+            "Wallpaper and palette in one step",
+            self._on_wallpaper_and_colour,
+        ))
+
+        return group
+
+    def _layout_group(self) -> Adw.PreferencesGroup:
+        group = Adw.PreferencesGroup(
+            title=_("Desktop layout"),
+            description=_("Each shape is one shell extension plus a few settings. "
+                          "Dash to Panel and Tiling Assistant ship turned off, and "
+                          "choosing a shape switches the others off, so two "
+                          "taskbars never appear at once."),
+        )
+
+        self.layout_current = state_get("desktop_layout")
+        self.layout_buttons: dict[str, Gtk.Button] = {}
+        for name, title, description in DESKTOP_LAYOUTS:
+            row = Adw.ActionRow(title=title, subtitle=description)
+            button = Gtk.Button(
+                label=_("In use") if name == self.layout_current else _("Apply"),
+                valign=Gtk.Align.CENTER,
+            )
+            button.add_css_class("flat")
+            button.set_sensitive(name != self.layout_current)
+            button.connect("clicked", self._on_apply_desktop_layout, name)
+            row.add_suffix(button)
+            row.set_activatable_widget(button)
+            group.add(row)
+            self.layout_buttons[name] = button
+
+        reset = Adw.ButtonRow(title=_("Reset the dock and window buttons"))
+        reset.connect("activated", self._on_reset_desktop_layout)
+        group.add(reset)
+
+        return group
+
+    def _topbar_group(self) -> Adw.PreferencesGroup:
+        group = Adw.PreferencesGroup(
+            title=_("Top bar style"),
+            description=_("The shell stylesheet, not the dock: a floating bar in "
+                          "the palette, with no pill behind each button. It "
+                          "appears at the next login."),
+        )
+
+        self.shell_layout_row = Adw.ComboRow(
+            title=_("Top bar layout"),
+            model=Gtk.StringList.new(self.layout_values or ["No layouts found"]),
+        )
+        if "cerasus" in self.layout_values:
+            self.shell_layout_row.set_selected(self.layout_values.index("cerasus"))
+        self.shell_layout_row.set_sensitive(bool(self.layout_values))
+        group.add(self.shell_layout_row)
+
+        apply_shell = Adw.ButtonRow(title=_("Apply the top bar style"))
+        apply_shell.connect("activated", self._on_apply_shell_layout)
+        group.add(apply_shell)
+        return group
+
+    def _fonts_group(self) -> Adw.PreferencesGroup:
+        group = Adw.PreferencesGroup(
+            title=_("Fonts"),
+            description=_("The same four slots GNOME Settings edits. Inter and "
+                          "JetBrains Mono are installed by Cerasus; anything "
+                          "fontconfig knows is accepted."),
+        )
+
+        self.font_rows: dict[str, tuple[Adw.ComboRow, Adw.SpinRow]] = {}
+        model = Gtk.StringList.new(self.families or ["No fonts found"])
+        for slot, title, subtitle in FONT_SLOTS:
+            row = Adw.ComboRow(
+                title=title,
+                subtitle=subtitle,
+                model=model,
+            )
+            row.set_sensitive(bool(self.families))
+            group.add(row)
+
+            size = Adw.SpinRow.new_with_range(6, 48, 1)
+            size.set_title(_("Size"))
+            size.set_subtitle(_("Points"))
+            group.add(size)
+            self.font_rows[slot] = (row, size)
+
+            apply = Adw.ButtonRow(title=_("Apply"))
+            apply.connect("activated", self._on_apply_font, slot)
+            group.add(apply)
+
+        return group
+
+    def _scale_group(self) -> Adw.PreferencesGroup:
+        group = Adw.PreferencesGroup(
+            title=_("Text scaling"),
+            description=_("Scales every text size without changing the fonts. "
+                          "Useful on a high-density screen."),
+        )
+        self.scale_row = Adw.SpinRow.new_with_range(100, 200, 5)
+        self.scale_row.set_title(_("Scale"))
+        self.scale_row.set_subtitle(_("Percent"))
+        group.add(self.scale_row)
+
+        apply_scale = Adw.ButtonRow(title=_("Apply the scale"))
+        apply_scale.connect("activated", self._on_apply_scale)
+        group.add(apply_scale)
+        return group
+
+    def _desktop_group(self) -> Adw.PreferencesGroup:
+        group = Adw.PreferencesGroup(
+            title=_("Desktop"),
+            description=_("Night light and performance."),
+        )
+
+        self.performance_row = Adw.SwitchRow(
+            title=_("Performance mode"),
+            subtitle=_("Disable animations and effects on older or low-power hardware"),
+        )
+        self.performance_row.connect("notify::active", self._on_performance_toggled)
+        group.add(self.performance_row)
+
+        self.night_row = Adw.SwitchRow(
+            title=_("Night light"),
+            subtitle=_("Warm the screen in the evening"),
+        )
+        self.night_row.connect("notify::active", self._on_night_toggled)
+        group.add(self.night_row)
+
+        self.temperature_row = Adw.SpinRow.new_with_range(1700, 6500, 100)
+        self.temperature_row.set_title(_("Night light temperature"))
+        self.temperature_row.set_subtitle(_("Lower is warmer"))
+        group.add(self.temperature_row)
+
+        apply_temperature = Adw.ButtonRow(title=_("Apply the temperature"))
+        apply_temperature.connect("activated", self._on_apply_temperature)
+        group.add(apply_temperature)
+
+        return group
+
+    def _tools_group(self) -> Adw.PreferencesGroup:
+        group = Adw.PreferencesGroup(
+            title=_("More tools"),
+            description=_("Everything else is a normal GNOME or Flatpak app."),
+        )
+
+        group.add(action_row(
+            "Launch the setup tour",
+            "The guided welcome again: bootc, Flatpaks, colours and Android",
+            self._on_open_tour,
+        ))
+        group.add(action_row(
+            "Reload the shell now",
+            "Try to reload the panel without logging out",
+            self._on_reload_shell,
+        ))
+
+        for title, subtitle, candidates in (
+            ("Refine", "Fonts, startup apps and window controls",
+             ["page.tesk.Refine"]),
+            ("Flatseal", "Manage Flatpak permissions", ["com.github.tchx84.Flatseal"]),
+            ("Extension Manager", "Install and manage extensions", ["com.mattjakeman.ExtensionManager"]),
+            ("Disks", "Partitions, SMART and images", ["gnome-disks", "gnome-disk-utility"]),
+        ):
+            row = Adw.ActionRow(title=title, subtitle=subtitle)
+            button = Gtk.Button(label=_("Open"), valign=Gtk.Align.CENTER)
+            button.add_css_class("flat")
+            button.connect("clicked", self._on_open_tool, candidates)
+            row.add_suffix(button)
+            row.set_activatable_widget(button)
+            group.add(row)
+
+        return group
+
+    # State
+
+    def _sync_mode(self) -> None:
+        scheme = gsettings_get("org.gnome.desktop.interface", "color-scheme")
+        selected = {"prefer-dark": 1, "prefer-light": 2}.get(scheme, 0)
+        # Setting the row would otherwise run cherry during startup.
+        self.mode_row.handler_block_by_func(self._on_mode_changed)
+        self.mode_row.set_selected(selected)
+        self.mode_row.handler_unblock_by_func(self._on_mode_changed)
+
+    def _sync_accent(self) -> None:
+        accent = gsettings_get("org.gnome.desktop.interface", "accent-color") or "default"
+        if accent == "default":
+            self.accent_row.set_subtitle(
+                _("Set in GNOME Settings › Appearance; currently following the wallpaper")
+            )
+        else:
+            self.accent_row.set_subtitle(
+                _("Set in GNOME Settings › Appearance; currently {value}").format(value=accent)
+            )
+
+    def _sync_switch_state(self) -> None:
+        animations = gsettings_get("org.gnome.desktop.interface", "enable-animations")
+        self.performance_row.handler_block_by_func(self._on_performance_toggled)
+        self.performance_row.set_active(animations == "false")
+        self.performance_row.handler_unblock_by_func(self._on_performance_toggled)
+
+        night = gsettings_get(
+            "org.gnome.settings-daemon.plugins.color", "night-light-enabled"
+        )
+        self.night_row.handler_block_by_func(self._on_night_toggled)
+        self.night_row.set_active(night == "true")
+        self.night_row.handler_unblock_by_func(self._on_night_toggled)
+
+        temperature = gsettings_get(
+            "org.gnome.settings-daemon.plugins.color", "night-light-temperature"
+        )
+        try:
+            value = float(temperature)
+        except ValueError:
+            value = 4000.0
+        self.temperature_row.set_value(value)
+        self.temperature_row.set_sensitive(night == "true")
+
+    def _sync_fonts(self) -> None:
+        """Put the fonts in use into the combos without triggering an apply."""
+        if not self.families:
+            return
+        for slot in self.font_rows:
+            row, size = self.font_rows[slot]
+            schema = (
+                "org.gnome.desktop.wm.preferences" if slot == "titlebar"
+                else "org.gnome.desktop.interface"
+            )
+            setting = {
+                "interface": "font-name",
+                "document": "document-font-name",
+                "monospace": "monospace-font-name",
+                "titlebar": "titlebar-font",
+            }[slot]
+            family, points = split_font(gsettings_get(schema, setting))
+            if family in self.families:
+                row.set_selected(self.families.index(family))
+            size.set_value(points)
+
+        try:
+            scale = float(gsettings_get("org.gnome.desktop.interface", "text-scaling-factor"))
+        except ValueError:
+            scale = 1.0
+        self.scale_row.set_value(round(scale * 100))
+
+    def _sync_pending(self) -> None:
+        """Show the logout banner while a shell change is waiting.
+
+        GTK is already new when a palette is generated, so the banner has to say
+        which half is done: without it a panel that still looks old reads as a
+        command that failed.
+        """
+        reason = pending_reason()
+        if not reason:
+            self.banner.set_revealed(False)
+            return
+        self.banner.set_title(f"Log out once to finish: {reason}")
+        self.banner.set_revealed(True)
+
+    def _refresh_preview(self) -> None:
+        """Show the wallpaper in use: the picture, its name, and nothing else."""
+        path = current_wallpaper()
+        if not path:
+            self.preview.set_paintable(None)
+            self.wallpaper_label.set_subtitle(_("No wallpaper could be read"))
+            return
+        self.wallpaper_label.set_subtitle(Path(path).name)
+        try:
+            texture = Gdk.Texture.new_from_filename(path)
+        except (GLib.Error, OSError):
+            # A picture GNOME can show but GDK cannot read (an odd format, a
+            # removed file) must not take the window down with it.
+            self.preview.set_paintable(None)
+            return
+        self.preview.set_paintable(texture)
+
+    # Helpers
+
+    def notify(self, message: str) -> None:
+        self.toast_overlay.add_toast(Adw.Toast(title=message, timeout=4))
+
+    def report(self, ok: bool, output: str, success: str) -> None:
+        if ok:
+            self.notify(success)
+            # Any successful appearance action may have marked a logout; update
+            # the banner right away instead of waiting for the next launch.
+            self._sync_pending()
+            return
+        last_line = output.splitlines()[-1] if output else "the command failed"
+        self.notify(last_line)
+        dialog = Adw.MessageDialog(
+            transient_for=self,
+            heading=_("That did not work"),
+            body=output or "cherry returned an error without output.",
+        )
+        dialog.add_response("close", _("Close"))
+        dialog.present()
+
+    def chosen_wallpaper(self) -> str | None:
+        index = self.wallpaper_row.get_selected()
+        if not self.wallpaper_values or index == Gtk.INVALID_LIST_POSITION:
+            return None
+        if index >= len(self.wallpaper_values):
+            return None
+        return str(WALLPAPER_DIR / self.wallpaper_values[index])
+
+    # Actions
+
+    def _on_follow_accent(self, _button: Gtk.Button) -> None:
+        self.notify(_("Generating colours…"))
+        ok, output = run("theme", "accent", "apply")
+        self.report(ok, output, "Palette now follows the GNOME accent colour")
+
+    def _on_apply_wallpaper_colour(self, _row: Adw.ButtonRow) -> None:
+        self.notify(_("Generating colours…"))
+        ok, output = run("theme", "apply")
+        self.report(ok, output, "Colours generated from the wallpaper")
+
+    def _on_apply_colour(self, _button: Gtk.Button) -> None:
+        value = self.colour_row.get_text().strip()
+        if not value:
+            self.notify(_("Enter a colour first, for example #4f6f52"))
+            return
+        ok, output = run("theme", "color", value)
+        self.report(ok, output, f"Colours generated from {value}")
+
+    def _on_mode_changed(self, _row: Adw.ComboRow, _params: object) -> None:
+        mode = MODE_VALUES.get(self.mode_row.get_selected(), "auto")
+        ok, output = run("theme", "mode", mode)
+        if ok:
+            self.notify(_("Mode: {value}").format(value=mode))
+        else:
+            self.report(ok, output, "")
+
+    def _on_scheme_changed(self, _row: Adw.ComboRow, _params: object) -> None:
+        index = self.scheme_row.get_selected()
+        if index == Gtk.INVALID_LIST_POSITION or index >= len(SCHEMES):
+            return
+        ok, output = run("theme", "scheme", SCHEMES[index])
+        if not ok:
+            self.report(ok, output, "")
+            return
+        self.notify(_("Scheme saved; generate the colours again to see it"))
+
+    def _on_apply_preset(self, _row: Adw.ButtonRow) -> None:
+        index = self.preset_row.get_selected()
+        if not self.preset_values or index == Gtk.INVALID_LIST_POSITION:
+            self.notify(_("No preset selected"))
+            return
+        if index >= len(self.preset_values):
+            return
+        name = self.preset_values[index]
+        ok, output = run("theme", "preset", name)
+        self.report(ok, output, f"Preset {name} applied")
+
+    def _on_set_wallpaper(self, _row: Adw.ButtonRow) -> None:
+        path = self.chosen_wallpaper()
+        if path is None:
+            self.notify(_("No wallpaper selected"))
+            return
+        ok, output = run("wallpaper", "set", path)
+        self.report(ok, output, "Wallpaper set")
+        self._refresh_preview()
+
+    def _on_choose_wallpaper(self, _row: Adw.ButtonRow) -> None:
+        chooser = Gtk.FileChooserNative(
+            title=_("Choose a wallpaper"),
+            transient_for=self,
+            action=Gtk.FileChooserAction.OPEN,
+        )
+        filters = Gtk.FileFilter()
+        filters.set_name("Images")
+        for mime in ("image/jpeg", "image/png", "image/webp"):
+            filters.add_mime_type(mime)
+        chooser.add_filter(filters)
+        pictures = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_PICTURES)
+        if pictures:
+            chooser.set_current_folder(Gio.File.new_for_path(pictures))
+
+        def on_response(dialog: Gtk.FileChooserNative, response: int) -> None:
+            if response != Gtk.ResponseType.ACCEPT:
+                dialog.destroy()
+                return
+            selected = dialog.get_file()
+            if selected is None:
+                dialog.destroy()
+                return
+            ok, output = run("wallpaper", "set", selected.get_path() or "")
+            self.report(ok, output, "Wallpaper set")
+            self._refresh_preview()
+            dialog.destroy()
+
+        chooser.connect("response", on_response)
+        chooser.show()
+
+    def _on_wallpaper_and_colour(self, _row: Adw.ButtonRow) -> None:
+        path = self.chosen_wallpaper()
+        if path is None:
+            self.notify(_("No wallpaper selected"))
+            return
+        ok, output = run("wallpaper", "set", path)
+        if not ok:
+            self.report(ok, output, "")
+            return
+        ok, output = run("theme", "apply", path)
+        self.report(ok, output, "Wallpaper and colours updated")
+        self._refresh_preview()
+
+    def _on_apply_shell_layout(self, _row: Adw.ButtonRow) -> None:
+        index = self.shell_layout_row.get_selected()
+        if not self.layout_values or index == Gtk.INVALID_LIST_POSITION:
+            self.notify(_("No top bar style selected"))
+            return
+        if index >= len(self.layout_values):
+            return
+        name = self.layout_values[index]
+        ok, output = run("theme", "layout", name)
+        self.report(ok, output, f"Top bar {name} applied; log out to see it")
+
+    def _on_apply_desktop_layout(self, _button: Gtk.Button, name: str) -> None:
+        ok, output = run("appearance", "layout", name)
+        if not ok:
+            self.report(ok, output, "")
+            return
+        self.layout_current = name
+        self.notify(_("Desktop layout: {value}").format(value=name))
+        self._refresh_layout_buttons()
+
+    def _on_reset_desktop_layout(self, _row: Adw.ButtonRow) -> None:
+        ok, output = run("appearance", "layout", "reset")
+        if not ok:
+            self.report(ok, output, "")
+            return
+        self.layout_current = ""
+        self.notify(_("Dock and window buttons reset"))
+        self._refresh_layout_buttons()
+
+    def _refresh_layout_buttons(self) -> None:
+        """Re-label the layout rows without rebuilding the page."""
+        for name, button in self.layout_buttons.items():
+            in_use = name == self.layout_current
+            button.set_label(_("In use") if in_use else _("Apply"))
+            button.set_sensitive(not in_use)
+
+    def _on_apply_font(self, _row: Adw.ButtonRow, slot: str) -> None:
+        row, size = self.font_rows[slot]
+        index = row.get_selected()
+        if not self.families or index == Gtk.INVALID_LIST_POSITION:
+            self.notify(_("No font selected"))
+            return
+        family = self.families[index]
+        points = int(size.get_value())
+        ok, output = run("appearance", "fonts", "set", slot, family, str(points))
+        if ok:
+            self.notify(_("Font applied"))
+            self._sync_fonts()
+            return
+        self.report(ok, output, "")
+
+    def _on_apply_scale(self, _row: Adw.ButtonRow) -> None:
+        factor = self.scale_row.get_value() / 100
+        ok, output = run("appearance", "fonts", "scale", f"{factor:.2f}")
+        self.report(ok, output, _("Text scale applied"))
+
+    def _on_performance_toggled(self, row: Adw.SwitchRow, _params: object) -> None:
+        ok, output = run("performance", "on" if row.get_active() else "off")
+        if ok:
+            self.notify(
+                _("Performance mode on") if row.get_active() else _("Animations on")
+            )
+        else:
+            self.report(ok, output, "")
+
+    def _on_night_toggled(self, row: Adw.SwitchRow, _params: object) -> None:
+        ok, output = run("night", "on" if row.get_active() else "off")
+        if not ok:
+            self.report(ok, output, "")
+            return
+        self.temperature_row.set_sensitive(row.get_active())
+
+    def _on_apply_temperature(self, _row: Adw.ButtonRow) -> None:
+        ok, output = run("night", "set", str(int(self.temperature_row.get_value())))
+        self.report(ok, output, "Night light temperature applied")
+
+    def _on_open_tool(self, _button: Gtk.Button, candidates: list[str]) -> None:
+        binary = next((name for name in candidates if shutil.which(name)), None)
+        if binary is None:
+            self.notify(_("That app is not installed on this system"))
+            return
+        try:
+            subprocess.Popen(
+                [binary],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                start_new_session=True,
+            )
+        except OSError as error:
+            self.notify(str(error))
+
+    def _on_check_contrast(self, _row: Adw.ActionRow) -> None:
+        ok, output = run("theme", "contrast")
+        dialog = Adw.MessageDialog(
+            transient_for=self,
+            heading=_("Text contrast") if ok else _("That did not work"),
+            body=output or "cherry theme contrast returned no output.",
+        )
+        dialog.add_response("close", _("Close"))
+        dialog.present()
+
+    def _on_reload_shell(self, _row: Adw.ActionRow) -> None:
+        ok, output = run("session", "reload")
+        self.report(ok, output, "Asked the shell to reload the theme")
+
+    def _on_open_tour(self, _row: Adw.ActionRow) -> None:
+        tour = shutil.which("cherry-tour")
+        launch([tour] if tour else [CHERRY, "tour"])
+
+    def _on_logout(self, _banner: Adw.Banner) -> None:
+        dialog = Adw.MessageDialog(
+            transient_for=self,
+            heading=_("Log out now?"),
+            body=_("Save your work first. The new colours and the layout appear "
+                   "when you sign back in."),
+        )
+        dialog.add_response("cancel", "Cancel")
+        dialog.add_response("logout", "Log out")
+        dialog.set_response_appearance("logout", Adw.ResponseAppearance.DESTRUCTIVE)
+
+        def on_response(dialog: Adw.MessageDialog, response: str) -> None:
+            if response == "logout":
+                launch([CHERRY, "session", "logout"])
+            dialog.destroy()
+
+        dialog.connect("response", on_response)
+        dialog.present()
+
+
+class Application(Adw.Application):
+    def __init__(self) -> None:
+        super().__init__(
+            application_id=APP_ID,
+            flags=Gio.ApplicationFlags.DEFAULT_FLAGS,
+        )
+
+    def do_activate(self) -> None:
+        window = self.get_active_window()
+        if window is None:
+            window = Window(self)
+        window.present()
+
+
+def main() -> int:
+    os.environ.setdefault("GDK_BACKEND", "wayland,x11")
+    app = Application()
+    return app.run(None)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

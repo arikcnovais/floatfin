@@ -1,6 +1,6 @@
-# Floatfin user guide
+# Cerasus user guide
 
-Floatfin is an immutable Fedora GNOME desktop built with
+Cerasus is an immutable Fedora GNOME desktop built with
 [BlueBuild](https://blue-build.org) on
 [Universal Blue](https://universal-blue.org)'s Silverblue main. The desktop
 comes set up: Material You colours from your wallpaper, the apps a normal day
@@ -16,12 +16,12 @@ This is a personal project, not an official Fedora or Universal Blue image.
 - [The welcome tour](#the-welcome-tour)
 - [The desktop](#the-desktop)
 - [Colours and theming](#colours-and-theming)
-- [The Floatfin Appearance app](#the-floatfin-appearance-app)
+- [The Cerasus Appearance app](#the-cerasus-appearance-app)
 - [Desktop layouts](#desktop-layouts)
-- [The Floatfin apps](#the-floatfin-apps)
+- [The Cerasus apps](#the-cerasus-apps)
 - [Web apps](#web-apps)
 - [The Control Centre, news and the offline guide](#the-control-centre-news-and-the-offline-guide)
-- [The floatfin command](#the-floatfin-command)
+- [The cherry command](#the-cherry-command)
 - [Applications](#applications)
 - [Gaming and retrogaming](#gaming-and-retrogaming)
 - [Android apps (Waydroid)](#android-apps-waydroid)
@@ -38,7 +38,7 @@ This is a personal project, not an official Fedora or Universal Blue image.
 ### From Fedora Atomic, bootc or Universal Blue
 
 ```bash
-sudo bootc switch ghcr.io/arikcnovais/floatfin:stable
+sudo bootc switch ghcr.io/floatingskies/cerasus:stable
 systemctl reboot
 ```
 
@@ -49,18 +49,18 @@ not touched. The previous deployment stays in the boot menu.
 If you are on a non-bootc rpm-ostree system (an older Fedora Silverblue):
 
 ```bash
-sudo rpm-ostree rebase ostree-image-signed:docker://ghcr.io/arikcnovais/floatfin:stable
+sudo rpm-ostree rebase ostree-image-signed:docker://ghcr.io/floatingskies/cerasus:stable
 systemctl reboot
 ```
 
 ### Live ISO
 
-Download `floatfin-stable-live-amd64.iso` from the **Build Live ISOs** workflow
+Download `cerasus-stable-live-amd64.iso` from the **Build Live ISOs** workflow
 artifact, verify it, and write it to a USB stick:
 
 ```bash
-sha256sum -c floatfin-stable-live-amd64.iso-CHECKSUM
-sudo dd if=floatfin-stable-live-amd64.iso of=/dev/sdX bs=4M status=progress oflag=sync
+sha256sum -c cerasus-stable-live-amd64.iso-CHECKSUM
+sudo dd if=cerasus-stable-live-amd64.iso of=/dev/sdX bs=4M status=progress oflag=sync
 ```
 
 The live session is a normal GNOME desktop with Anaconda. Install with the
@@ -70,7 +70,7 @@ installer and reboot into the installed system.
 
 You do not need the image to try the look. On Fedora Workstation or Silverblue,
 run the helper in this repository; it installs the theme, icons, matugen and the
-`floatfin` tools for the current user:
+`cherry` tools for the current user:
 
 ```bash
 ./apply-to-fedora-gnome.sh
@@ -87,7 +87,7 @@ modules built against the shipped kernel, plus the module loading and power
 settings those machines want:
 
 ```bash
-sudo bootc switch ghcr.io/arikcnovais/floatfin:macbook
+sudo bootc switch ghcr.io/floatingskies/cerasus:macbook
 systemctl reboot
 ```
 
@@ -122,16 +122,16 @@ look belongs to the account rather than the read-only image:
    directories, so they follow the same theme instead of falling back to
    Adwaita.
 
-The system ones run as `floatfin-theme-setup.service` in your user session and
-write `~/.config/floatfin/theme-setup.done` when done. Re-run by hand with
-`/usr/libexec/floatfin/theme-setup --force`.
+The system ones run as `cerasus-theme-setup.service` in your user session and
+write `~/.config/cerasus/theme-setup.done` when done. Re-run by hand with
+`/usr/libexec/cerasus/theme-setup --force`.
 
 The shell stylesheet is loaded at login. If the panel does not look Material on
 the very first boot, log out and back in once.
 
 ## The welcome tour
 
-The first login opens **Floatfin Setup**, a six-step wizard that changes
+The first login opens **Cerasus Setup**, a six-step wizard that changes
 things rather than only describing them. In about two minutes:
 
 1. **How updates work** — the system is one image, an update replaces it, the
@@ -149,13 +149,13 @@ things rather than only describing them. In about two minutes:
 6. **Extensions** — User Themes, Dash to Dock, AppIndicator, Caffeine and Just
    Perfection, each with a switch.
 
-It writes `~/.config/floatfin/tour.done` when it finishes or is skipped, so it
+It writes `~/.config/cerasus/tour.done` when it finishes or is skipped, so it
 opens once. To see it again, use **Launch the tour again** in the Control
 Centre, or:
 
 ```bash
-floatfin tour            # open it now
-floatfin-tour --reset    # open it at the next login too
+cherry tour            # open it now
+cherry-tour --reset    # open it at the next login too
 ```
 
 The wizard needs no password: it only changes your own settings, through the
@@ -174,7 +174,7 @@ same film runs in the initramfs and on the shutdown screen.
 Two things about that film matter at boot. Its frames are full-screen pictures,
 so upstream's script preloads all 220 of them and scales each to the screen:
 about 0.9 GiB of texture at 1366x768 and 1.7 GiB at 1080p, allocated before the
-root filesystem exists. Floatfin loads the frame that is due and keeps one, which
+root filesystem exists. Cerasus loads the frame that is due and keeps one, which
 is the same film in a few megabytes. The password and question prompts were
 rebuilt as well: upstream assigns through an empty array and leaves backspaced
 bullets on screen, which can take the script down in the middle of a LUKS
@@ -182,23 +182,23 @@ prompt. The pictures themselves are unmodified.
 
 ### Licences
 
-The film is GPL-3.0-or-later and Floatfin is Apache-2.0. The two can ship in one
+The film is GPL-3.0-or-later and Cerasus is Apache-2.0. The two can ship in one
 image, but Apache-2.0 cannot absorb GPL-3.0 files, so the 73 MB of frames are not
 committed here. `files/scripts/install-ps1-theme.sh` downloads the pinned
 upstream commit at build time, the small adapted script ships in
-`floatfin-ps1/` with its `COPYING` and `NOTICE`, and the image installs the
-licence under `/usr/share/licenses/floatfin-ps1`. The `NOTICE` lists every local
+`cerasus-ps1/` with its `COPYING` and `NOTICE`, and the image installs the
+licence under `/usr/share/licenses/cerasus-ps1`. The `NOTICE` lists every local
 change, so the GPL source for the script is the file itself.
 
 ### The other splash
 
-The two-step splash is still installed as `floatfin`: the dog as a white
-silhouette in a flat circle, a spinner of blue, cyan and periwinkle dots, and a
-ring that fills during updates and system upgrades. Green is the app mark, so the
-splash takes the blue this project already uses for the Fedora logo slot; its
-prompts are set in Comic Relief with Comic Mono for status lines, the same faces
-the desktop uses, which is why the fonts have to be installed before the
-initramfs module runs. Because that plugin drops any theme it cannot fully load
+The two-step splash is still installed as `cerasus`: the braille cherry as a
+white mark in a near-black circle, a spinner of blue, cyan and periwinkle dots,
+and a ring that fills during updates and system upgrades. The mark is the same
+art the terminal card prints, drawn into the PNG the splash loads; its prompts
+are set in Inter, with JetBrains Mono for status lines, the same faces the
+desktop uses, which is why the fonts have to be installed before the initramfs
+module runs. Because that plugin drops any theme it cannot fully load
 (the grey screen with three dots), it ships Fedora's whole asset set in our own
 art — `throbber-*.png`, `lock.png`, `entry.png`, `bullet.png` — and `spinner`
 keeps a copy of it, so selecting either is a working screen rather than a black
@@ -207,17 +207,17 @@ one.
 To change what boots, select a theme and rebuild the initramfs:
 
 ```bash
-plymouth-set-default-theme -R floatfin-ps1   # the film (default)
-plymouth-set-default-theme -R floatfin       # the dog splash
+plymouth-set-default-theme -R cerasus-ps1   # the film (default)
+plymouth-set-default-theme -R cerasus       # the cherry splash
 ```
 
 ## Languages
 
-All eight Floatfin apps — Appearance, Control Centre, News, the setup tour,
+All eight Cerasus apps — Appearance, Control Centre, News, the setup tour,
 Calculator, Clocks, Notes and Web apps — follow the session language in
 Portuguese (Brazil), Spanish, Japanese, Russian and Ukrainian: 188 strings per
 language, plus the app names in the grid. Anything a future version adds falls
-back to English. The catalogue is `/usr/share/floatfin/i18n.py`, a plain dict, so
+back to English. The catalogue is `/usr/share/cerasus/i18n.py`, a plain dict, so
 adding a language is one more block and no build step; the `.desktop` entries
 localise the app names on their own. Everything else — Files, Ptyxis, GNOME
 Settings — is translated by the distribution as usual.
@@ -225,20 +225,20 @@ Settings — is translated by the distribution as usual.
 To try a language without logging out:
 
 ```bash
-LANG=pt_BR.UTF-8 floatfin-calculator
-LANG=ja_JP.UTF-8 floatfin-notes
+LANG=pt_BR.UTF-8 cherry-calculator
+LANG=ja_JP.UTF-8 cherry-notes
 ```
 
 ## The desktop
 
 GNOME on Wayland, with GDM as the login screen. Fedora's GNOME defaults are
-untouched; Floatfin changes appearance, the dock and a few sensible settings:
+untouched; Cerasus changes appearance, the dock and a few sensible settings:
 
 - **Dash to Dock** at the bottom, auto-hiding, with the favourites a normal day
   starts with.
 - **AppIndicator** for tray icons, **Caffeine** for keeping the screen awake,
   **Just Perfection** for hiding shell elements, **GSConnect** for phones.
-- Dark mode by default, Comic Relief 11 (Comic Mono 11 for anything
+- Dark mode by default, Inter 11 (JetBrains Mono 11 for anything
   monospaced), weekday and battery percentage in the
   clock, tap-to-click on touchpads.
 - Night light off until you turn it on, screen blank after 5 minutes, suspend
@@ -249,15 +249,38 @@ Everything is a normal GNOME setting: **Settings**, **Refine** and
 
 ### Light, dark and auto
 
-`floatfin appearance mode dark`, `light` or `toggle` switches the colour scheme.
+`cherry appearance mode dark`, `light` or `toggle` switches the colour scheme.
 `auto` follows whatever the system reports. The theme is designed dark-first,
 but includes full light stylesheets.
 
+### The terminal
+
+The terminal is black and white on purpose. The Starship prompt uses three greys
+(white for the working directory and the branch, grey for the project versions,
+dim for the rest), `eza` lists files in the same ramp, and fastfetch prints the
+Cerasus cherry as text next to the machine's details. Nothing in the prompt
+competes with the program you are running: a compiler warning or a failing test
+is the only thing that stands out, which is what you want in a terminal.
+
+`BAT_THEME=ansi` makes `bat` follow the terminal palette instead of imposing
+its own colours, and fzf is set to the same greys. A theme of your own wins:
+`~/.config/starship.toml` is read before `/etc/starship.toml`.
+
+The prompt is the same in bash, zsh and fish. The daily helpers are named after
+the command, so they are easy to remember and cannot collide with a package:
+
+| Function | What it does |
+| :--- | :--- |
+| `cherry_cd` | pick a directory with fzf and go there |
+| `cherry_edit` | pick a file with fzf and open it in `$EDITOR` |
+| `cherry_mkcd` | create a directory and enter it |
+| `cherry_extract` | unpack tar, zip, 7z, rar, zst or gz |
+
 ### Keybindings
 
-`/usr/share/floatfin/keybinds.txt` lists the shortcuts worth knowing, including
-the Floatfin commands and the gaming launch options. GNOME's own shortcuts are
-unchanged.
+`/usr/share/cerasus/keybinds.txt` lists the shortcuts worth knowing, including
+the cherry commands, the daily shell helpers and the gaming launch options.
+GNOME's own shortcuts are unchanged.
 
 ## Colours and theming
 
@@ -276,7 +299,7 @@ in `themes/`, its top-bar layouts in `gnome-shell/layouts/`.
 ### Generate colours from a wallpaper
 
 ```bash
-floatfin theme apply
+cherry theme apply
 ```
 
 This reads the current wallpaper, generates a Material 3 palette with matugen,
@@ -285,20 +308,20 @@ GTK apps change immediately; the shell picks it up at the next login. A
 different image:
 
 ```bash
-floatfin theme apply ~/Pictures/some-photo.jpg
+cherry theme apply ~/Pictures/some-photo.jpg
 ```
 
 ### Generate colours from one colour
 
 ```bash
-floatfin theme color '#4f6f52'
+cherry theme color '#4f6f52'
 ```
 
 ### Use a shipped palette
 
 ```bash
-floatfin theme preset              # list them
-floatfin theme preset Aqua-Abyss   # apply one
+cherry theme preset              # list them
+cherry theme preset Aqua-Abyss   # apply one
 ```
 
 Presets do not need matugen; they are the theme's own ready-made palettes.
@@ -306,9 +329,9 @@ Presets do not need matugen; they are the theme's own ready-made palettes.
 ### Shape the palette
 
 ```bash
-floatfin theme scheme vibrant    # tonal-spot (default), expressive, content,
+cherry theme scheme vibrant    # tonal-spot (default), expressive, content,
                                  # fidelity, monochrome, neutral, rainbow
-floatfin theme mode dark         # dark, light or auto
+cherry theme mode dark         # dark, light or auto
 ```
 
 The scheme and mode apply the next time you generate colours.
@@ -320,8 +343,8 @@ wallpaper gives a soft surface, and the muted labels in lists and metadata rows
 suffer first, especially at low screen brightness.
 
 ```bash
-floatfin theme contrast           # every measured token, both schemes
-floatfin theme contrast --brief   # only the pairs below their target
+cherry theme contrast           # every measured token, both schemes
+cherry theme contrast --brief   # only the pairs below their target
 ```
 
 It reads the `colors.css` the theme actually wrote, resolves each hex colour to
@@ -331,10 +354,33 @@ text and 3:1 for outlines. Nothing is changed by the check.
 
 When a pair is low, a palette with a lighter surface helps: the same wallpaper
 in light mode, a shipped preset, or the `fidelity` scheme, which stays closer to
-the source colour. `floatfin doctor` reports the same result in one line.
+the source colour. `cherry doctor` reports the same result in one line.
 
 The shell stylesheet is rendered from the same palette, so the panel's labels
 follow the same numbers; there is no separate shell palette to check.
+
+### The Slate shell theme
+
+Material You is not the only shell. **Slate** is a cold grey theme, with no
+accent colour at all: the bar, the dash, the menus, notifications, dialogs and
+the overview are one cool grey ramp, and white marks only the thing you are
+looking at (the focused row, today's date, the selected window). It is the shell
+half of the black and white terminal.
+
+```bash
+cherry theme shell                     # list the installed shell themes
+cherry theme shell Cerasus-Slate       # cold grey, dark
+cherry theme shell Cerasus-Slate-Light # cold grey, light
+cherry theme shell Material-Gnome      # back to Material You
+cherry theme shell default             # the shell's own stylesheet
+```
+
+The two Slate variants are separate names because GNOME's User Themes extension
+loads one stylesheet per session; it has no light/dark switch of its own. The
+theme is an overlay: it styles the surfaces Cerasus wants to differ and leaves
+everything else to GNOME, so it keeps working as the shell changes. Like any
+shell theme, it applies at the next login, and a recolour with
+`cherry theme apply` keeps whichever shell theme you chose.
 
 ## Desktop layouts
 
@@ -343,9 +389,9 @@ window buttons together, for people who would rather the desktop looked like
 what they came from.
 
 ```bash
-floatfin appearance layout              # list them and say what is in use
-floatfin appearance layout macos        # apply one
-floatfin appearance layout reset        # back to the image default
+cherry appearance layout              # list them and say what is in use
+cherry appearance layout macos        # apply one
+cherry appearance layout reset        # back to the image default
 ```
 
 | Layout | Dock | Window buttons |
@@ -373,33 +419,33 @@ stop at 50, so they are not offered).
 ### The top bar
 
 The shell stylesheet is the theme's, with one override appended:
-`/usr/share/floatfin/shell/floatfin.css` draws GNOME's floating bar — a rounded
+`/usr/share/cerasus/shell/cerasus.css` draws GNOME's floating bar — a rounded
 surface in the palette, `#panel` with a margin — and removes the capsule, border
 and radius the theme puts behind every panel button. It is appended to
 `gnome-shell.css` *and* to the matugen template that regenerates it, so a
 recolour keeps the bar instead of restoring the pills, and it is installed as
-both the `floatfin` layout and `layouts/active-layout.css`.
+both the `cherry` layout and `layouts/active-layout.css`.
 
-The GNOME accent colour is followed too: `floatfin-accent.service` monitors
+The GNOME accent colour is followed too: `cerasus-accent.service` monitors
 `org.gnome.desktop.interface accent-color` and regenerates the palette when the
 picker in GNOME Settings changes, in the mode the session is showing.
 
-## The Floatfin apps
+## The Cerasus apps
 
 Four GTK4/libadwaita apps are maintained with the image instead of borrowed:
 
-- **Notes** (`floatfin-notes`) — a Markdown notebook. Every note is a `.md`
-  file in `~/Documents/Floatfin Notes`, with a sidebar, search, a live preview
+- **Notes** (`cherry-notes`) — a Markdown notebook. Every note is a `.md`
+  file in `~/Documents/Cerasus Notes`, with a sidebar, search, a live preview
   and autosave. It also opens `.txt` files handed to it by the desktop.
-- **Calculator** (`floatfin-calculator`) — a keypad with a scientific strip,
+- **Calculator** (`cherry-calculator`) — a keypad with a scientific strip,
   history kept between sessions (click an entry to reuse its result), and unit
   conversion for length, mass, data, time, speed and temperature. Expressions
   are parsed with a whitelist; nothing is `eval`-ed blindly.
-- **Clocks** (`floatfin-clocks`) — world clocks for a list of cities, a
+- **Clocks** (`cherry-clocks`) — world clocks for a list of cities, a
   countdown timer that notifies when it ends, and a stopwatch with laps.
-- **Web Apps** (`floatfin-webapps`) — see below.
+- **Web Apps** (`cherry-webapps`) — see below.
 
-They exist because the GNOME versions are no longer installed: Floatfin Text
+They exist because the GNOME versions are no longer installed: Cerasus Text
 Editor, Calculator and Clocks are removed from the image, so the app grid has
 one text editor, one calculator and one clock, all following the Material
 palette.
@@ -411,7 +457,7 @@ address and optionally an icon name or image URL; it writes a desktop entry and
 a small config file, and the entry behaves like any other app.
 
 ```bash
-floatfin webapps        # the manager
+cherry webapps        # the manager
 ```
 
 Where it opens depends on the browser: GNOME Web (`epiphany --application-mode`)
@@ -426,8 +472,8 @@ touched.
 ### Change the top bar
 
 ```bash
-floatfin theme layout              # list the layouts
-floatfin theme layout unified-pill
+cherry theme layout              # list the layouts
+cherry theme layout unified-pill
 ```
 
 The chosen layout is copied over `active-layout.css`, which the shell
@@ -439,7 +485,7 @@ After an image update, the shipped theme may be newer than your copy. This
 replaces `~/.themes/Material-Gnome` with the image's copy:
 
 ```bash
-floatfin theme update
+cherry theme update
 ```
 
 Your generated colours are replaced; generate them again afterwards.
@@ -447,24 +493,24 @@ Your generated colours are replaced; generate them again afterwards.
 ### Why the shell needs a logout
 
 GNOME Shell on Wayland cannot be restarted like a normal process. The User
-Themes extension reloads when its theme name changes, which Floatfin triggers,
+Themes extension reloads when its theme name changes, which Cerasus triggers,
 and it also unloads the extension when dconf is unavailable, but the visible
 panel needs a new session to be reliable. GTK apps never need a logout.
 
 Because that split is confusing, every command that touches the shell says so:
 
-- `floatfin` prints *Log out once to finish: …* after the change, and exits 0.
-- **Floatfin Appearance** shows the same sentence in a banner with a **Log out**
+- `cherry` prints *Log out once to finish: …* after the change, and exits 0.
+- **Cerasus Appearance** shows the same sentence in a banner with a **Log out**
   button, and the Control Centre shows it too.
-- `floatfin session status` reports whether anything is waiting, and
-  `floatfin session reload` asks the shell to re-read the stylesheet in place.
-- The mark lives in `~/.config/floatfin/settings.conf` and
-  `floatfin-session-refresh` clears it at the next login, so the banner never
+- `cherry session status` reports whether anything is waiting, and
+  `cherry session reload` asks the shell to re-read the stylesheet in place.
+- The mark lives in `~/.config/cerasus/settings.conf` and
+  `cerasus-session-refresh` clears it at the next login, so the banner never
   nags about something already applied.
 
 ### Flatpaks
 
-Flatpak apps cannot see `~/.themes` unless the sandbox is allowed to. Floatfin
+Flatpak apps cannot see `~/.themes` unless the sandbox is allowed to. Cerasus
 grants read-only access once per user:
 
 ```bash
@@ -476,9 +522,9 @@ flatpak override --user --filesystem=xdg-config/gtk-4.0:ro \
 There is deliberately no `GTK_THEME` environment override: it breaks apps that
 ignore it and freezes the theme for the rest.
 
-## The Floatfin Appearance app
+## The Cerasus Appearance app
 
-**Floatfin Appearance** (`floatfin-material`) is a GTK4/libadwaita window over
+**Cerasus Appearance** (`cherry-material`) is a GTK4/libadwaita window over
 the same commands, with a category sidebar rather than one long scroll:
 
 - **Wallpaper & colours** — one section, because they are one decision. The
@@ -492,7 +538,7 @@ the same commands, with a category sidebar rather than one long scroll:
   Shell top-bar style, performance mode and night light with a temperature.
 - **Fonts** — the four slots GNOME Settings edits (interface, documents,
   monospace, window titles) with a size each, plus the text scale. Any family
-  fontconfig knows is accepted, and Comic Relief and Comic Mono are installed.
+  fontconfig knows is accepted, and Inter and JetBrains Mono are installed.
 - **Tools** — the tour, a shell reload and one-click access to Refine, Flatseal,
   Extension Manager and Disks.
 
@@ -501,7 +547,7 @@ touches the immutable system.
 
 ## The Control Centre, news and the offline guide
 
-**Floatfin Control Centre** (`floatfin-control-centre`) covers the system side
+**Cerasus Control Centre** (`cherry-control-centre`) covers the system side
 that usually needs a terminal on an immutable desktop. It has the same category
 sidebar as the other apps: Welcome, System, Maintenance, Startup and Tools.
 
@@ -521,12 +567,12 @@ sidebar as the other apps: Welcome, System, Maintenance, Startup and Tools.
 Every system change shows a confirmation dialog first, then asks for the
 password through polkit. The app never builds a command from typed text.
 
-**Floatfin News** (`floatfin-news`) opens the release notes bundled in the
-image. The `floatfin-news.service` user unit shows one notification per image
+**Cerasus News** (`cherry-news`) opens the release notes bundled in the
+image. The `cherry-news.service` user unit shows one notification per image
 version at login, and the notification opens the window. The news file is
-`/usr/share/floatfin/news.json`.
+`/usr/share/cerasus/news.json`.
 
-The offline guide is also on disk at `/usr/share/floatfin/help/guide.md`, and
+The offline guide is also on disk at `/usr/share/cerasus/help/guide.md`, and
 `docs.md` in the repository is the long version.
 
 ### Login screen wallpaper
@@ -536,21 +582,21 @@ read, and from the system dconf database `/etc/dconf/db/gdm` — not from your
 session. To put your wallpaper on the login screen:
 
 ```bash
-floatfin gdm apply     # asks for your password once
-floatfin gdm status    # what the login screen uses
-floatfin gdm reset     # back to the image default
+cherry gdm apply     # asks for your password once
+cherry gdm status    # what the login screen uses
+cherry gdm reset     # back to the image default
 ```
 
 The helper copies the picture into `/var/lib/gdm/.local/share/backgrounds/`,
 fixes its owner and SELinux label, writes
-`/etc/dconf/db/gdm.d/99-floatfin-wallpaper` and recompiles the database with
+`/etc/dconf/db/gdm.d/99-cerasus-wallpaper` and recompiles the database with
 `dconf update`. That path needs no gdm session bus, which is why it works from
-a normal session. `floatfin gdm apply` reads the wallpaper from
+a normal session. `cherry gdm apply` reads the wallpaper from
 `org.gnome.desktop.background picture-uri`, so it always matches what GNOME is
 showing now. The Control Centre has the same two buttons.
 
-The image also ships `/etc/dconf/db/gdm.d/01-floatfin-login`, so the greeter's
-GTK theme, icons and background colour are Floatfin's before any user applies
+The image also ships `/etc/dconf/db/gdm.d/01-cerasus-login`, so the greeter's
+GTK theme, icons and background colour are Cerasus's before any user applies
 their own. That default is a separate database: it never overrides your choice.
 
 #### The login screen theme
@@ -562,14 +608,14 @@ has to: the shell stylesheet is compiled into
 `/usr/share/gnome-shell/gnome-shell-theme.gresource`, and the distribution ships
 one with its own theme and wallpaper inside.
 
-Floatfin's image rebuilds that bundle from Material-Gnome and
+Cerasus's image rebuilds that bundle from Material-Gnome and
 `minimal-lake-vector-art.jpg`, so the login screen matches the desktop before
 anyone signs in. On a running system:
 
 ```bash
-floatfin gdm theme           # apply Material-Gnome and the default wallpaper
-floatfin gdm theme status    # what the greeter is using
-floatfin gdm theme reset     # the shell's own theme back
+cherry gdm theme           # apply Material-Gnome and the default wallpaper
+cherry gdm theme status    # what the greeter is using
+cherry gdm theme reset     # the shell's own theme back
 ```
 
 The installer unpacks the bundle the installed shell shipped with, replaces its
@@ -578,7 +624,7 @@ newer shells), adds a `#lockDialogGroup` rule that points at the wallpaper
 bundled as a resource, and packs it again. It installs the result only after
 checking that every resource the original had is still present, so a mismatch
 leaves the login screen alone instead of breaking it. The original stays as
-`gnome-shell-theme.gresource.floatfin-orig`.
+`gnome-shell-theme.gresource.cerasus-orig`.
 
 All of this happens in the image build, so the login screen is already themed
 on first boot. Nothing has to be installed on the running system: the image
@@ -586,7 +632,7 @@ carries the GLib tools the command uses, and it only rebuilds a file from
 content that is already there. On an immutable system, that is the whole point
 — there is no `dnf install` and no RPM Fusion step involved.
 
-A GNOME Shell update replaces the bundle, so re-run `floatfin gdm theme` after a
+A GNOME Shell update replaces the bundle, so re-run `cherry gdm theme` after a
 major shell upgrade; it rebuilds from the theme and wallpaper already in the
 image.
 
@@ -595,90 +641,91 @@ The helper finds the account itself, so it works on Fedora (`gdm`,
 directly if you prefer:
 
 ```bash
-sudo /usr/libexec/floatfin/gdm-wallpaper
-sudo /usr/libexec/floatfin/gdm-wallpaper --status
-sudo /usr/libexec/floatfin/gdm-wallpaper --uri file:///home/you/Pictures/wall.png
-sudo /usr/libexec/floatfin/gdm-wallpaper --dry-run
+sudo /usr/libexec/cerasus/gdm-wallpaper
+sudo /usr/libexec/cerasus/gdm-wallpaper --status
+sudo /usr/libexec/cerasus/gdm-wallpaper --uri file:///home/you/Pictures/wall.png
+sudo /usr/libexec/cerasus/gdm-wallpaper --dry-run
 ```
 
 It does not run on every wallpaper change: that would ask for a password each
 time. Apply it when you are happy with the wallpaper.
 
-## The floatfin command
+## The cherry command
 
 ```text
-floatfin wallpaper list|current|set|next|random|default
-floatfin theme apply [image]
-floatfin theme color <#RRGGBB>
-floatfin theme preset [name]
-floatfin theme layout [name]
-floatfin theme mode dark|light|auto
-floatfin theme scheme <type>
-floatfin theme update
-floatfin theme contrast
-floatfin appearance show|mode|theme|icons|reset
-floatfin night on|off|toggle|set|show
-floatfin keyboard show|list|set|reset
-floatfin performance on|off|status
-floatfin appearance layout [gnome|macos|windows|tiling|android|reset]
-floatfin appearance fonts show|list|set <slot> <family> [size]|scale <factor>
-floatfin appearance accent show|apply|set <name|#RRGGBB>
-floatfin theme ensure
-floatfin notes
-floatfin calculator
-floatfin clocks
-floatfin webapps
-floatfin session status|reload|logout
-floatfin extensions list|enable|disable|toggle <name>
-floatfin waydroid status|setup|start|stop|ui|diagnose
-floatfin tour
-floatfin doctor
-floatfin diag [--stdout] [--output FILE]
-floatfin shortcuts [--search] [word]
-floatfin material
-floatfin centre
-floatfin news
-floatfin gdm apply
+cherry wallpaper list|current|set|next|random|default
+cherry theme apply [image]
+cherry theme color <#RRGGBB>
+cherry theme preset [name]
+cherry theme layout [name]
+cherry theme shell [name]
+cherry theme mode dark|light|auto
+cherry theme scheme <type>
+cherry theme update
+cherry theme contrast
+cherry appearance show|mode|theme|icons|reset
+cherry night on|off|toggle|set|show
+cherry keyboard show|list|set|reset
+cherry performance on|off|status
+cherry appearance layout [gnome|macos|windows|tiling|android|reset]
+cherry appearance fonts show|list|set <slot> <family> [size]|scale <factor>
+cherry appearance accent show|apply|set <name|#RRGGBB>
+cherry theme ensure
+cherry notes
+cherry calculator
+cherry clocks
+cherry webapps
+cherry session status|reload|logout
+cherry extensions list|enable|disable|toggle <name>
+cherry waydroid status|setup|start|stop|ui|diagnose
+cherry tour
+cherry doctor
+cherry diag [--stdout] [--output FILE]
+cherry shortcuts [--search] [word]
+cherry material
+cherry centre
+cherry news
+cherry gdm apply
 ```
 
-Wallpapers live in `/usr/share/backgrounds/floatfin`; `wallpaper set` accepts
+Wallpapers live in `/usr/share/backgrounds/cerasus`; `wallpaper set` accepts
 any path. Add `--recolour` to change the picture and take its palette in one
 step, so the accent is never a leftover from the previous wallpaper:
 
 ```bash
-floatfin wallpaper set wallhaven-0q7jgl.jpg --recolour
+cherry wallpaper set wallhaven-0q7jgl.jpg --recolour
 ```
 
-A generated palette remembers its source, which means `floatfin doctor` can tell
+A generated palette remembers its source, which means `cherry doctor` can tell
 you when the wallpaper and the colours have drifted apart (a preset or a colour
 is recorded too, and never counts as drift). The default is
 `minimal-lake-vector-art.jpg`: the desktop, the lock screen and the login screen
 all start there, and `wallpaper default` returns to it after you have picked
 something else. `wallpaper set` and `wallpaper next`
 change the desktop and the lock screen; the greeter follows only when you run
-`floatfin gdm apply`, and `floatfin gdm reset` puts it back on the lake. Nothing
+`cherry gdm apply`, and `cherry gdm reset` puts it back on the lake. Nothing
 is locked, so **Settings → Appearance** works exactly the same way. Night light
 is GNOME's own setting, so it also appears in **Settings → Displays**. Keyboard layouts use `gsettings` on
 `org.gnome.desktop.input-sources`, which is what GNOME Settings edits.
 
-`floatfin doctor` checks the theme files, the user copy, the GTK4 links, the
+`cherry doctor` checks the theme files, the user copy, the GTK4 links, the
 shell, the extension count and matugen, and exits non-zero if something is
 missing.
 
-`floatfin diag` is the read-only half of support: it writes a plain-text report
+`cherry diag` is the read-only half of support: it writes a plain-text report
 with the image and kernel, bootc or rpm-ostree status, the desktop settings,
 the login screen, memory and disks, the graphics driver, failed services, the
-last critical journal lines, Flatpak and the `floatfin doctor` output. Nothing
-is changed, and the file lands in `~/floatfin-diag-<date>.txt` unless you pass
+last critical journal lines, Flatpak and the `cherry doctor` output. Nothing
+is changed, and the file lands in `~/cerasus-diag-<date>.txt` unless you pass
 `--output`. `--stdout` prints the report instead, for pasting it into a
 question or piping it to `less`. It does contain your host name and wallpaper
 path, so skim it before posting it publicly.
 
-`floatfin shortcuts` pages `/usr/share/floatfin/keybinds.txt`, GNOME's own
-shortcuts plus the Floatfin ones; `floatfin shortcuts lock` prints only the
+`cherry shortcuts` pages `/usr/share/cerasus/keybinds.txt`, GNOME's own
+shortcuts plus the Cerasus ones; `cherry shortcuts lock` prints only the
 lines that mention a word, and `--search` is the same thing.
 
-Settings live in `~/.config/floatfin/` (`settings.conf`, plus
+Settings live in `~/.config/cerasus/` (`settings.conf`, plus
 `theme-setup.done`).
 
 ## Applications
@@ -697,7 +744,7 @@ language is easier to use than a pile of toolkits:
 - **Terminal**: fish as the login shell, Starship, fastfetch, eza, bat, ripgrep,
   fd, fzf, zoxide, atuin, btop, helix, distrobox, podman.
 
-For the system itself, **Floatfin Control Centre** handles updates, rollbacks,
+For the system itself, **Cerasus Control Centre** handles updates, rollbacks,
 the firewall, Flatpak maintenance, startup and the offline guide.
 
 Install more apps with **Bazaar** (Flatpak, the store the image ships) or
@@ -733,7 +780,7 @@ GameMode, MangoHud and Gamescope are native packages, so they match the kernel
 and Mesa in the image. The launchers are Flatpaks, so a new Proton or emulator
 release does not wait for an image build.
 
-`floatfin doctor` reports which of the gaming tools and launchers are present,
+`cherry doctor` reports which of the gaming tools and launchers are present,
 so a missing MangoHud is a line in a report rather than a launch option that
 silently does nothing.
 
@@ -744,10 +791,10 @@ the fiddly parts are the binder device, the container service and firewalld, and
 all three are handled for you.
 
 ```bash
-floatfin waydroid status    # container, binder, firewall and images
-floatfin waydroid setup     # the guided setup
-floatfin waydroid start     # start the session
-floatfin waydroid ui        # open the Android window
+cherry waydroid status    # container, binder, firewall and images
+cherry waydroid setup     # the guided setup
+cherry waydroid start     # start the session
+cherry waydroid ui        # open the Android window
 ```
 
 `setup` checks the parts that usually fail silently before it downloads
@@ -766,7 +813,7 @@ If Android starts but has no network, firewalld is the usual cause:
 
 ```bash
 sudo systemctl enable --now firewalld
-floatfin waydroid setup
+cherry waydroid setup
 ```
 
 If the binder check fails, the kernel does not provide `binder_linux`; no
@@ -784,7 +831,7 @@ GNOME is comfortable on 4 GB with three additions, all in the image:
 - **Performance mode** turns off GNOME animations and Dash to Dock animations:
 
 ```bash
-floatfin performance on
+cherry performance on
 ```
 
 The power profile switch in quick settings comes from Fedora's
@@ -821,7 +868,7 @@ systemctl reboot
 The previous deployments are kept. Layered packages and `/etc` changes survive
 an update; `/usr` is replaced wholesale.
 
-After a big update, `floatfin theme update` refreshes your user copy of the
+After a big update, `cherry theme update` refreshes your user copy of the
 theme if the image's copy changed.
 
 ## Home, Flatpaks and Homebrew
@@ -829,7 +876,7 @@ theme if the image's copy changed.
 `/home` is never part of the image. Homebrew is available through Universal
 Blue's `ublue-brew`: the first user to log in gets it in `/home/linuxbrew`, and
 formulae are managed with `brew`. A starter Brewfile ships in
-`/usr/share/floatfin/homebrew/floatfin-cli.Brewfile`.
+`/usr/share/cerasus/homebrew/cherry-cli.Brewfile`.
 
 Flatpaks installed system-wide come from Flathub and are listed in Software.
 
@@ -846,6 +893,10 @@ gnome-extensions enable user-theme@gnome-shell-extensions.gcampax.github.com
 gsettings get org.gnome.shell.extensions.user-theme name   # 'Material-Gnome'
 ```
 
+If the name is empty, the shell is using its own stylesheet: `cherry theme shell
+Material-Gnome` sets it again. To check what Slate looks like without changing
+the GTK theme, `cherry theme shell Cerasus-Slate` is enough.
+
 ### A GTK app looks like Adwaita
 
 Modern libadwaita apps read `~/.config/gtk-4.0`, not `~/.themes`. Check the
@@ -853,22 +904,22 @@ links and recreate them:
 
 ```bash
 ls -l ~/.config/gtk-4.0
-floatfin theme update
+cherry theme update
 ```
 
 A Flatpak also needs the read-only grants; re-run
-`/usr/libexec/floatfin/theme-setup --force`.
+`/usr/libexec/cerasus/theme-setup --force`.
 
 ### The colours did not change
 
 matugen may be missing or the image may be unreadable:
 
 ```bash
-floatfin doctor
-matugen image ~/Pictures/test.jpg -c /usr/share/floatfin/matugen.toml
+cherry doctor
+matugen image ~/Pictures/test.jpg -c /usr/share/cerasus/matugen.toml
 ```
 
-If matugen fails, use a shipped palette: `floatfin theme preset`.
+If matugen fails, use a shipped palette: `cherry theme preset`.
 
 ### Secondary text is hard to read
 
@@ -876,7 +927,7 @@ The generated palette may not have enough separation between muted labels and
 their background. Measure it instead of guessing:
 
 ```bash
-floatfin theme contrast --brief
+cherry theme contrast --brief
 ```
 
 Any pair below 4.5:1 is listed. A shipped preset, light mode or the `fidelity`
@@ -887,7 +938,7 @@ scheme usually fixes it; the full report names the token and the surface.
 It is GNOME's own setting. Check it in **Settings → Displays → Night Light**, or:
 
 ```bash
-floatfin night show
+cherry night show
 ```
 
 ### No dock
@@ -901,7 +952,7 @@ gnome-extensions enable dash-to-dock@micxgx.gmail.com
 ### Reset an appearance setting
 
 ```bash
-floatfin appearance reset
+cherry appearance reset
 gsettings reset-recursively org.gnome.desktop.interface
 ```
 
@@ -917,7 +968,7 @@ systemctl status firewalld
 sudo firewall-cmd --add-service=mdns --permanent
 ```
 
-Floatfin Control Centre shows the state and can enable the firewall if it was
+Cerasus Control Centre shows the state and can enable the firewall if it was
 turned off.
 
 ### Android has no network
@@ -926,19 +977,19 @@ Waydroid needs `waydroid0` in the trusted zone, and firewalld has to be running
 when the container starts:
 
 ```bash
-floatfin waydroid status
+cherry waydroid status
 sudo firewall-cmd --zone=trusted --query-interface=waydroid0
-floatfin waydroid setup     # re-applies the zone, masquerade and forwarding
+cherry waydroid setup     # re-applies the zone, masquerade and forwarding
 ```
 
 ### A web app does not open
 
-The entry runs `/usr/libexec/floatfin/webapp-launch`, which picks the browser.
+The entry runs `/usr/libexec/cerasus/webapp-launch`, which picks the browser.
 Check that the config exists and that a browser is installed:
 
 ```bash
-ls ~/.config/floatfin/webapps/
-/usr/libexec/floatfin/webapp-launch <slug>
+ls ~/.config/cerasus/webapps/
+/usr/libexec/cerasus/webapp-launch <slug>
 ```
 
 GNOME Web or Chromium gives a window without tabs; Firefox opens a normal
@@ -958,9 +1009,9 @@ flatpak install flathub io.github.kolunmi.Bazaar
 The autostart entry only runs it once. Check the marker and the entry:
 
 ```bash
-ls ~/.config/floatfin/tour.done
-ls /etc/xdg/autostart/io.github.floatfin.Tour.desktop
-floatfin-tour --reset
+ls ~/.config/cerasus/tour.done
+ls /etc/xdg/autostart/io.github.cerasus.Tour.desktop
+cherry-tour --reset
 ```
 
 ### The machine froze under memory pressure
@@ -975,14 +1026,14 @@ journalctl -u earlyoom -b
 
 ```bash
 journalctl -b -p err            # this boot's errors
-journalctl --user -u floatfin-theme-setup -b
-floatfin diag                  # a support report to attach to a question
+journalctl --user -u cerasus-theme-setup -b
+cherry diag                  # a support report to attach to a question
 ```
 
 ## Building the image
 
 ```bash
-./build-image.sh recipes/floatfin-stable.yml
+./build-image.sh recipes/cerasus-stable.yml
 ```
 
 Requires Podman and the `bluebuild` CLI (`cargo install bluebuild`, or use the
@@ -990,16 +1041,16 @@ GitHub Actions workflows). `BUILD_DRIVER=docker` switches the driver,
 `BB_SKIP_VALIDATION=1` skips schema validation.
 
 Build-time checks fail the image rather than ship a broken desktop: the theme
-files, icon theme, dconf defaults, `floatfin` syntax, the GTK4 app compilation
+files, icon theme, dconf defaults, `cherry` syntax, the GTK4 app compilation
 and the matugen config are all verified by `check-gnome-config.sh`.
 
 ## Project layout
 
 ```text
 recipes/
-  floatfin-stable.yml / floatfin-latest.yml   channel definitions
+  cerasus-stable.yml / cerasus-latest.yml   channel definitions
   features/
-    floatfin.yml          the module list every channel shares
+    cerasus.yml          the module list every channel shares
     gnome-desktop.yml     GNOME session tools, extensions, first-party apps
     material-theme.yml    theme, icons, matugen, GTK4 dependencies
     desktop-apps.yml      everyday and productivity apps
@@ -1013,14 +1064,16 @@ files/
   system/                 everything copied into the image:
     etc/dconf             Material theme, dock and extension defaults
     etc/systemd           zram
-    usr/bin/floatfin      the command
+    usr/bin/cherry                 the command
     etc/xdg/autostart      the one-time welcome tour
-    usr/bin/floatfin-material        the GTK4 appearance app
-    usr/bin/floatfin-control-centre  system, updates, firewall, help
-    usr/bin/floatfin-news            release notes and the login notice
-    usr/bin/floatfin-tour            the first-run setup wizard
-    usr/libexec/floatfin  first-login setup, session refresh, Waydroid helper
-    usr/share/floatfin    matugen config, shortcuts, Brewfile, news, help
+    usr/bin/cherry-material        the GTK4 appearance app
+    usr/bin/cherry-control-centre  system, updates, firewall, help
+    usr/bin/cherry-news            release notes and the login notice
+    usr/bin/cherry-tour            the first-run setup wizard
+    usr/libexec/cerasus  first-login setup, session refresh, Waydroid helper
+    usr/share/cerasus              matugen config, ascii art, shortcuts,
+                                   Brewfile, news, help
+    usr/share/themes/Cerasus-Slate the cold grey shell theme (light and dark)
 installer/                live ISO payload
 .github/workflows/        daily builds, ISO builds, validation
 ```
@@ -1031,8 +1084,10 @@ Fedora Project, Universal Blue, GNOME, BlueBuild.
 [Material GNOME](https://github.com/SakibShahariar/material-gnome-theme) by
 Sakib Shahariar (GPL-3.0), [Tela Circle](https://github.com/vinceliuice/Tela-circle-icon-theme)
 by vinceliuice, [matugen](https://github.com/InioX/matugen) by InioX.
-The Floatfin dog is the project's mascot. Wallpapers from Pexels and Wallhaven,
-plus the shipped vector lake.
+The Cerasus mark is a braille cherry: the art in
+`/usr/share/cerasus/ascii.txt` is the original, and the PNGs (launcher, splash,
+website) are rendered from it. Wallpapers from Pexels and Wallhaven, plus the
+shipped vector lake.
 
-Floatfin is an unofficial personal project and is not affiliated with the
+Cerasus is an unofficial personal project and is not affiliated with the
 Fedora Project or Universal Blue.

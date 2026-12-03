@@ -1,0 +1,16 @@
+[Desktop Entry]
+Type=Application
+Name=Clocks
+Name[pt_BR]=Relógios
+Name[es]=Relojes
+Name[ja]=時計
+Name[ru]=Часы
+Name[uk]=Годинники
+GenericName=Clock
+Comment=World clocks, a countdown timer and a stopwatch
+Exec=cherry-clocks
+Icon=io.github.cerasus.Clocks
+Terminal=false
+Categories=Utility;Clock;GTK;
+Keywords=clock;world;time;timer;stopwatch;alarm;timezone;
+StartupNotify=true

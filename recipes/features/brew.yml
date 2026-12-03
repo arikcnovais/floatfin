@@ -10,9 +10,9 @@
 # system tool for scripts, systemd units or the session itself.
 #
 # Formulae cannot be installed at build time, because Homebrew's prefix lives in
-# a writable home rather than the image. Floatfin ships a Brewfile instead:
+# a writable home rather than the image. Cerasus ships a Brewfile instead:
 #
-#   brew bundle --file /usr/share/floatfin/homebrew/floatfin-cli.Brewfile
+#   brew bundle --file /usr/share/cerasus/homebrew/cherry-cli.Brewfile
 modules:
   - type: brew
     # Keep the brew repository and installed formulae current without hammering

@@ -1,0 +1,91 @@
+[Plymouth Theme]
+Name=Cerasus
+Name[pt_BR]=Cerasus
+Name[es]=Cerasus
+Name[ja]=Cerasus
+Name[ru]=Cerasus
+Name[uk]=Cerasus
+Description=A cold grey splash with the Cerasus cherry and a material spinner.
+Description[pt_BR]=Uma abertura fria com a cereja da Cerasus e um indicador material.
+Description[es]=Una apertura fría con la cereza de Cerasus y un indicador material.
+Description[ja]=Cerasus のチェリーとマテリアル風スピナーを使った冷たい色のスプラッシュです。
+Description[ru]=Холодная заставка с вишней Cerasus и индикатором в стиле Material.
+Description[uk]=Темна заставка із вишнею Cerasus та індикатором у стилі Material.
+ModuleName=two-step
+
+[two-step]
+Font=Inter 12
+TitleFont=Inter 30
+ImageDir=/usr/share/plymouth/themes/cerasus
+DialogHorizontalAlignment=.5
+DialogVerticalAlignment=.382
+TitleHorizontalAlignment=.5
+TitleVerticalAlignment=.382
+HorizontalAlignment=.5
+VerticalAlignment=.7
+WatermarkHorizontalAlignment=.5
+WatermarkVerticalAlignment=.96
+Transition=none
+TransitionDuration=0.0
+BackgroundStartColor=0x1c1f22
+BackgroundEndColor=0x0b0c0e
+ProgressBarBackgroundColor=0x2c3035
+ProgressBarForegroundColor=0x6f9bff
+MessageBelowAnimation=true
+
+[boot-up]
+UseEndAnimation=false
+
+[shutdown]
+UseEndAnimation=false
+
+[reboot]
+UseEndAnimation=false
+
+[updates]
+SuppressMessages=false
+ProgressBarShowPercentComplete=true
+UseProgressBar=true
+Title=Installing updates…
+SubTitle=The cherry is picking them. Keep the machine on.
+Title[pt_BR]=A instalar atualizações…
+SubTitle[pt_BR]=A cereja está a apanhá-las. Não desligue a máquina.
+Title[es]=Instalando actualizaciones…
+SubTitle[es]=La cereza las está recogiendo. No apagues el equipo.
+Title[ja]=アップデートをインストールしています…
+SubTitle[ja]=チェリーが取ってきています。電源を切らないでください。
+Title[ru]=Установка обновлений…
+SubTitle[ru]=Вишня их собирает. Не выключайте компьютер.
+Title[uk]=Встановлення оновлень…
+SubTitle[uk]=Вишня їх збирає. Не вимикайте комп'ютер.
+
+[system-upgrade]
+SuppressMessages=false
+ProgressBarShowPercentComplete=true
+UseProgressBar=true
+Title=Upgrading Cerasus…
+SubTitle=Almost a new cherry. Do not turn off your computer.
+Title[pt_BR]=A atualizar a Cerasus…
+SubTitle[pt_BR]=Quase uma cereja nova. Não desligue o computador.
+Title[es]=Actualizando Cerasus…
+SubTitle[es]=Casi una cereza nueva. No apagues el ordenador.
+Title[ja]=Cerasus をアップグレードしています…
+SubTitle[ja]=もう少しで新しいチェリーです。電源を切らないでください。
+Title[ru]=Обновление Cerasus…
+SubTitle[ru]=Почти новая вишня. Не выключайте компьютер.
+Title[uk]=Оновлення Cerasus…
+SubTitle[uk]=Майже нова вишня. Не вимикайте комп'ютер.
+
+[firmware-upgrade]
+SuppressMessages=false
+ProgressBarShowPercentComplete=true
+UseProgressBar=true
+Title=Upgrading firmware…
+SubTitle=Do not turn off your computer.
+
+[system-reset]
+SuppressMessages=false
+ProgressBarShowPercentComplete=true
+UseProgressBar=true
+Title=Resetting Cerasus…
+SubTitle=Do not turn off your computer.

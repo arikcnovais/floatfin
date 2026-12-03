@@ -1,0 +1,16 @@
+[Desktop Entry]
+Type=Application
+Name=Cerasus Control Centre
+Name[pt_BR]=Centro de controlo
+Name[es]=Centro de control
+Name[ja]=コントロールセンター
+Name[ru]=Центр управления
+Name[uk]=Центр керування
+GenericName=System Control Centre
+Comment=System state, updates, firewall, Flatpaks, startup and the offline guide
+Exec=cherry-control-centre
+Icon=io.github.cerasus.ControlCentre
+Terminal=false
+Categories=System;Settings;GTK;
+Keywords=system;update;firewall;flatpak;services;startup;help;about;
+StartupNotify=true

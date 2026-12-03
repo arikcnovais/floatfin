@@ -7,8 +7,8 @@
 # or a text console. Failing the build here is cheaper than finding out on boot.
 set -euo pipefail
 
-EXPECTED_THEME="${FLOATFIN_SPLASH_THEME:-floatfin-ps1}"
-THEMES_DIR="${FLOATFIN_THEMES_DIR:-/usr/share/plymouth/themes}"
+EXPECTED_THEME="${CERASUS_SPLASH_THEME:-cerasus-ps1}"
+THEMES_DIR="${CERASUS_THEMES_DIR:-/usr/share/plymouth/themes}"
 
 shopt -s nullglob
 # Fedora's dracut still writes /boot/initramfs-<kver>.img when /boot is a real
@@ -127,7 +127,7 @@ for image in "${images[@]}"; do
 done
 
 if [[ "${status}" -ne 0 ]]; then
-    echo "the Floatfin splash is not in the initramfs" >&2
+    echo "the Cerasus splash is not in the initramfs" >&2
     exit 1
 fi
-echo "the Floatfin splash is in every initramfs image"
+echo "the Cerasus splash is in every initramfs image"

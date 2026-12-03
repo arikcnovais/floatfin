@@ -1,8 +1,8 @@
 # run with --cap-add sys_admin --security-opt label=disable
 
-ARG BASE_IMAGE=${BASE_IMAGE:-ghcr.io/arikcnovais/floatfin:stable}
-ARG INSTALL_IMAGE_PAYLOAD=${INSTALL_IMAGE_PAYLOAD:-ghcr.io/arikcnovais/floatfin:stable}
-ARG ISO_LABEL=${ISO_LABEL:-Floatfin-Live}
+ARG BASE_IMAGE=${BASE_IMAGE:-ghcr.io/floatingskies/cerasus:stable}
+ARG INSTALL_IMAGE_PAYLOAD=${INSTALL_IMAGE_PAYLOAD:-ghcr.io/floatingskies/cerasus:stable}
+ARG ISO_LABEL=${ISO_LABEL:-Cerasus-Live}
 
 
 FROM $BASE_IMAGE

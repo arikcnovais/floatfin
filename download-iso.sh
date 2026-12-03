@@ -5,11 +5,11 @@
 #
 #   IMAGE_TAG   stable (default) or latest
 #
-# Generates a live installer ISO locally from an already published Floatfin
+# Generates a live installer ISO locally from an already published Cerasus
 # image. This uses the archived build-container-installer image, which is still
 # convenient for a quick local ISO; the GitHub Actions workflow in
 # .github/workflows/build-iso.yml is the supported way to produce release ISOs
-# (it uses titanoboa and the real Floatfin payload).
+# (it uses titanoboa and the real Cerasus payload).
 
 set -euo pipefail
 
@@ -22,7 +22,7 @@ Usage: ./download-iso.sh [IMAGE_TAG]
                  latest   Fedora 44, newest image build
 
 Environment:
-  IMAGE_REPO   registry namespace (default: ghcr.io/arikcnovais)
+  IMAGE_REPO   registry namespace (default: ghcr.io/floatingskies)
   OUTPUT_DIR   output directory (default: ./output)
   VARIANT      Fedora variant used for the installer branding
                (default: Silverblue, the GNOME Atomic variant)
@@ -44,7 +44,7 @@ if ! command -v podman >/dev/null 2>&1; then
     exit 1
 fi
 
-IMAGE_NAME=floatfin
+IMAGE_NAME=cerasus
 IMAGE_TAG=${1:-stable}
 OUTPUT_DIR=${OUTPUT_DIR:-./output}
 VARIANT=${VARIANT:-Silverblue}
@@ -64,11 +64,11 @@ if [[ -z ${IMAGE_REPO:-} ]]; then
     elif [[ $origin =~ github\.com[:/]([^/]+)/ ]]; then
         IMAGE_REPO="ghcr.io/${BASH_REMATCH[1]}"
     else
-        IMAGE_REPO="ghcr.io/arikcnovais"
+        IMAGE_REPO="ghcr.io/floatingskies"
     fi
 fi
 
-echo "Creating a Floatfin ISO for ${IMAGE_REPO}/${IMAGE_NAME}:${IMAGE_TAG}"
+echo "Creating a Cerasus ISO for ${IMAGE_REPO}/${IMAGE_NAME}:${IMAGE_TAG}"
 mkdir -p "$OUTPUT_DIR"
 OUTPUT_ABS=$(realpath "$OUTPUT_DIR")
 rm -f "$OUTPUT_DIR/deploy.iso" "$OUTPUT_DIR/deploy.iso-CHECKSUM"

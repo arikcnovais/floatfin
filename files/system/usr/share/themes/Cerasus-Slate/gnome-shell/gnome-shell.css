@@ -1,0 +1,522 @@
+/* Cerasus Slate — the cold grey shell theme, dark variant.
+ *
+ * GNOME's User Themes extension loads this on top of the shell's own
+ * stylesheet, so it only has to describe the surfaces Cerasus wants to differ:
+ * the top bar, the dash, menus, notifications, dialogs, search, the overview
+ * and the switcher. Everything it does not mention keeps GNOME's layout, which
+ * is why this file is a couple of hundred lines instead of a fork of the whole
+ * shell theme.
+ *
+ * The palette is deliberately one hue: a cool grey with a hint of blue, no
+ * accent colour. Colour belongs to your apps and your terminal output. White
+ * marks the one thing you are looking at (the focused row, today's date, the
+ * selected window); everything else steps down through grey.
+ *
+ * The light variant is the same file with the palette swapped; keep the two in
+ * step when editing either one.
+ *
+ *   use:  cherry theme shell Cerasus-Slate
+ *   or:   cherry theme shell Cerasus-Slate-Light
+ */
+
+/* Top bar: one floating bar, like the Material layout, not a row of pills. */
+#panel {
+  background-color: rgba(20, 24, 27, 0.85);
+  border: 1px solid #333c43;
+  border-radius: 14px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.30);
+  color: #e7ebee;
+  font-weight: 600;
+  font-feature-settings: "tnum";
+  height: 34px;
+  margin: 6px 10px 0;
+  padding: 0 6px;
+}
+
+#panel .panel-corner {
+  -panel-corner-radius: 0;
+  -panel-corner-background-color: transparent;
+  -panel-corner-border-width: 0;
+  -panel-corner-border-color: transparent;
+  -panel-corner-opacity: 0;
+}
+
+#panel .panel-button,
+#panel .panel-button.clock-display .clock {
+  background-color: transparent;
+  border: none;
+  border-radius: 9px;
+  box-shadow: none;
+  color: #e7ebee;
+  text-shadow: none;
+  margin: 0 1px;
+  padding: 4px 8px;
+}
+
+#panel .panel-button:hover,
+#panel .panel-button:hover .clock {
+  background-color: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+}
+
+#panel .panel-button:active,
+#panel .panel-button:checked,
+#panel .panel-button:focus,
+#panel .panel-button:overview {
+  background-color: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+}
+
+#panel .panel-button .app-menu-icon > StIcon,
+#panel .panel-button .system-status-icon {
+  color: inherit;
+  icon-shadow: none;
+}
+
+/* Dash */
+.dash-background {
+  background-color: rgba(28, 33, 37, 0.92);
+  border: 1px solid #333c43;
+  border-radius: 18px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+
+.dash-item-container .app-well-app .overview-icon,
+.dash-item-container .show-apps .overview-icon {
+  border-radius: 12px;
+  color: #e7ebee;
+}
+
+.dash-item-container .app-well-app:hover .overview-icon,
+.dash-item-container .show-apps:hover .overview-icon {
+  background-color: rgba(255, 255, 255, 0.10);
+}
+
+.dash-item-container .app-well-app:active .overview-icon,
+.dash-item-container .app-well-app:checked .overview-icon,
+.dash-item-container .show-apps:active .overview-icon,
+.dash-item-container .show-apps:checked .overview-icon {
+  background-color: rgba(255, 255, 255, 0.16);
+}
+
+.dash-separator {
+  background-color: #333c43;
+}
+
+.dash-label,
+.tooltip {
+  background-color: #232a2f;
+  border: 1px solid #333c43;
+  border-radius: 8px;
+  color: #e7ebee;
+}
+
+/* Menus */
+.popup-menu-content,
+.candidate-popup-content {
+  background-color: #1c2125;
+  border: 1px solid #333c43;
+  border-radius: 14px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  color: #e7ebee;
+  padding: 6px;
+}
+
+.popup-menu-item {
+  border-radius: 9px;
+  color: #e7ebee;
+  spacing: 8px;
+}
+
+.popup-menu-item:hover,
+.popup-menu-item:focus,
+.popup-menu-item:selected {
+  background-color: #2b3339;
+  color: #ffffff;
+}
+
+.popup-menu-item:active {
+  background-color: #333c43;
+}
+
+.popup-menu-item:insensitive {
+  color: #79838c;
+}
+
+.popup-sub-menu {
+  background-color: transparent;
+}
+
+.popup-separator-menu-item .popup-separator-menu-item-separator {
+  background-color: #333c43;
+  height: 1px;
+  margin: 4px 8px;
+}
+
+.popup-menu-ornament {
+  color: #a6aeb5;
+}
+
+/* Quick settings */
+.quick-settings {
+  background-color: #1c2125;
+  border: 1px solid #333c43;
+  border-radius: 16px;
+  padding: 8px;
+}
+
+.quick-toggle,
+.quick-menu-toggle .quick-toggle {
+  background-color: #232a2f;
+  border-radius: 12px;
+  color: #e7ebee;
+}
+
+.quick-toggle:hover {
+  background-color: #2b3339;
+}
+
+.quick-toggle:checked,
+.quick-menu-toggle .quick-toggle:checked {
+  background-color: #3a444c;
+  color: #ffffff;
+}
+
+.quick-toggle .quick-toggle-title {
+  color: inherit;
+  font-weight: 600;
+}
+
+.quick-toggle .quick-toggle-subtitle {
+  color: #a6aeb5;
+  font-weight: 400;
+}
+
+.quick-slider .slider,
+.quick-slider .slider-bin {
+  color: #ffffff;
+}
+
+/* Notifications */
+.notification-banner,
+.message {
+  background-color: #1c2125;
+  border: 1px solid #333c43;
+  border-radius: 14px;
+  color: #e7ebee;
+}
+
+.message-list .message:hover {
+  background-color: rgba(255, 255, 255, 0.05);
+  border-radius: 12px;
+}
+
+.message-title {
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.message-body {
+  color: #c3cad0;
+}
+
+.message-media-control,
+.message-expand-button,
+.message-close-button {
+  color: #e7ebee;
+  border-radius: 8px;
+}
+
+.message-media-control:hover,
+.message-expand-button:hover,
+.message-close-button:hover {
+  background-color: #2b3339;
+}
+
+/* Calendar, weather and the events list */
+.calendar {
+  background-color: transparent;
+  color: #e7ebee;
+}
+
+.calendar-month-label {
+  color: #a6aeb5;
+  font-weight: 600;
+}
+
+.calendar-day-heading {
+  color: #79838c;
+  font-weight: 600;
+}
+
+.calendar-day {
+  border-radius: 8px;
+  color: #e7ebee;
+}
+
+.calendar-day:hover {
+  background-color: #2b3339;
+}
+
+.calendar-other-month-day {
+  color: #5c666f;
+}
+
+.calendar-today {
+  background-color: #ffffff;
+  color: #14181b;
+  font-weight: 700;
+}
+
+.events-button,
+.world-clocks-button,
+.weather-button {
+  background-color: #232a2f;
+  border: 1px solid #333c43;
+  border-radius: 12px;
+  color: #e7ebee;
+}
+
+.events-button:hover,
+.world-clocks-button:hover,
+.weather-button:hover {
+  background-color: #2b3339;
+}
+
+.events-button .events-title,
+.world-clocks-button .world-clocks-header,
+.weather-button .weather-header {
+  color: #a6aeb5;
+}
+
+/* Dialogs, including polkit, logout and the inhibit prompt */
+.modal-dialog {
+  background-color: #1c2125;
+  border: 1px solid #333c43;
+  border-radius: 16px;
+  color: #e7ebee;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+}
+
+.modal-dialog .modal-dialog-content-box {
+  color: #e7ebee;
+  spacing: 16px;
+}
+
+.modal-dialog-linked-button {
+  background-color: #232a2f;
+  border-radius: 10px;
+  color: #e7ebee;
+  font-weight: 600;
+  padding: 10px 16px;
+}
+
+.modal-dialog-linked-button:hover {
+  background-color: #2b3339;
+}
+
+.modal-dialog-linked-button:last-child {
+  background-color: #ffffff;
+  color: #14181b;
+}
+
+.modal-dialog-linked-button:last-child:hover {
+  background-color: #e7ebee;
+}
+
+.dialog-list {
+  background-color: transparent;
+  color: #e7ebee;
+}
+
+.dialog-list .dialog-list-title {
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.dialog-list .dialog-list-message {
+  color: #a6aeb5;
+}
+
+/* Search */
+.search-entry {
+  background-color: #232a2f;
+  border: 1px solid #333c43;
+  border-radius: 12px;
+  color: #e7ebee;
+  selection-background-color: #ffffff;
+  selection-color: #14181b;
+}
+
+.search-entry:focus {
+  border-color: #ffffff;
+  box-shadow: inset 0 0 0 1px #ffffff;
+}
+
+.search-entry .search-entry-icon {
+  color: #79838c;
+}
+
+.search-section-content {
+  background-color: #1c2125;
+  border: 1px solid #333c43;
+  border-radius: 16px;
+  color: #e7ebee;
+  padding: 8px;
+}
+
+.list-search-result {
+  border-radius: 10px;
+}
+
+.list-search-result:hover,
+.list-search-result:focus,
+.list-search-result:selected {
+  background-color: #2b3339;
+}
+
+.list-search-result .list-search-result-title {
+  color: #e7ebee;
+}
+
+.list-search-result .list-search-result-description {
+  color: #79838c;
+}
+
+/* Overview, window captions and the close button */
+.window-caption {
+  background-color: #232a2f;
+  border-radius: 8px;
+  color: #e7ebee;
+}
+
+.window-close {
+  background-color: #232a2f;
+  border-radius: 99px;
+  color: #ffffff;
+}
+
+.window-close:hover {
+  background-color: #3a444c;
+}
+
+.workspace-thumbnail-indicator {
+  border: 2px solid #ffffff;
+  border-radius: 8px;
+}
+
+.app-well-app .overview-icon,
+.app-grid .overview-icon {
+  border-radius: 12px;
+  color: #e7ebee;
+}
+
+.app-well-app:hover .overview-icon,
+.app-grid .overview-icon:hover {
+  background-color: rgba(255, 255, 255, 0.08);
+}
+
+/* App folders */
+.app-folder-dialog {
+  background-color: #1c2125;
+  border: 1px solid #333c43;
+  border-radius: 20px;
+}
+
+.app-folder-dialog .folder-name-container .folder-name-entry {
+  background-color: #232a2f;
+  border: 1px solid #333c43;
+  color: #e7ebee;
+}
+
+.app-folder-dialog .folder-name-container .folder-name-label {
+  color: #a6aeb5;
+}
+
+/* Alt-Tab and the workspace switcher */
+.switcher-list {
+  background-color: #1c2125;
+  border: 1px solid #333c43;
+  border-radius: 14px;
+  color: #e7ebee;
+  padding: 8px;
+}
+
+.switcher-list .item-box {
+  border-radius: 10px;
+  color: #e7ebee;
+}
+
+.switcher-list .item-box:selected {
+  background-color: #2b3339;
+  color: #ffffff;
+}
+
+.switcher-list .item-box:outlined {
+  border: 1px solid #ffffff;
+}
+
+.switcher-arrow {
+  color: #a6aeb5;
+}
+
+/* OSD: volume, brightness, the monitor label */
+.osd-window {
+  background-color: rgba(28, 33, 37, 0.96);
+  border: 1px solid #333c43;
+  border-radius: 16px;
+  color: #e7ebee;
+}
+
+.osd-window .level-bar {
+  background-color: #ffffff;
+}
+
+.osd-window .level-bar-background {
+  background-color: #333c43;
+}
+
+.osd-monitor-label {
+  background-color: rgba(28, 33, 37, 0.92);
+  border-radius: 10px;
+  color: #e7ebee;
+}
+
+/* Sliders, switches and scrollbars */
+.slider {
+  -barlevel-height: 4px;
+  -barlevel-background-color: #333c43;
+  -barlevel-active-background-color: #ffffff;
+  -barlevel-overdrive-color: #ffffff;
+}
+
+.toggle-switch {
+  background-color: #333c43;
+}
+
+.toggle-switch:checked {
+  background-color: #ffffff;
+}
+
+StScrollBar StButton#vhandle,
+StScrollBar StButton#hhandle {
+  background-color: #5c666f;
+  border-radius: 6px;
+}
+
+StScrollBar StButton#vhandle:hover,
+StScrollBar StButton#hhandle:hover {
+  background-color: #a6aeb5;
+}
+
+/* Lock screen, when the theme is also selected for the greeter */
+#lockDialogGroup {
+  background-color: #14181b;
+}
+
+.unlock-dialog,
+.login-dialog {
+  background-color: rgba(20, 24, 27, 0.92);
+  border-radius: 16px;
+  color: #e7ebee;
+}

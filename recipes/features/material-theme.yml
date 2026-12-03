@@ -15,7 +15,7 @@
 # renders the theme's own templates, which is why the theme is fetched whole:
 # the templates and the preset palettes in themes/ are part of it.
 #
-# python3-gobject, gtk4 and libadwaita are what the floatfin-material GTK4 app
+# python3-gobject, gtk4 and libadwaita are what the cherry-material GTK4 app
 # needs. They are already present on a GNOME base; listing them documents the
 # dependency and keeps the build honest on a future base.
 modules:
@@ -50,7 +50,7 @@ modules:
       - |
         set -euo pipefail
         # The theme is the point of this layer: an image without it is not
-        # Floatfin, so the build stops here instead of shipping Adwaita.
+        # Cerasus, so the build stops here instead of shipping Adwaita.
         if [[ ! -f /usr/share/themes/Material-Gnome/gtk-3.0/gtk.css ]]; then
             echo 'error: Material-Gnome theme is missing after installation' >&2
             exit 1
@@ -65,10 +65,10 @@ modules:
         # theme, so that bundle is rebuilt here, where both the theme and the
         # wallpaper are already installed. A failure leaves the shell's own
         # bundle in place instead of breaking login.
-        if [[ -x /usr/libexec/floatfin/gdm-theme ]]; then
-            /usr/libexec/floatfin/gdm-theme --apply ||
+        if [[ -x /usr/libexec/cerasus/gdm-theme ]]; then
+            /usr/libexec/cerasus/gdm-theme --apply ||
                 echo 'warning: the login theme could not be built; the shell default stays' >&2
         else
-            echo 'warning: /usr/libexec/floatfin/gdm-theme is missing' >&2
+            echo 'warning: /usr/libexec/cerasus/gdm-theme is missing' >&2
         fi
         echo 'Material theme, icons and matugen installed.'

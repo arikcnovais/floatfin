@@ -1,101 +1,103 @@
-# Floatfin Starship prompt for bash, zsh and fish.
+# Cerasus Starship prompt for bash, zsh and fish.
 #
-# One prompt in every shell, in the Floatfin palette (the same sky, mint amber
-# and violet the fastfetch card and the Waybar use). The shell integration reads
-# this file through STARSHIP_CONFIG only when the user has no
-# ~/.config/starship.toml of their own, so a personal prompt still wins.
+# One prompt in every shell, and it is black and white on purpose: the terminal
+# is where you read output, so the prompt stays out of the way and colour in the
+# terminal belongs to the program you are running. The card, the splash and the
+# icons follow the same rule, so nothing in Cerasus competes with a build log or
+# a failing test for attention.
+#
+# The shell integration reads this file through STARSHIP_CONFIG only when the
+# user has no ~/.config/starship.toml of their own, so a personal prompt still
+# wins.
 #
 # Nothing here is an emoji: the prompt has to render in a plain monochrome
-# terminal, over SSH and in the Linux console as well as in foot.
+# terminal, over SSH and in the Linux console as well as in Ptyxis.
 
 "$schema" = 'https://starship.rs/config-schema.json'
 
 add_newline = false
 command_timeout = 1000
-palette = "floatfin"
+palette = "mono"
 
 # Starship's `os` module only accepts its own fixed list of operating systems
-# in `[os.symbols]`, and `Floatfin` is not one of them: a custom key there is a
+# in `[os.symbols]`, and `Cerasus` is not one of them: a custom key there is a
 # hard config error that makes Starship fall back to its default prompt. The
 # name is therefore part of the format string itself, which renders in every
 # shell, over SSH and in the Linux console without a Nerd Font.
-format = """
-[floatfin](bold sky) $username$hostname$directory$git_branch$git_status\
+format = """[cerasus](bold bright-white) $username$hostname$directory$git_branch$git_status\
 $python$nodejs$rust$golang$java$docker_context\
 $cmd_duration$line_break$character"""
 
-[palettes.floatfin]
-sky = "#38bdf8"
-mint = "#34d399"
-amber = "#fbbf24"
-violet = "#c084fc"
-pink = "#f472b6"
-teal = "#2dd4bf"
-slate = "#64748b"
+# Three steps of grey and nothing else: white for what you are looking at,
+# grey for where you are, dim for the extras.
+[palettes.mono]
+bright = "#ffffff"
+grey = "#a1a7ad"
+dim = "#6b7178"
 
 [username]
 show_always = false
-style_user = "bold amber"
-style_root = "bold pink"
+style_user = "bold bright-white"
+style_root = "bold bright-white"
 format = "[$user]($style)"
 
 [hostname]
 ssh_only = true
-style = "bold sky"
+style = "bright-white"
 format = " on [$hostname]($style)"
 
 [directory]
 truncation_length = 3
 truncate_to_repo = true
-style = "bold teal"
-repo_root_style = "bold teal"
+style = "bold bright-white"
+repo_root_style = "bold bright-white"
 read_only = " [ro]"
 format = "[$path]($style)[$read_only]($read_only_style)"
 
 [git_branch]
 symbol = ""
-style = "bold violet"
+style = "bold bright-white"
 format = " on [$branch]($style)"
 
 [git_status]
-style = "bold pink"
+style = "bold bright-white"
 format = "[$all_status$ahead_behind]($style)"
 
 [cmd_duration]
 min_time = 2000
 show_milliseconds = false
-style = "bold amber"
+style = "bold grey"
 format = " took [$duration]($style)"
 
 [python]
-style = "bold amber"
+style = "grey"
 format = "[py $version ]($style)"
 detect_extensions = ["py", "ipynb"]
 
 [nodejs]
-style = "bold mint"
+style = "grey"
 format = "[node $version ]($style)"
 
 [rust]
-style = "bold pink"
+style = "grey"
 format = "[rust $version ]($style)"
 
 [golang]
-style = "bold sky"
+style = "grey"
 format = "[go $version ]($style)"
 
 [java]
-style = "bold amber"
+style = "grey"
 format = "[java $version ]($style)"
 
 [docker_context]
-style = "bold sky"
+style = "dim"
 format = "[docker $context ]($style)"
 
 [time]
 disabled = true
 
 [character]
-success_symbol = "[❯](bold mint)"
-error_symbol = "[❯](bold pink)"
-vimcmd_symbol = "[❮](bold amber)"
+success_symbol = "[❯](bold bright-white)"
+error_symbol = "[❯](bold white)"
+vimcmd_symbol = "[❮](bold grey)"

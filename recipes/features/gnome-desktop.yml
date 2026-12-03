@@ -1,11 +1,11 @@
 # yaml-language-server: $schema=https://schema.blue-build.org/module-stage-list-v1.json
 # The GNOME session itself comes from silverblue-main. This layer adds the
-# pieces the Floatfin defaults and the Material theme need: the tweak apps, the
+# pieces the Cerasus defaults and the Material theme need: the tweak apps, the
 # User Themes extension (GNOME Shell loads a custom stylesheet only through
 # it), the extensions that make a stock GNOME usable for gaming and everyday
 # work, and the portal that GNOME needs.
 # The distribution wallpapers are removed on purpose; the picker is filled from
-# /usr/share/backgrounds/floatfin by files/system/usr/share/gnome-background-properties.
+# /usr/share/backgrounds/cerasus by files/system/usr/share/gnome-background-properties.
 #
 # `skip-unavailable` is deliberate: extension package names move between Fedora
 # releases, and one missing extension must not stop the image from building.
@@ -32,7 +32,7 @@ modules:
         - gnome-shell-extension-apps-menu
         - gnome-shell-extension-search-light
         # Simpler, GTK4 first-party applications.
-        # Text Editor, Calculator and Clocks are not installed any more: Floatfin
+        # Text Editor, Calculator and Clocks are not installed any more: Cerasus
         # Notes, Calculator and Clocks are first-party GTK4/libadwaita apps that
         # inherit the Material palette and are maintained with the image.
         # Ptyxis replaces GNOME Console; both were being installed.
@@ -86,7 +86,7 @@ modules:
         - gvfs-gphoto2
     remove:
       packages:
-        # Stock Fedora and GNOME wallpapers. Floatfin supplies its own set and
+        # Stock Fedora and GNOME wallpapers. Cerasus supplies its own set and
         # an XML picker list, so keeping these would only add a second gallery.
         - desktop-backgrounds-gnome
         - fedora-workstation-backgrounds

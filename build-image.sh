@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build a Floatfin image locally with BlueBuild + Podman.
+# Build a Cerasus image locally with BlueBuild + Podman.
 #
 # Usage:
 #   ./build-image.sh [recipe.yml]
@@ -12,12 +12,12 @@ if [[ ${1:-} == "-h" || ${1:-} == "--help" ]]; then
     cat <<'EOF'
 Usage: ./build-image.sh [recipe.yml]
 
-  recipe.yml   BlueBuild recipe to build (default: recipes/floatfin-stable.yml)
+  recipe.yml   BlueBuild recipe to build (default: recipes/cerasus-stable.yml)
 
 Examples:
   ./build-image.sh
-  ./build-image.sh recipes/floatfin-stable.yml
-  ./build-image.sh recipes/floatfin-latest.yml
+  ./build-image.sh recipes/cerasus-stable.yml
+  ./build-image.sh recipes/cerasus-latest.yml
   BUILD_DRIVER=docker ./build-image.sh
 
 Environment:
@@ -27,7 +27,7 @@ EOF
     exit 0
 fi
 
-recipe="${1:-recipes/floatfin-stable.yml}"
+recipe="${1:-recipes/cerasus-stable.yml}"
 
 if [[ ! -f "$recipe" ]]; then
     echo "error: recipe not found: $recipe" >&2

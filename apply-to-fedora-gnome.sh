@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Apply the Floatfin look to an existing Fedora GNOME account.
+# Apply the Cerasus look to an existing Fedora GNOME account.
 #
 # This is the "try it without the image" path: it installs nothing with dnf and
 # changes no system file. Everything goes into the user's home:
@@ -7,8 +7,8 @@
 #   ~/.themes/Material-Gnome        the theme, presets and matugen templates
 #   ~/.local/share/icons            Tela Circle
 #   ~/.local/bin/matugen            the colour engine
-#   ~/.local/bin/floatfin           the command
-#   ~/.local/bin/floatfin-material  the GTK4 appearance app
+#   ~/.local/bin/cherry            the command
+#   ~/.local/bin/cherry-material  the GTK4 appearance app
 #   ~/.config/gtk-4.0               links libadwaita reads
 #
 # It needs git or curl+tar, python3 and gsettings. Run it again to update; it
@@ -29,7 +29,7 @@ WORK_DIR="$(mktemp -d)"
 trap 'rm -rf "$WORK_DIR"' EXIT
 
 say() {
-    printf 'floatfin: %s\n' "$*"
+    printf 'cherry: %s\n' "$*"
 }
 
 warn() {
@@ -99,21 +99,21 @@ if ! command -v matugen >/dev/null 2>&1; then
     fi
 fi
 
-# The Floatfin tools from this checkout
+# The Cerasus tools from this checkout
 
-install -m 755 "$REPO_DIR/files/system/usr/bin/floatfin" "$BIN_DIR/floatfin"
-install -m 755 "$REPO_DIR/files/system/usr/bin/floatfin-material" "$BIN_DIR/floatfin-material"
-say "floatfin and floatfin-material installed in $BIN_DIR"
+install -m 755 "$REPO_DIR/files/system/usr/bin/cherry" "$BIN_DIR/cerasus"
+install -m 755 "$REPO_DIR/files/system/usr/bin/cherry-material" "$BIN_DIR/cherry-material"
+say "cherry and cherry-material installed in $BIN_DIR"
 
 # matugen configuration points at ~/.themes, which is where this install put
 # the theme.
-mkdir -p "$CONFIG_DIR/floatfin"
-install -m 644 "$REPO_DIR/files/system/usr/share/floatfin/matugen.toml" \
-    "$CONFIG_DIR/floatfin/matugen.toml"
+mkdir -p "$CONFIG_DIR/cerasus"
+install -m 644 "$REPO_DIR/files/system/usr/share/cerasus/matugen.toml" \
+    "$CONFIG_DIR/cerasus/matugen.toml"
 # The CLI reads the system path; point it at the user copy for this setup.
-if [[ ! -e "$CONFIG_DIR/floatfin/env" ]]; then
-    printf 'FLOATFIN_MATUGEN_CONFIG=%s\n' "$CONFIG_DIR/floatfin/matugen.toml" \
-        >"$CONFIG_DIR/floatfin/env"
+if [[ ! -e "$CONFIG_DIR/cerasus/env" ]]; then
+    printf 'CERASUS_MATUGEN_CONFIG=%s\n' "$CONFIG_DIR/cerasus/matugen.toml" \
+        >"$CONFIG_DIR/cerasus/env"
 fi
 
 # GTK4 links
@@ -154,9 +154,9 @@ cat <<EOF
 
 Done. Log out and back in so GNOME Shell loads the stylesheet.
 
-  floatfin theme apply        colours from the current wallpaper
-  floatfin theme preset       one of the shipped palettes
-  floatfin-material           the GTK4 appearance app
+  cherry theme apply        colours from the current wallpaper
+  cherry theme preset       one of the shipped palettes
+  cherry-material           the GTK4 appearance app
 
 $BIN_DIR must be on PATH: it usually is on Fedora.
 EOF

@@ -1,0 +1,159 @@
+#compdef cherry cherry-material
+# zsh completion for cherry (wallpaper, theme, appearance, night, keyboard,
+# performance and the GTK4 app).
+#
+# Installed in zsh's site-functions directory, which is already on $fpath, so
+# the first Tab after `cherry` completes without an extra compinit call.
+
+_cherry_wallpapers() {
+    compadd -a $_cherry_wallpaper_names
+}
+
+_cherry() {
+    local -a commands subcommands presets layouts wallpapers
+    typeset -g -a _cherry_wallpaper_names
+
+    local theme_dir
+    for theme_dir in "$HOME/.themes/Material-Gnome/themes" \
+        /usr/share/themes/Material-Gnome/themes; do
+        [[ -d "$theme_dir" ]] || continue
+        presets+=("${(@f)$(command ls -1 "$theme_dir" 2>/dev/null | sed 's/\.json$//')}")
+    done
+    for theme_dir in "$HOME/.themes/Material-Gnome/gnome-shell/layouts" \
+        /usr/share/themes/Material-Gnome/gnome-shell/layouts; do
+        [[ -d "$theme_dir" ]] || continue
+        layouts+=("${(@f)$(command ls -1 "$theme_dir" 2>/dev/null | sed 's/\.css$//' | grep -v '^active-layout$')}")
+    done
+    if [[ -d /usr/share/backgrounds/cerasus ]]; then
+        wallpapers=("${(@f)$(command ls -1 /usr/share/backgrounds/cerasus 2>/dev/null)}")
+        _cherry_wallpaper_names=("${wallpapers[@]}")
+    fi
+
+    commands=(
+        'wallpaper:Wallpapers'
+        'theme:Material You colours (matugen)'
+        'appearance:Theme, icons and light/dark mode'
+        'night:GNOME night light'
+        'keyboard:Keyboard layouts'
+        'performance:Animations and performance mode'
+        'session:Whether a logout is waiting'
+        'extensions:Enable or disable shell extensions'
+        'waydroid:Android apps (Waydroid)'
+        'tour:Open the guided setup again'
+        'notes:Markdown notebook'
+        'calculator:Calculator, history and conversions'
+        'clocks:World clocks, timer and stopwatch'
+        'webapps:Turn a website into an app entry'
+        'doctor:Check the theme and the shell'
+        'diag:Write a read-only support report'
+        'shortcuts:Keyboard shortcuts, paged and searchable'
+        'material:Open the GTK4 appearance app'
+        'centre:Open the Control Centre'
+        'news:What changed in this image'
+        'gdm:Login screen wallpaper'
+        'version:Print the Cerasus release'
+        'help:Show the help'
+    )
+
+    if (( CURRENT == 2 )); then
+        _describe 'command' commands
+        return
+    fi
+
+    case "${words[2]}" in
+        wallpaper)
+            subcommands=(
+                'list:List the shipped wallpapers'
+                'current:Print the wallpaper in use'
+                'set:Set one by name or path'
+                'next:Next wallpaper'
+                'random:Random wallpaper'
+                'default:Restore the shipped wallpaper'
+            )
+            if (( CURRENT == 3 )); then
+                _describe 'subcommand' subcommands
+            elif [[ "${words[3]}" == set ]]; then
+                _files
+                _cherry_wallpapers
+            fi
+            ;;
+        theme)
+            subcommands=(
+                'apply:Recolour from the wallpaper'
+                'color:Recolour from one colour'
+                'preset:Apply a shipped palette'
+                'layout:Change the top bar layout'
+                'shell:The GNOME Shell theme (Slate, Material)'
+                'mode:Dark, light or auto'
+                'scheme:matugen scheme'
+                'update:Refresh the user theme copy'
+                'contrast:Measure secondary text contrast'
+            )
+            if (( CURRENT == 3 )); then
+                _describe 'subcommand' subcommands
+                return
+            fi
+            case "${words[3]}" in
+                preset) compadd -a presets ;;
+                layout) compadd -a layouts ;;
+                shell) compadd Cerasus-Slate Cerasus-Slate-Light Material-Gnome ;;
+                mode) compadd dark light auto toggle ;;
+                scheme) compadd tonal-spot vibrant expressive content fidelity monochrome neutral rainbow fruit-salad ;;
+                apply | color) _files ;;
+            esac
+            ;;
+        appearance)
+            if (( CURRENT == 3 )); then
+                compadd show mode theme icons layout reset
+            elif [[ "${words[3]}" == mode ]]; then
+                compadd dark light toggle
+            elif [[ "${words[3]}" == theme || "${words[3]}" == icons ]]; then
+                compadd list set
+            elif [[ "${words[3]}" == layout || "${words[3]}" == desktop ]]; then
+                compadd gnome macos windows android reset
+            fi
+            ;;
+        night)
+            compadd on off toggle set show
+            ;;
+        keyboard)
+            if (( CURRENT == 3 )); then
+                compadd show list set reset
+            elif [[ "${words[3]}" == set ]]; then
+                compadd ${(f)"$(localectl list-x11-keymap-layouts 2>/dev/null)"}
+            fi
+            ;;
+        performance)
+            compadd on off status
+            ;;
+        session)
+            compadd status reload logout
+            ;;
+        extensions)
+            if (( CURRENT == 3 )); then
+                compadd list enable disable toggle
+            else
+                compadd user-theme dash-to-dock appindicator caffeine just-perfection
+            fi
+            ;;
+        waydroid)
+            compadd status setup start stop ui diagnose
+            ;;
+        gdm)
+            compadd apply status reset help
+            ;;
+        diag | report | support)
+            _arguments \
+                '(-s --stdout)'{-s,--stdout}'[Print the report instead of writing a file]' \
+                '(-o --output)'{-o,--output}'[Write the report to this file]:file:_files' \
+                '(-h --help)'{-h,--help}'[Show the help]'
+            ;;
+        keybinds | shortcuts | keys | shortcut)
+            _arguments \
+                '(-s --search)'{-s,--search}'[Only lines that mention this word]:word:' \
+                '(-h --help)'{-h,--help}'[Show the help]'
+            ;;
+    esac
+}
+
+_cherry "$@"

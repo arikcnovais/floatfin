@@ -47,4 +47,4 @@ rm -f /etc/profile.d/ublue-motd.sh
 rm -f /usr/bin/ublue-motd
 rm -f /usr/bin/umotd
 
-echo "Floatfin background-service cleanup complete."
+echo "Cerasus background-service cleanup complete."

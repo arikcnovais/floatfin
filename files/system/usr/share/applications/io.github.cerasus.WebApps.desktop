@@ -1,0 +1,16 @@
+[Desktop Entry]
+Type=Application
+Name=Web Apps
+Name[pt_BR]=Aplicações web
+Name[es]=Aplicaciones web
+Name[ja]=ウェブアプリ
+Name[ru]=Веб-приложения
+Name[uk]=Вебзастосунки
+GenericName=Web App Manager
+Comment=Turn a website into an application in the app grid
+Exec=cherry-webapps
+Icon=io.github.cerasus.WebApps
+Terminal=false
+Categories=Network;GTK;
+Keywords=webapp;web app;website;pwa;launcher;create;
+StartupNotify=true

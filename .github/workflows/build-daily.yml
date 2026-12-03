@@ -31,9 +31,9 @@ jobs:
         recipe:
           # stable and latest both track Fedora 44 and move daily; the MacBook
           # variant is the latest channel plus the Broadcom and camera drivers.
-          - floatfin-stable.yml
-          - floatfin-latest.yml
-          - floatfin-macbook.yml
+          - cerasus-stable.yml
+          - cerasus-latest.yml
+          - cerasus-macbook.yml
     steps:
       # the build is fully handled by the reusable github action
       - name: Build Custom Image

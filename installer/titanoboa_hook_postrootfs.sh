@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Adapted from the titanoboa / Universal Blue live ISO examples.
 #
-# Prepares the Floatfin payload to boot as a live installer: adds Anaconda,
-# installs the Floatfin container through ostreecontainer, and trims services
+# Prepares the Cerasus payload to boot as a live installer: adds Anaconda,
+# installs the Cerasus container through ostreecontainer, and trims services
 # that should not run from the live session.
 
 set -exo pipefail
@@ -22,7 +22,7 @@ mkdir -p /var/lib/rpm-state # Needed for Anaconda Web UI
 # anaconda.conf), so automatic partitioning creates standard partitions.
 # Users can still choose LVM, Btrfs, or a custom layout in the storage spoke.
 mkdir -p /etc/anaconda/conf.d
-cat >/etc/anaconda/conf.d/99-floatfin-partitioning.conf <<EOF
+cat >/etc/anaconda/conf.d/99-cerasus-partitioning.conf <<EOF
 [Storage]
 default_scheme = PLAIN
 EOF
@@ -31,7 +31,7 @@ EOF
 dnf install -qy --setopt=install_weak_deps=0 qrencode yad
 
 # Variables
-imageref="${PAYLOAD_IMAGEREF:-$(podman images --format '{{ index .Names 0 }}\n' 'floatfin*' | head -1)}"
+imageref="${PAYLOAD_IMAGEREF:-$(podman images --format '{{ index .Names 0 }}\n' 'cerasus*' | head -1)}"
 imageref="${imageref##*://}"
 imageref="${imageref%%:*}"
 imagetag="${PAYLOAD_IMAGETAG:-$(podman images --format '{{ .Tag }}\n' "$imageref" | head -1)}"
@@ -41,16 +41,16 @@ imagetag="${imagetag##*:}"
 : ${VARIANT_ID:=$ID}
 
 if [[ -n "${VERSION_CODENAME:-}" ]]; then
-    echo "Floatfin release $VERSION_ID ($VERSION_CODENAME)" >/etc/system-release
+    echo "Cerasus release $VERSION_ID ($VERSION_CODENAME)" >/etc/system-release
 else
-    echo "Floatfin release $VERSION_ID" >/etc/system-release
+    echo "Cerasus release $VERSION_ID" >/etc/system-release
 fi
 
 # Default Kickstart
 cat <<EOF >>/usr/share/anaconda/interactive-defaults.ks
 
 # Check if there is a bitlocker partition and ask the user to disable it
-%pre --erroronfail --log=/tmp/floatfin_detect_bitlocker.log
+%pre --erroronfail --log=/tmp/cerasus_detect_bitlocker.log
 DOCS_QR=/tmp/detect_bitlocker_qr.png
 IS_BITLOCKER=\$(lsblk -o FSTYPE --json | jq '.blockdevices | map(select(.fstype == "BitLocker")) | . != []')
 { WARNING_MSG="\$(</dev/stdin)"; } << 'WARNINGEOF'
@@ -91,14 +91,14 @@ rm -rf /mnt/sysroot/boot/efi/EFI/fedora
 %end
 
 # Relabel the boot partition so rescue entries can find it
-%pre-install --erroronfail --log=/tmp/floatfin_repartitioning.log
+%pre-install --erroronfail --log=/tmp/cerasus_repartitioning.log
 set -x
 xboot_dev=\$(findmnt -o SOURCE --nofsroot --noheadings -f --target /mnt/sysroot/boot)
 if [[ -z \$xboot_dev ]]; then
   echo "ERROR: xboot_dev not found"
   exit 1
 fi
-e2label "\$xboot_dev" "floatfin_xboot"
+e2label "\$xboot_dev" "cerasus_xboot"
 %end
 
 # Open a dialog with the installation logs
@@ -109,19 +109,19 @@ run0 --user=liveuser yad \
     --no-buttons \
     --width=600 \
     --height=400 \
-    --text="An error occurred while installing Floatfin. Please report this issue to the developers." \
+    --text="An error occurred while installing Cerasus. Please report this issue to the developers." \
     < /tmp/anaconda.log
 %end
 
 ostreecontainer --url=$imageref:$imagetag --transport=containers-storage --no-signature-verification
-%include /usr/share/anaconda/post-scripts/floatfin-install-configure-upgrade.ks
+%include /usr/share/anaconda/post-scripts/cerasus-install-configure-upgrade.ks
 EOF
 
 mkdir -p /usr/share/anaconda/post-scripts
 
-# Switch to the Floatfin container image on disk
-cat <<EOF >/usr/share/anaconda/post-scripts/floatfin-install-configure-upgrade.ks
-%post --erroronfail --log=/tmp/floatfin_bootc-switch.log
+# Switch to the Cerasus container image on disk
+cat <<EOF >/usr/share/anaconda/post-scripts/cerasus-install-configure-upgrade.ks
+%post --erroronfail --log=/tmp/cerasus_bootc-switch.log
 bootc switch --mutate-in-place --enforce-container-sigpolicy --transport registry $imageref:$imagetag
 %end
 EOF
@@ -156,7 +156,7 @@ EOF
 
 ### Desktop-environment specific tweaks ###
 
-# Floatfin ships GNOME only. Keep the variable so the livesys configuration is
+# Cerasus ships GNOME only. Keep the variable so the livesys configuration is
 # explicit and cannot be inferred incorrectly from a future session file.
 desktop_env=gnome
 

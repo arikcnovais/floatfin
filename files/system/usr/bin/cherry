@@ -1,0 +1,2273 @@
+#!/usr/bin/bash
+# cherry: the small Cerasus command for an immutable GNOME desktop.
+#
+# It changes things that belong to the user (wallpaper, colours, light/dark,
+# keyboard, night light, animations) and leaves system work to bootc,
+# rpm-ostree, systemctl, gsettings and GNOME itself.
+#
+#   cherry wallpaper list|current|set|next|random|default
+#   cherry theme apply [image]     recolour everything from a wallpaper
+#   cherry theme apply light|dark  same wallpaper, forced mode
+#   cherry theme color <#RRGGBB>   recolour everything from one colour
+#   cherry theme preset [name]     apply a shipped palette
+#   cherry theme apply preset      same as above
+#   cherry theme layout [name]     change the GNOME Shell top bar style
+#   cherry theme mode dark|light|auto
+#   cherry theme scheme <type>     matugen scheme (tonal-spot, vibrant...)
+#   cherry theme update            refresh ~/.themes from the image copy
+#   cherry appearance show|mode|theme|icons|fonts|layout|reset
+#   cherry night on|off|set|show
+#   cherry keyboard show|list|set|reset
+#   cherry performance on|off|status
+#   cherry doctor                  check the theme, shell and extensions
+#   cherry diag                    write a read-only support report
+#   cherry shortcuts [word]        the keyboard shortcut sheet
+#   cherry material                the same things as a GTK4 window
+
+set -euo pipefail
+
+WALLPAPER_DIR="${CHERRY_WALLPAPER_DIR:-/usr/share/backgrounds/cerasus}"
+DEFAULT_WALLPAPER="$WALLPAPER_DIR/minimal-lake-vector-art.jpg"
+SYSTEM_THEME="${CHERRY_SYSTEM_THEME:-/usr/share/themes/Material-Gnome}"
+USER_THEME="${CHERRY_USER_THEME:-$HOME/.themes/Material-Gnome}"
+CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/cerasus"
+STATE_FILE="$CONFIG_DIR/settings.conf"
+MATUGEN_CONFIG="${CHERRY_MATUGEN_CONFIG:-/usr/share/cerasus/matugen.toml}"
+GTK4_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/gtk-4.0"
+GRESOURCE_FILE="${CHERRY_GRESOURCE:-/usr/share/gnome-shell/gnome-shell-theme.gresource}"
+KEYBINDS_FILE="${CHERRY_KEYBINDS:-/usr/share/cerasus/keybinds.txt}"
+SHELL_THEME_NAME="${CHERRY_SHELL_THEME:-Material-Gnome}"
+NIGHT_TEMP_MIN=1700
+NIGHT_TEMP_MAX=6500
+
+die() {
+    printf 'cherry: %s\n' "$*" >&2
+    exit 1
+}
+
+state_get() {
+    local key="$1" value=""
+
+    if [[ -r "$STATE_FILE" ]]; then
+        value="$(sed -n "s/^${key}=//p" "$STATE_FILE" | tail -n 1)"
+    fi
+    printf '%s\n' "$value"
+}
+
+state_set() {
+    local key="$1" value="$2" tmp
+
+    mkdir -p "$CONFIG_DIR"
+    tmp="$(mktemp "$CONFIG_DIR/.cerasus.XXXXXX")"
+    if [[ -r "$STATE_FILE" ]]; then
+        grep -v "^${key}=" "$STATE_FILE" >"$tmp" || true
+    fi
+    printf '%s=%s\n' "$key" "$value" >>"$tmp"
+    sort -o "$tmp" "$tmp"
+    mv -f "$tmp" "$STATE_FILE"
+}
+
+state_unset() {
+    local key="$1" tmp
+
+    [[ -r "$STATE_FILE" ]] || return 0
+    tmp="$(mktemp "$CONFIG_DIR/.cerasus.XXXXXX")"
+    grep -v "^${key}=" "$STATE_FILE" >"$tmp" || true
+    mv -f "$tmp" "$STATE_FILE"
+}
+
+# Shell-affecting changes are marked here so the CLI, the appearance app and
+# the Control Centre can all say the same thing: GTK is already new, the panel
+# needs a new session. The per-login session-refresh service clears the mark.
+pending_set() {
+    local reason="${1:-shell}"
+    state_set pending_restart "$reason"
+    state_set pending_since "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+}
+
+pending_clear() {
+    state_unset pending_restart
+    state_unset pending_since
+}
+
+pending_reason() {
+    state_get pending_restart
+}
+
+pending_notice() {
+    local reason
+
+    reason="$(pending_reason)"
+    [[ -n "$reason" ]] || return 0
+    printf '\n'
+    printf '  Log out once to finish: %s\n' "$reason"
+    printf '  GTK apps already use the new colours. GNOME Shell on Wayland can\n'
+    printf '  only pick up a new stylesheet in a fresh session.\n'
+    printf '\n'
+    printf '  cherry session logout    log out now (save your work first)\n'
+    printf '  cherry session status    show what is still waiting\n'
+    printf '  This note disappears on its own after your next login.\n'
+}
+
+usage() {
+    cat <<'EOF'
+Usage: cherry <command> [arguments]
+
+New here? These four answer most first questions:
+  cherry tour           Guided setup: wallpaper, colours, layout, apps
+  cherry shortcuts      The keyboard shortcut sheet, paged and searchable
+  cherry doctor         Check the theme, the shell and the extensions
+  cherry centre         Updates, firewall, Flatpaks, services and the guide
+
+Appearance
+  theme apply [image]     Recolour GTK3, GTK4 and the shell from a wallpaper
+                          (light or dark applies the current wallpaper in that mode)
+  theme color <#RRGGBB>   Recolour from one colour instead of a wallpaper
+  theme preset [name]     Apply a shipped palette; without a name, list them
+  theme layout [name]     Change the top bar style; without a name, list them
+  theme shell [name]      The GNOME Shell theme (Material-Gnome, Cerasus-Slate
+                          or Cerasus-Slate-Light); no name lists them
+  theme accent [show|apply|set <name|#RRGGBB>]
+                          Follow the GNOME accent colour, or set one
+  theme ensure            Generate the first palette if nothing is chosen yet
+  theme mode <mode>       dark, light or auto (follows the system)
+  theme scheme <type>     matugen scheme: tonal-spot (default), vibrant,
+                          expressive, content, fidelity, monochrome, neutral
+  theme update            Refresh ~/.themes from the image copy
+  theme contrast          Measure secondary text against the surfaces
+  appearance show         Theme, icons and light/dark mode in use
+  appearance mode <m>     dark, light or toggle
+  appearance theme <a>    List or set the GTK theme
+  appearance icons <a>    List or set the icon theme
+  appearance layout [n]   Desktop layout: gnome, macos, windows, tiling,
+                          android, reset. Each shape is an extension switch.
+  appearance fonts [show] The four font slots and the text scale
+  appearance fonts list   Families fontconfig knows
+  appearance fonts set <slot> <family> [size]
+  appearance fonts scale <1.0-2.0>
+  appearance reset        Return to the image defaults
+
+Desktop
+  wallpaper list          List the shipped wallpapers
+  wallpaper current       Print the wallpaper in use
+  wallpaper set <name>    Set one by name or path; --recolour takes its colours too
+  wallpaper next|random   Move through the shipped wallpapers
+  wallpaper default       Restore the shipped default wallpaper
+  night on|off|toggle     GNOME night light
+  night set <kelvin>      Night temperature, 1700-6500
+  night show              Night light settings
+  gdm apply               Use your wallpaper on the GDM login screen
+  gdm status              What the login screen uses now
+  gdm reset               Back to the image default
+  keyboard show           Layouts and options in use
+  keyboard list [text]    Layouts this system knows
+  keyboard set <name>     Set one layout (us, abnt2, de, fr, jp...)
+  keyboard reset          Return to the system default
+
+Performance
+  performance on|off      Disable or enable GNOME animations and effects
+  performance status      What is set now
+
+Session and setup
+  session status          Say whether a logout is waiting
+  session reload          Ask the shell to reload the theme in place
+  session logout          Log out now to finish a shell change
+  extensions              List the extensions Cerasus recommends
+  extensions enable <id>  Enable an extension by UUID or short name
+  extensions disable <id> Disable it
+  tour | setup            Open the guided first-run setup again
+  waydroid status         Android support, firewall and binder state
+  waydroid setup          Configure Waydroid and download its images
+  waydroid start|stop     Start or stop the Android session
+  waydroid diagnose       The same checks as `cherry doctor`
+
+Apps
+  notes                   Markdown notebook, plain files in ~/Documents
+  calculator              Keypad, scientific strip, history and conversions
+  clocks                  World clocks, a timer and a stopwatch
+  webapps                 Turn a website into an app-grid entry
+
+Tools
+  doctor                  Check the theme, the shell, Waydroid and the system
+  diag [--stdout]         Write a read-only support report; --stdout prints it
+                          and --output <file> chooses where the file goes
+  shortcuts [word]        The keyboard shortcut sheet; a word filters the
+                          lines (--search is the same thing)
+  material                Open the GTK4 appearance app (wallpaper, colours,
+                          layout, fonts)
+  centre | control        Open the Cerasus Control Centre
+  news                    What changed in this image
+  version                 Print the Cerasus release
+  help                    Show this help
+
+Colours come from matugen: `theme apply` reads the wallpaper, generates a
+Material 3 palette and renders the theme's GTK3, GTK4 and GNOME Shell
+stylesheets. GTK apps and the session update immediately where GNOME allows
+it; the panel is completed by a logout. Cerasus marks that change and clears
+it automatically on your next login.
+EOF
+}
+
+# Wallpaper
+
+wallpapers() {
+    [[ -d "$WALLPAPER_DIR" ]] || return 0
+    find "$WALLPAPER_DIR" -maxdepth 1 -type f \
+        \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \) \
+        -printf '%f\n' | sort
+}
+
+resolve_wallpaper() {
+    local name="${1:-}" ext
+
+    [[ -n "$name" ]] || die "no wallpaper name given"
+    if [[ -f "$name" ]]; then
+        realpath -- "$name"
+        return 0
+    fi
+    if [[ -f "$WALLPAPER_DIR/$name" ]]; then
+        realpath -- "$WALLPAPER_DIR/$name"
+        return 0
+    fi
+    for ext in jpg jpeg png webp; do
+        if [[ -f "$WALLPAPER_DIR/$name.$ext" ]]; then
+            realpath -- "$WALLPAPER_DIR/$name.$ext"
+            return 0
+        fi
+    done
+    die "no wallpaper named '$name' (try: cherry wallpaper list)"
+}
+
+apply_wallpaper() {
+    local file="$1" uri
+
+    [[ -f "$file" ]] || die "wallpaper not found: $file"
+
+    if command -v gsettings >/dev/null 2>&1; then
+        uri="file://$file"
+        gsettings set org.gnome.desktop.background picture-uri "$uri" || true
+        gsettings set org.gnome.desktop.background picture-uri-dark "$uri" || true
+        gsettings set org.gnome.desktop.screensaver picture-uri "$uri" || true
+    else
+        printf 'cherry: gsettings is missing; the choice was saved only\n' >&2
+    fi
+    state_set wallpaper "$file"
+    printf '%s\n' "$file"
+}
+
+current_wallpaper() {
+    local file
+
+    file="$(state_get wallpaper)"
+    if [[ -z "$file" || ! -f "$file" ]]; then
+        file="$DEFAULT_WALLPAPER"
+    fi
+    printf '%s\n' "$file"
+}
+
+wallpaper_set() {
+    local argument="${1:-}" recolour=0 file
+
+    # Pair a wallpaper with its palette in one step: the accent comes from the
+    # picture you are looking at instead of the previous one.
+    if [[ "$argument" == --recolour || "$argument" == -r ]]; then
+        recolour=1
+        argument="${2:-}"
+    elif [[ "${2:-}" == --recolour || "${2:-}" == -r ]]; then
+        recolour=1
+    fi
+    [[ -n "$argument" ]] || die "usage: cherry wallpaper set <name|path> [--recolour]"
+
+    file="$(resolve_wallpaper "$argument")"
+    apply_wallpaper "$file"
+    if (( recolour )); then
+        theme_apply "$file"
+    fi
+}
+
+wallpaper_next() {
+    local -a files=()
+    local current_file index=-1 i
+
+    mapfile -t files < <(wallpapers)
+    [[ ${#files[@]} -gt 0 ]] || die "no wallpapers in $WALLPAPER_DIR"
+
+    current_file="$(basename -- "$(current_wallpaper)")"
+    for i in "${!files[@]}"; do
+        [[ "${files[$i]}" == "$current_file" ]] && index=$i
+    done
+    index=$(((index + 1) % ${#files[@]}))
+    apply_wallpaper "$WALLPAPER_DIR/${files[$index]}"
+}
+
+wallpaper_random() {
+    local -a files=()
+    local count pick current_file
+
+    mapfile -t files < <(wallpapers)
+    count=${#files[@]}
+    [[ $count -gt 0 ]] || die "no wallpapers in $WALLPAPER_DIR"
+
+    current_file="$(basename -- "$(current_wallpaper)")"
+    pick=$((RANDOM % count))
+    if [[ $count -gt 1 && "${files[$pick]}" == "$current_file" ]]; then
+        pick=$(((pick + 1) % count))
+    fi
+    apply_wallpaper "$WALLPAPER_DIR/${files[$pick]}"
+}
+
+# Theme and colours
+
+ensure_user_theme() {
+    if [[ -e "$USER_THEME/gtk-3.0/gtk.css" ]]; then
+        return 0
+    fi
+    if [[ ! -d "$SYSTEM_THEME" ]]; then
+        die "the Material theme is not installed; this image is incomplete"
+    fi
+    mkdir -p "$HOME/.themes"
+    cp -a "$SYSTEM_THEME" "$USER_THEME"
+    mkdir -p "$GTK4_DIR"
+    local name
+    for name in gtk.css gtk-dark.css colors.css; do
+        if [[ -f "$USER_THEME/gtk-4.0/$name" && ! -e "$GTK4_DIR/$name" ]]; then
+            ln -s "$USER_THEME/gtk-4.0/$name" "$GTK4_DIR/$name"
+        fi
+    done
+}
+
+theme_mode() {
+    local mode="${1:-}"
+
+    case "$mode" in
+        dark | light) ;;
+        auto | default | system) mode=auto ;;
+        toggle)
+            if [[ "$(gsettings get org.gnome.desktop.interface color-scheme 2>/dev/null)" == "'prefer-dark'" ]]; then
+                mode=light
+            else
+                mode=dark
+            fi
+            ;;
+        *) die "usage: cherry theme mode dark|light|auto" ;;
+    esac
+
+    case "$mode" in
+        dark) gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark' ;;
+        light) gsettings set org.gnome.desktop.interface color-scheme 'prefer-light' ;;
+        auto) gsettings set org.gnome.desktop.interface color-scheme 'default' ;;
+    esac
+    state_set mode "$mode"
+    printf 'mode: %s\n' "$mode"
+}
+
+theme_scheme() {
+    local scheme="${1:-}"
+
+    case "$scheme" in
+        tonal-spot | vibrant | expressive | content | fidelity | monochrome | neutral | rainbow | fruit-salad) ;;
+        "") printf '%s\n' "$(state_get scheme)" | grep . || printf 'scheme-tonal-spot\n'; return 0 ;;
+        *) die "unknown scheme '$scheme' (tonal-spot, vibrant, expressive, content, fidelity, monochrome, neutral)" ;;
+    esac
+
+    state_set scheme "scheme-$scheme"
+    printf 'scheme: %s\n' "$scheme"
+}
+
+# Shell themes
+#
+# GNOME loads a custom shell stylesheet only through the User Themes extension,
+# and the extension reads <name>/gnome-shell/gnome-shell.css from a themes
+# directory. Cerasus ships Slate (cold grey) in a dark and a light variant next
+# to Material-Gnome. They are two names rather than one switch because the
+# extension loads one stylesheet per session; the shell itself is the part that
+# cannot follow light/dark on its own.
+theme_shell() {
+    local name="${1:-}" dir current
+
+    case "$name" in
+        "" | list | show)
+            current="$(gsettings get org.gnome.shell.extensions.user-theme name 2>/dev/null | tr -d "'" || true)"
+            printf 'GNOME Shell themes:\n'
+            for dir in /usr/share/themes "$HOME/.themes"; do
+                [[ -d "$dir" ]] || continue
+                find -L "$dir" -type f -path '*/gnome-shell/gnome-shell.css' 2>/dev/null \
+                    | sed 's|/gnome-shell/gnome-shell.css$||; s|^.*/||'
+            done | sort -u | sed 's/^/  /'
+            printf '\nIn use: %s\n' "${current:-the shell default}"
+            printf 'Set one with: cherry theme shell Cerasus-Slate\n'
+            return 0
+            ;;
+        default | none)
+            gsettings set org.gnome.shell.extensions.user-theme name '' 2>/dev/null \
+                || die "could not clear the shell theme"
+            state_unset shell_theme
+            pending_set "the GNOME Shell theme went back to the image default"
+            printf 'Shell theme: the shell default\n'
+            pending_notice
+            return 0
+            ;;
+    esac
+
+    if [[ ! -r "/usr/share/themes/$name/gnome-shell/gnome-shell.css" \
+        && ! -r "$HOME/.themes/$name/gnome-shell/gnome-shell.css" ]]; then
+        die "no shell theme named '$name' (try: cherry theme shell)"
+    fi
+
+    gsettings set org.gnome.shell.extensions.user-theme name "$name" 2>/dev/null \
+        || die "User Themes is not available; the shell keeps its own stylesheet"
+    state_set shell_theme "$name"
+    pending_set "the shell theme is now $name"
+    printf 'Shell theme: %s\n' "$name"
+    pending_notice
+}
+
+reload_shell_theme() {
+    # GNOME reloads the shell stylesheet when the User Themes name changes.
+    # Writing the same value back is a no-op for dconf, so go through 'default'
+    # first: that is what actually makes the shell re-read the stylesheet.
+    # On Wayland the visible panel still needs a logout, which is why every
+    # caller marks the change as pending and says so.
+    local toggled=0 uuid='user-theme@gnome-shell-extensions.gcampax.github.com' theme_name
+
+    # A recolour must not throw away a shell theme the user chose.
+    theme_name="$(state_get shell_theme)"
+    theme_name="${theme_name:-$SHELL_THEME_NAME}"
+
+    if gsettings set org.gnome.shell.extensions.user-theme name 'default' 2>/dev/null; then
+        if gsettings set org.gnome.shell.extensions.user-theme name "$theme_name" 2>/dev/null; then
+            toggled=1
+        fi
+    fi
+
+    # Without dconf (or without the extension's schema) the only other in-session
+    # trigger the shell exposes is unloading the extension. Bounce it only as a
+    # fallback, and only when it is enabled, so a failure cannot leave the user
+    # with no shell theme at all.
+    if (( toggled == 0 )) && command -v gnome-extensions >/dev/null 2>&1; then
+        if gnome-extensions list --enabled 2>/dev/null | grep -qx "$uuid"; then
+            gnome-extensions disable "$uuid" >/dev/null 2>&1 || return 0
+            sleep 0.3
+            gnome-extensions enable "$uuid" >/dev/null 2>&1 || true
+        fi
+    fi
+}
+
+apply_generated_theme() {
+    gsettings set org.gnome.desktop.interface gtk-theme 'Material-Gnome' 2>/dev/null || true
+    reload_shell_theme
+}
+
+theme_apply() {
+    local source="${1:-}" mode scheme
+
+    # Small conveniences so `theme apply light` and `theme apply preset` do
+    # what they look like they should instead of treating the word as a file.
+    case "$source" in
+        light | dark)
+            theme_mode "$source"
+            source=""
+            ;;
+        preset | presets | palette | palettes)
+            shift
+            theme_preset "${1:-}"
+            return 0
+            ;;
+    esac
+
+    command -v matugen >/dev/null 2>&1 \
+        || die "matugen is not installed; try: cherry theme preset"
+    [[ -r "$MATUGEN_CONFIG" ]] || die "missing $MATUGEN_CONFIG"
+
+    ensure_user_theme
+    source="${source:-$(current_wallpaper)}"
+    [[ -f "$source" ]] || die "image not found: $source (for a shipped palette use: cherry theme preset)"
+
+    mode="$(resolve_mode)"
+    scheme="$(state_get scheme)"
+    [[ -n "$scheme" ]] || scheme="scheme-tonal-spot"
+
+    printf 'Generating colours from %s (%s, %s)\n' "$source" "$mode" "$scheme"
+    if ! matugen image "$source" -m "$mode" -t "$scheme" -c "$MATUGEN_CONFIG"; then
+        die "matugen could not generate a palette from that image"
+    fi
+
+    apply_generated_theme
+    state_set palette_source "$source"
+    pending_set "colours generated from $(basename -- "$source")"
+    printf 'Colours applied. GTK apps update now.\n'
+    pending_notice
+}
+
+theme_color() {
+    local color="${1:-}" mode scheme
+
+    [[ "$color" =~ ^#?[0-9a-fA-F]{6}$ ]] || die "usage: cherry theme color <#RRGGBB>"
+    [[ "$color" == \#* ]] || color="#$color"
+    command -v matugen >/dev/null 2>&1 || die "matugen is not installed"
+
+    ensure_user_theme
+    mode="$(resolve_mode)"
+    scheme="$(state_get scheme)"
+    [[ -n "$scheme" ]] || scheme="scheme-tonal-spot"
+
+    matugen color hex "$color" -m "$mode" -t "$scheme" -c "$MATUGEN_CONFIG" \
+        || die "matugen could not generate a palette from $color"
+    apply_generated_theme
+    state_set palette_source "$color"
+    pending_set "colours generated from $color"
+    printf 'Colours applied from %s.\n' "$color"
+    pending_notice
+}
+
+theme_presets() {
+    local dir="$USER_THEME/themes"
+    [[ -d "$dir" ]] || dir="$SYSTEM_THEME/themes"
+    [[ -d "$dir" ]] || return 0
+    find "$dir" -maxdepth 1 -name '*.json' -printf '%f\n' | sed 's/\.json$//' | sort
+}
+
+theme_preset() {
+    local name="${1:-}" file renderer
+
+    if [[ -z "$name" ]]; then
+        printf 'Shipped palettes:\n'
+        theme_presets | sed 's/^/  /'
+        return 0
+    fi
+
+    ensure_user_theme
+    file="$USER_THEME/themes/$name.json"
+    [[ -f "$file" ]] || file="$SYSTEM_THEME/themes/$name.json"
+    [[ -f "$file" ]] || die "no preset named '$name' (try: cherry theme preset)"
+
+    renderer="$USER_THEME/scripts/apply-theme.py"
+    [[ -r "$renderer" ]] || renderer="$SYSTEM_THEME/scripts/apply-theme.py"
+    [[ -r "$renderer" ]] || die "the theme's apply-theme.py is missing"
+
+    python3 "$renderer" "$file" || die "the preset could not be rendered"
+    # apply-theme.py writes relative to the theme it lives in, which is the
+    # user copy here.
+    apply_generated_theme
+    state_set preset "$name"
+    state_set palette_source "preset:$name"
+    pending_set "preset $name applied"
+    printf 'Preset %s applied.\n' "$name"
+    pending_notice
+}
+
+theme_layouts() {
+    local dir="$USER_THEME/gnome-shell/layouts"
+    [[ -d "$dir" ]] || dir="$SYSTEM_THEME/gnome-shell/layouts"
+    [[ -d "$dir" ]] || return 0
+    find "$dir" -maxdepth 1 -name '*.css' -printf '%f\n' \
+        | sed 's/\.css$//' | grep -v '^active-layout$' | sort
+}
+
+theme_layout() {
+    local name="${1:-}" dir source
+
+    if [[ -z "$name" ]]; then
+        printf 'Top bar layouts:\n'
+        theme_layouts | sed 's/^/  /'
+        return 0
+    fi
+
+    ensure_user_theme
+    dir="$USER_THEME/gnome-shell"
+    source="$dir/layouts/$name.css"
+    [[ -f "$source" ]] || die "no layout named '$name' (try: cherry theme layout)"
+    cp -f "$source" "$dir/layouts/active-layout.css"
+    reload_shell_theme
+    state_set layout "$name"
+    pending_set "top bar layout $name"
+    printf 'layout: %s applied.\n' "$name"
+    pending_notice
+}
+
+theme_update() {
+    [[ -d "$SYSTEM_THEME" ]] || die "the Material theme is not installed"
+    mkdir -p "$HOME/.themes"
+    rm -rf "${USER_THEME:?}"
+    cp -a "$SYSTEM_THEME" "$USER_THEME"
+    mkdir -p "$GTK4_DIR"
+    local name
+    for name in gtk.css gtk-dark.css colors.css; do
+        [[ -f "$USER_THEME/gtk-4.0/$name" ]] || continue
+        ln -sfn "$USER_THEME/gtk-4.0/$name" "$GTK4_DIR/$name"
+    done
+    pending_set "the user theme was refreshed from the image"
+    printf 'Theme refreshed from %s. Your colours were replaced with the shipped palette.\n' "$SYSTEM_THEME"
+    pending_notice
+}
+
+# Contrast
+#
+# The palette is generated, so a wallpaper with a very dark or very soft source
+# colour can push secondary text below a readable ratio. This measures the
+# tokens the theme actually wrote, in every palette block it found, so a muted
+# label can be judged at low screen brightness instead of guessed at.
+theme_contrast() {
+    local mode="${1:-}" file
+
+    case "$mode" in
+        "" | --strict | --brief) ;;
+        *) die "usage: cherry theme contrast [--strict|--brief]" ;;
+    esac
+
+    file="$USER_THEME/gtk-4.0/colors.css"
+    [[ -r "$file" ]] || file="$SYSTEM_THEME/gtk-4.0/colors.css"
+    [[ -r "$file" ]] || die "no colors.css found; run: cherry theme update"
+
+    python3 - "$file" "$mode" <<'PY'
+import re
+import sys
+
+path, mode = sys.argv[1], sys.argv[2]
+
+VARIABLE = re.compile(r"--([A-Za-z0-9_-]+)\s*:\s*([^;]+);")
+DEFINE = re.compile(r"@define-color\s+([A-Za-z0-9_-]+)\s+([^;]+);")
+RGB = re.compile(r"rgb\(\s*(\d{1,3})\s*[ ,]\s*(\d{1,3})\s*[ ,]\s*(\d{1,3})")
+HEX = re.compile(r"^#([0-9a-f]{6})(?:[0-9a-f]{2})?$")
+
+
+def parse(raw):
+    value = raw.strip().lower()
+    match = HEX.match(value)
+    if match:
+        digits = match.group(1)
+        return tuple(int(digits[i:i + 2], 16) / 255 for i in (0, 2, 4))
+    match = RGB.search(value)
+    if match and all(0 <= int(part) <= 255 for part in match.groups()):
+        return tuple(int(part) / 255 for part in match.groups())
+    return None
+
+
+def linear(channel):
+    return channel / 12.92 if channel <= 0.04045 else ((channel + 0.055) / 1.055) ** 2.4
+
+
+def luminance(colour):
+    red, green, blue = (linear(channel) for channel in colour)
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue
+
+
+def ratio(foreground, background):
+    first, second = luminance(foreground), luminance(background)
+    high, low = max(first, second), min(first, second)
+    return (high + 0.05) / (low + 0.05)
+
+
+# The theme writes one block per colour scheme, so remember which block each
+# token came from. A token outside any block is reported on its own.
+palettes = {}
+current = "default"
+try:
+    source = open(path, encoding="utf-8", errors="replace").read()
+except OSError as error:
+    raise SystemExit(f"cherry: cannot read {path}: {error}")
+
+for line in source.splitlines():
+    stripped = line.strip()
+    if stripped.startswith("/*") and stripped.endswith("*/"):
+        continue
+    lowered = stripped.lower()
+    if "prefer-dark" in lowered or "gtk-dark" in lowered or re.search(r"\.dark\b", lowered):
+        current = "dark"
+    elif "prefer-light" in lowered or re.search(r"\.light\b", lowered):
+        current = "light"
+
+    tokens = palettes.setdefault(current, {})
+    for match in VARIABLE.finditer(line):
+        colour = parse(match.group(2))
+        if colour:
+            tokens[match.group(1).replace("_", "-").lower()] = colour
+    for match in DEFINE.finditer(line):
+        colour = parse(match.group(2))
+        if colour:
+            tokens[match.group(1).replace("_", "-").lower()] = colour
+
+# Foreground, background, minimum ratio, what it is used for.
+CHECKS = (
+    ("on-surface", ("surface",), 4.5, "body text"),
+    ("on-surface-variant", ("surface",), 4.5, "secondary labels"),
+    ("on-surface-variant", ("surface-container", "surface-container-low",
+                            "surface-variant", "surface"), 4.5,
+     "labels on cards and rows"),
+    ("outline", ("surface",), 3.0, "dividers and outlines"),
+    ("on-primary", ("primary",), 4.5, "text on the accent colour"),
+)
+
+reported = 0
+problems = []
+measured = []
+for name in ("dark", "light", "default"):
+    tokens = palettes.get(name)
+    if not tokens or not any(key.startswith("surface") for key in tokens):
+        continue
+    rows = []
+    for foreground, backgrounds, minimum, label in CHECKS:
+        if foreground not in tokens:
+            continue
+        background = next((key for key in backgrounds if key in tokens), None)
+        if background is None:
+            continue
+        value = ratio(tokens[foreground], tokens[background])
+        ok = value >= minimum
+        rows.append((ok, value, foreground, background, minimum, label))
+        if not ok:
+            problems.append(f"{name}: {foreground} on {background} {value:.2f}:1")
+    if not rows:
+        continue
+    if mode == "--brief":
+        continue
+    reported += len(rows)
+    measured.append(name)
+    heading = "palette in use" if name == "default" else f"{name} palette"
+    print(f"{heading.capitalize()}  ({path})")
+    for ok, value, foreground, background, minimum, label in rows:
+        state = "ok " if ok else "LOW"
+        print(f"  {state}  {value:5.2f}:1  {foreground} on {background}")
+        print(f"         {label}; the target is {minimum:.1f}:1")
+    print()
+
+if mode == "--brief":
+    for problem in problems:
+        print(problem)
+    raise SystemExit(1 if problems else 0)
+
+if reported == 0:
+    print(f"No colour tokens found in {path}.")
+    print("The theme may not name its colours as CSS variables; nothing to measure.")
+    raise SystemExit(0)
+
+if problems:
+    print("Secondary text below 4.5:1 is hard to read at low brightness.")
+    print("A palette with a lighter surface helps; try the same wallpaper in light")
+    print("mode, a shipped preset, or another scheme:")
+    print("  cherry theme preset")
+    print("  cherry theme scheme fidelity && cherry theme apply")
+    if mode == "--strict":
+        raise SystemExit(1)
+else:
+    print("Every measured text token meets its target.")
+print("GNOME Shell is rendered from the same palette, so its labels follow")
+print("these numbers too.")
+PY
+}
+
+theme() {
+    [[ $# -ge 1 ]] || die "usage: cherry theme apply|color|preset|layout|shell|mode|scheme|update|contrast"
+    case "$1" in
+        apply | from-wallpaper) shift; theme_apply "$@" ;;
+        color | colour) shift; theme_color "${1:-}" ;;
+        preset | presets) shift; theme_preset "${1:-}" ;;
+        layout | layouts) shift; theme_layout "${1:-}" ;;
+        shell | shells) shift; theme_shell "${1:-}" ;;
+        accent | accents) shift; theme_accent "${1:-show}" ;;
+        ensure | first-run) theme_ensure ;;
+        mode) shift; theme_mode "${1:-}" ;;
+        scheme) shift; theme_scheme "${1:-}" ;;
+        update | refresh) theme_update ;;
+        contrast | readability) shift; theme_contrast "${1:-}" ;;
+        *) die "unknown theme command '$1' (try: cherry help)" ;;
+    esac
+}
+
+# Appearance
+
+appearance_show() {
+    printf 'Light/dark: %s\n' "$(gsettings get org.gnome.desktop.interface color-scheme 2>/dev/null || echo unknown)"
+    printf 'GTK theme:  %s\n' "$(gsettings get org.gnome.desktop.interface gtk-theme 2>/dev/null || echo unknown)"
+    printf 'Icons:      %s\n' "$(gsettings get org.gnome.desktop.interface icon-theme 2>/dev/null || echo unknown)"
+    printf 'Shell theme:%s\n' "$(gsettings get org.gnome.shell.extensions.user-theme name 2>/dev/null || echo ' (User Themes unavailable)')"
+    printf 'Layout:     %s\n' "$(state_get desktop_layout)"
+}
+
+appearance_mode() {
+    theme_mode "${1:-}"
+}
+
+appearance_theme() {
+    local action="${1:-list}" name
+
+    case "$action" in
+        list) find /usr/share/themes "$HOME/.themes" -maxdepth 1 -mindepth 1 -type d -printf '%f\n' 2>/dev/null | sort -u ;;
+        set)
+            name="${2:-}"
+            [[ -d "/usr/share/themes/$name" || -d "$HOME/.themes/$name" ]] || die "no theme named '$name'"
+            gsettings set org.gnome.desktop.interface gtk-theme "$name"
+            printf 'GTK theme: %s\n' "$name"
+            ;;
+        *) die "usage: cherry appearance theme list|set <name>" ;;
+    esac
+}
+
+appearance_icons() {
+    local action="${1:-list}" name
+
+    case "$action" in
+        list) find /usr/share/icons "$HOME/.icons" -maxdepth 2 -name index.theme -printf '%h\n' 2>/dev/null | xargs -r -n1 basename | sort -u ;;
+        set)
+            name="${2:-}"
+            [[ -d "/usr/share/icons/$name" || -d "$HOME/.icons/$name" ]] || die "no icon theme named '$name'"
+            gsettings set org.gnome.desktop.interface icon-theme "$name"
+            printf 'icon theme: %s\n' "$name"
+            ;;
+        *) die "usage: cherry appearance icons list|set <name>" ;;
+    esac
+}
+
+appearance_reset() {
+    for key in gtk-theme icon-theme color-scheme; do
+        gsettings reset org.gnome.desktop.interface "$key" 2>/dev/null || true
+    done
+    printf 'Appearance reset to the image defaults.\n'
+}
+
+# Fonts
+#
+# GNOME keeps four font slots and one text scale. They are plain gsettings keys,
+# so the app, the terminal and Refine all edit the same thing; this only adds a
+# name without the quotes and a size check, which is what makes a one-line
+# setting usable from a shell.
+
+fonts_show() {
+    printf 'Interface:  %s\n' "$(gsettings get org.gnome.desktop.interface font-name 2>/dev/null | tr -d "'")"
+    printf 'Document:   %s\n' "$(gsettings get org.gnome.desktop.interface document-font-name 2>/dev/null | tr -d "'")"
+    printf 'Monospace:  %s\n' "$(gsettings get org.gnome.desktop.interface monospace-font-name 2>/dev/null | tr -d "'")"
+    printf 'Titlebar:   %s\n' "$(gsettings get org.gnome.desktop.wm.preferences titlebar-font 2>/dev/null | tr -d "'")"
+    printf 'Text scale: %s\n' "$(gsettings get org.gnome.desktop.interface text-scaling-factor 2>/dev/null)"
+}
+
+fonts_list() {
+    local query="${1:-}"
+
+    command -v fc-list >/dev/null 2>&1 || return 0
+    if [[ -n "$query" ]]; then
+        fc-list : family | tr ',' '\n' | sed 's/^ *//; s/ *$//' | sort -u | grep -i -- "$query" || true
+    else
+        fc-list : family | tr ',' '\n' | sed 's/^ *//; s/ *$//' | sort -u
+    fi
+}
+
+fonts_set() {
+    local slot="${1:-}" family="${2:-}" size="${3:-}" schema setting
+
+    [[ -n "$slot" && -n "$family" ]] || die "usage: cherry appearance fonts set <slot> <family> [size]"
+    case "$slot" in
+        interface | ui) schema=org.gnome.desktop.interface; setting=font-name ;;
+        document | doc) schema=org.gnome.desktop.interface; setting=document-font-name ;;
+        monospace | mono | code) schema=org.gnome.desktop.interface; setting=monospace-font-name ;;
+        titlebar | title | wm) schema=org.gnome.desktop.wm.preferences; setting=titlebar-font ;;
+        *) die "unknown font slot '$slot' (interface, document, monospace, titlebar)" ;;
+    esac
+
+    if [[ -z "$size" ]]; then
+        # Keep whatever size the slot already uses instead of forcing a default.
+        size="$(gsettings get "$schema" "$setting" 2>/dev/null | tr -d "'" | awk '{print $NF}')"
+    fi
+    [[ "$size" =~ ^[0-9]+$ ]] || die "the font size has to be a whole number of points"
+
+    gsettings set "$schema" "$setting" "$family $size"
+    printf '%s: %s %s\n' "$slot" "$family" "$size"
+}
+
+fonts_scale() {
+    local factor="${1:-}"
+
+    [[ "$factor" =~ ^[0-9]+([.][0-9]+)?$ ]] || die "usage: cherry appearance fonts scale <1.0-2.0>"
+    gsettings set org.gnome.desktop.interface text-scaling-factor "$factor"
+    printf 'text scale: %s\n' "$factor"
+}
+
+appearance_fonts() {
+    local action="${1:-show}"
+
+    case "$action" in
+        show | status) fonts_show ;;
+        list | families) shift; fonts_list "${1:-}" ;;
+        set) shift; fonts_set "${1:-}" "${2:-}" "${3:-}" ;;
+        scale) shift; fonts_scale "${1:-}" ;;
+        *) die "usage: cherry appearance fonts show|list|set|scale" ;;
+    esac
+}
+
+# Accent colour
+#
+# GNOME 47 and later let the user pick an accent in Settings. Material has to
+# follow that choice instead of the wallpaper, in the mode the session is really
+# showing: the same red is a different tone in light and in dark.
+
+resolve_mode() {
+    local mode
+
+    mode="$(state_get mode)"
+    case "$mode" in
+        light | dark) printf '%s\n' "$mode"; return 0 ;;
+    esac
+    # "auto" or nothing yet: follow the session, not a hardcoded default.
+    if [[ "$(gsettings get org.gnome.desktop.interface color-scheme 2>/dev/null)" == "'prefer-light'" ]]; then
+        printf 'light\n'
+    else
+        printf 'dark\n'
+    fi
+}
+
+gnome_accent() {
+    local value
+
+    value="$(gsettings get org.gnome.desktop.interface accent-color 2>/dev/null || true)"
+    value="${value//\'/}"
+    printf '%s\n' "${value:-default}"
+}
+
+accent_hex() {
+    case "${1,,}" in
+        blue) printf '#3584e4\n' ;;
+        teal) printf '#2190a4\n' ;;
+        green) printf '#3a944a\n' ;;
+        yellow) printf '#c88800\n' ;;
+        orange) printf '#ed5b00\n' ;;
+        red) printf '#e62d42\n' ;;
+        pink) printf '#d56199\n' ;;
+        purple) printf '#9141ac\n' ;;
+        slate) printf '#64707d\n' ;;
+        default | "") printf '\n' ;;
+        \#*) printf '%s\n' "$1" ;;
+        *) return 1 ;;
+    esac
+}
+
+theme_accent() {
+    local action="${1:-show}" accent hex
+
+    accent="$(gnome_accent)"
+    case "$action" in
+        show | status)
+            hex="$(accent_hex "$accent" || true)"
+            printf 'GNOME accent: %s\n' "$accent"
+            if [[ -n "$hex" ]]; then
+                printf 'Palette base:  %s\n' "$hex"
+            else
+                printf 'Palette base:  the wallpaper (the accent is "default")\n'
+            fi
+            printf 'Mode:          %s\n' "$(resolve_mode)"
+            printf 'Source:        %s\n' "$(state_get palette_source)"
+            ;;
+        apply | sync | from-accent)
+            hex="$(accent_hex "$accent" || true)"
+            if [[ -z "$hex" ]]; then
+                theme_apply
+                return 0
+            fi
+            theme_color "$hex"
+            ;;
+        set)
+            shift
+            accent="${1:-}"
+            [[ -n "$accent" ]] || die "usage: cherry theme accent set <blue|teal|green|yellow|orange|red|pink|purple|slate|#RRGGBB>"
+            if [[ "$accent" == \#* ]]; then
+                hex="$accent"
+            else
+                hex="$(accent_hex "$accent")" || die "unknown accent '$accent'"
+                gsettings set org.gnome.desktop.interface accent-color "$accent" 2>/dev/null \
+                    || printf 'This GNOME has no accent-color key; the palette still uses %s.\n' "$hex"
+            fi
+            theme_color "$hex"
+            ;;
+        *) die "usage: cherry theme accent [show|apply|set <name>]" ;;
+    esac
+}
+
+# First login, or a fresh account: nothing has been chosen yet, so the desktop
+# should not be left on bare Adwaita. The shipped palette is the fallback when
+# matugen cannot read the wallpaper.
+theme_ensure() {
+    local first
+
+    [[ -n "$(state_get palette_source)" ]] && return 0
+    if command -v matugen >/dev/null 2>&1 && [[ -f "$(current_wallpaper)" ]]; then
+        theme_apply "$(current_wallpaper)"
+        return 0
+    fi
+    first="$(theme_presets | head -1)"
+    if [[ -n "$first" ]]; then
+        theme_preset "$first"
+    else
+        printf 'No shipped palette found; colours are unchanged.\n' >&2
+    fi
+}
+
+# Desktop layouts
+#
+# One choice that moves the dock and the window buttons into a shape people
+# already know. Every value is an ordinary gsettings key, so Refine or GNOME
+# Settings can still change a single detail afterwards, and this only ever
+# touches the current user.
+DOCK_SCHEMA="org.gnome.shell.extensions.dash-to-dock"
+PANEL_SCHEMA="org.gnome.shell.extensions.dash-to-panel"
+WM_SCHEMA="org.gnome.desktop.wm.preferences"
+DOCK_UUID="dash-to-dock@micxgx.gmail.com"
+PANEL_UUID="dash-to-panel@jderose9.github.com"
+TILING_UUID="tiling-assistant@leleat-on-github"
+
+layout_set() {
+    gsettings set "$DOCK_SCHEMA" "$1" "$2" 2>/dev/null || true
+}
+
+layout_set_independent() {
+    gsettings set "$1" "$2" "$3" 2>/dev/null || true
+}
+
+# Extensions are the layout.
+#
+# Dash to Dock, Dash to Panel and Tiling Assistant all ship turned off: each one
+# draws or claims part of the screen, and two taskbars at once is what makes a
+# "layout" feel broken. Choosing a shape therefore switches the others off. The
+# enabled-extensions list is what a new session reads, so it is edited through
+# python (GVariant arrays are easy to corrupt with sed) and gnome-extensions is
+# called afterwards so the change shows in the running session too.
+shell_extension_state() {
+    local action="$1" uuid="$2"
+
+    python3 - "$action" "$uuid" <<'PYCODE'
+import ast
+import subprocess
+import sys
+
+action, uuid = sys.argv[1], sys.argv[2]
+
+
+def read(key: str) -> list[str]:
+    try:
+        output = subprocess.run(
+            ["gsettings", "get", "org.gnome.shell", key],
+            capture_output=True, text=True, check=False,
+        ).stdout
+        return [str(item) for item in ast.literal_eval(output.strip())]
+    except (ValueError, SyntaxError):
+        return []
+
+
+def write(key: str, values: list[str]) -> None:
+    subprocess.run(
+        ["gsettings", "set", "org.gnome.shell", key,
+         "[" + ", ".join("'" + value + "'" for value in values) + "]"],
+        check=False,
+    )
+
+
+enabled = read("enabled-extensions")
+disabled = read("disabled-extensions")
+if action == "enable":
+    if uuid not in enabled:
+        enabled.append(uuid)
+    disabled = [item for item in disabled if item != uuid]
+    write("disabled-extensions", disabled)
+else:
+    enabled = [item for item in enabled if item != uuid]
+write("enabled-extensions", enabled)
+PYCODE
+
+    if command -v gnome-extensions >/dev/null 2>&1; then
+        gnome-extensions "$action" "$uuid" >/dev/null 2>&1 || true
+    fi
+}
+
+extension_available() {
+    [[ -d "/usr/share/gnome-shell/extensions/$1" ]]
+}
+
+# One shell shape at a time, and a warning instead of a silent half-layout when
+# the package for the chosen shape is not installed.
+shell_layout_dock() {
+    shell_extension_state enable "$DOCK_UUID"
+    shell_extension_state disable "$PANEL_UUID"
+    shell_extension_state disable "$TILING_UUID"
+}
+
+shell_layout_panel() {
+    if ! extension_available "$PANEL_UUID"; then
+        printf 'Dash to Panel is not installed; keeping the dock instead.\n' >&2
+        shell_layout_dock
+        return 1
+    fi
+    shell_extension_state disable "$DOCK_UUID"
+    shell_extension_state enable "$PANEL_UUID"
+    shell_extension_state disable "$TILING_UUID"
+}
+
+shell_layout_tiling() {
+    shell_extension_state enable "$DOCK_UUID"
+    shell_extension_state disable "$PANEL_UUID"
+    if ! extension_available "$TILING_UUID"; then
+        printf 'Tiling Assistant is not installed; the dock and window buttons are still set.\n' >&2
+        return 1
+    fi
+    shell_extension_state enable "$TILING_UUID"
+}
+
+desktop_layout_names() {
+    cat <<'EOF'
+  gnome    A compact bottom dock that hides itself; buttons on the right
+  macos    Dock always visible along the bottom; buttons on the left
+  windows  A full-width taskbar (Dash to Panel), always visible, buttons right
+  tiling   Edge tiling with Tiling Assistant, and a compact dock
+  android  A tall floating dock, no window buttons, larger touch targets
+EOF
+}
+
+desktop_layout_keys() {
+    layout_set show-trash true
+    layout_set show-mounts true
+    layout_set autohide-in-fullscreen true
+    layout_set_independent org.gnome.desktop.interface enable-hot-corners false
+    layout_set_independent "$WM_SCHEMA" button-layout "'appmenu:minimize,maximize,close'"
+}
+
+desktop_layout_apply() {
+    local name="${1:-}"
+
+    case "$name" in
+        "" | list | show)
+            local used
+            used="$(state_get desktop_layout)"
+            printf 'Desktop layouts\n'
+            desktop_layout_names
+            printf '\nIn use: %s\n' "${used:-the image default}"
+            printf '\nSet one with: cherry appearance layout windows\n'
+            return 0
+            ;;
+    esac
+
+    desktop_layout_keys
+    case "$name" in
+        gnome)
+            shell_layout_dock || true
+            layout_set dock-position "'BOTTOM'"
+            layout_set autohide true
+            layout_set intellihide true
+            layout_set extend-height false
+            layout_set always-center-icons true
+            layout_set dash-max-icon-size 48
+            layout_set background-opacity 0.85
+            ;;
+        macos)
+            shell_layout_dock || true
+            layout_set dock-position "'BOTTOM'"
+            layout_set autohide false
+            layout_set intellihide false
+            layout_set extend-height false
+            layout_set always-center-icons true
+            layout_set dash-max-icon-size 56
+            layout_set background-opacity 0.75
+            layout_set_independent "$WM_SCHEMA" button-layout "'close,minimize,maximize:'"
+            ;;
+        windows)
+            # The taskbar is the whole point of this shape: no autohide, full
+            # length, favourites on the left and the tray on the right.
+            shell_layout_panel || true
+            layout_set_independent "$PANEL_SCHEMA" panel-position "'BOTTOM'"
+            layout_set_independent "$PANEL_SCHEMA" panel-size 40
+            layout_set_independent "$PANEL_SCHEMA" intellihide false
+            layout_set_independent "$PANEL_SCHEMA" show-favorites true
+            layout_set_independent "$PANEL_SCHEMA" show-running-apps true
+            layout_set_independent "$PANEL_SCHEMA" group-apps true
+            layout_set_independent "$PANEL_SCHEMA" dot-position "'BOTTOM'"
+            ;;
+        tiling)
+            # Tiling Assistant is the GNOME 51 compatible one: Forge and Pop
+            # Shell stop at 50, so they are not offered.
+            shell_layout_tiling || true
+            layout_set dock-position "'BOTTOM'"
+            layout_set autohide true
+            layout_set intellihide true
+            layout_set extend-height false
+            layout_set always-center-icons true
+            layout_set dash-max-icon-size 44
+            layout_set background-opacity 0.9
+            ;;
+        android)
+            shell_layout_dock || true
+            layout_set dock-position "'BOTTOM'"
+            layout_set autohide true
+            layout_set intellihide true
+            layout_set extend-height false
+            layout_set always-center-icons true
+            layout_set dash-max-icon-size 64
+            layout_set background-opacity 0.95
+            layout_set_independent "$WM_SCHEMA" button-layout "':'"
+            layout_set_independent org.gnome.desktop.interface cursor-size 32
+            ;;
+        reset | default)
+            shell_layout_dock || true
+            for key in dock-position autohide intellihide extend-height \
+                always-center-icons dash-max-icon-size background-opacity \
+                show-apps-at-top show-trash show-mounts autohide-in-fullscreen; do
+                gsettings reset "$DOCK_SCHEMA" "$key" 2>/dev/null || true
+            done
+            gsettings reset "$WM_SCHEMA" button-layout 2>/dev/null || true
+            gsettings reset org.gnome.desktop.interface enable-hot-corners 2>/dev/null || true
+            gsettings reset org.gnome.desktop.interface cursor-size 2>/dev/null || true
+            state_unset desktop_layout
+            printf 'Desktop layout reset to the image default.\n'
+            return 0
+            ;;
+        *)
+            die "unknown desktop layout '$name' (try: cherry appearance layout)"
+            ;;
+    esac
+
+    state_set desktop_layout "$name"
+    printf 'Desktop layout: %s\n' "$name"
+    printf 'The dock and the taskbar changed now; window buttons apply to the next window.\n'
+}
+
+appearance() {
+    [[ $# -ge 1 ]] || { appearance_show; return 0; }
+    case "$1" in
+        show | status) appearance_show ;;
+        mode) shift; appearance_mode "${1:-}" ;;
+        theme) shift; appearance_theme "${1:-list}" "${2:-}" ;;
+        icons) shift; appearance_icons "${1:-list}" "${2:-}" ;;
+        layout | layouts | desktop) shift; desktop_layout_apply "${1:-}" ;;
+        fonts) shift; appearance_fonts "${1:-show}" "${2:-}" "${3:-}" "${4:-}" ;;
+        accent) shift; theme_accent "${1:-show}" "${2:-}" ;;
+        reset) appearance_reset ;;
+        *) appearance_show ;;
+    esac
+}
+
+# Login screen
+#
+# GDM has its own account and reads its own dconf database, so the picture has
+# to be copied out of the user's home. The helper does that as root; this only
+# reads the user's wallpaper and passes it along.
+
+gdm_helper() {
+    printf '%s\n' "${CHERRY_GDM_HELPER:-/usr/libexec/cerasus/gdm-wallpaper}"
+}
+
+gdm() {
+    local action="${1:-apply}" helper uri
+
+    case "$action" in
+        help | -h | --help)
+            cat <<'EOF'
+Usage: cherry gdm [apply|status|reset|theme]
+
+  apply    Copy your GNOME wallpaper to the login screen (asks for your password)
+  status   Show what the login screen uses
+  reset    Remove the copy; the image default returns
+  theme    Theme the login screen itself with Material-Gnome and the default
+           wallpaper, the way Zorin OS does (asks for your password).
+           `theme reset` puts the shell's own theme back.
+
+The picture is copied into the gdm account's home, because GDM cannot read a
+user's home directory. Works with both the Fedora `gdm` and Debian `Debian-gdm`
+account layouts.
+EOF
+            return 0
+            ;;
+    esac
+
+    if [[ "$action" == theme ]]; then
+        gdm_theme "${2:-apply}"
+        return 0
+    fi
+
+    helper="$(gdm_helper)"
+    [[ -x "$helper" ]] || die "$helper is missing; this image is incomplete"
+
+    case "$action" in
+        apply | set | on)
+            uri="$(gsettings get org.gnome.desktop.background picture-uri 2>/dev/null || true)"
+            uri="${uri//\'/}"
+            if [[ -z "$uri" ]]; then
+                die "no GNOME wallpaper is set"
+            fi
+            exec pkexec "$helper" apply --uri "$uri"
+            ;;
+        status | show)
+            exec pkexec "$helper" --status
+            ;;
+        reset | off | clear)
+            exec pkexec "$helper" --reset
+            ;;
+        *) die "usage: cherry gdm apply|status|reset|theme" ;;
+    esac
+}
+
+# The login screen's look is the shell's compiled theme rather than a dconf
+# key: GNOME 51 paints the greeter background with a colour, so the picture has
+# to live in the stylesheet. That is a different helper from gdm-wallpaper.
+gdm_theme() {
+    local action="${1:-apply}" helper
+
+    helper="${CHERRY_GDM_THEME_HELPER:-/usr/libexec/cerasus/gdm-theme}"
+    [[ -x "$helper" ]] || die "$helper is missing; this image is incomplete"
+
+    case "$action" in
+        apply | set | on) exec pkexec "$helper" --apply ;;
+        status | show) "$helper" --status ;;
+        reset | off | clear) exec pkexec "$helper" --reset ;;
+        *) die "usage: cherry gdm theme [apply|status|reset]" ;;
+    esac
+}
+
+# Night light
+
+night_enabled() {
+    gsettings get org.gnome.settings-daemon.plugins.color night-light-enabled 2>/dev/null || echo false
+}
+
+night_show() {
+    local enabled temperature
+    enabled="$(night_enabled)"
+    temperature="$(gsettings get org.gnome.settings-daemon.plugins.color night-light-temperature 2>/dev/null || echo 4000)"
+    printf 'night light: %s\n' "$enabled"
+    printf 'temperature: %s\n' "$temperature"
+}
+
+night_switch() {
+    local want="${1:-}"
+
+    case "$want" in
+        on | true) gsettings set org.gnome.settings-daemon.plugins.color night-light-enabled true ;;
+        off | false) gsettings set org.gnome.settings-daemon.plugins.color night-light-enabled false ;;
+        toggle)
+            if [[ "$(night_enabled)" == true ]]; then
+                gsettings set org.gnome.settings-daemon.plugins.color night-light-enabled false
+            else
+                gsettings set org.gnome.settings-daemon.plugins.color night-light-enabled true
+            fi
+            ;;
+        *) die "usage: cherry night on|off|toggle" ;;
+    esac
+    night_show
+}
+
+night_temperature() {
+    local kelvin="${1:-}"
+
+    [[ "$kelvin" =~ ^[0-9]+$ ]] || die "usage: cherry night set <kelvin>  (1700-6500)"
+    if (( kelvin < NIGHT_TEMP_MIN || kelvin > NIGHT_TEMP_MAX )); then
+        die "temperature must be between $NIGHT_TEMP_MIN and $NIGHT_TEMP_MAX"
+    fi
+    gsettings set org.gnome.settings-daemon.plugins.color night-light-temperature "uint32 $kelvin"
+    printf 'night temperature: %sK\n' "$kelvin"
+}
+
+night() {
+    [[ $# -ge 1 ]] || { night_show; return 0; }
+    case "$1" in
+        show | status) night_show ;;
+        on | off | toggle) night_switch "$1" ;;
+        set) shift; night_temperature "${1:-}" ;;
+        *) die "usage: cherry night on|off|toggle|set|show" ;;
+    esac
+}
+
+# Keyboard
+
+keyboard_show() {
+    gsettings get org.gnome.desktop.input-sources sources 2>/dev/null \
+        || printf 'input sources are not readable\n'
+    gsettings get org.gnome.desktop.input-sources xkb-options 2>/dev/null || true
+}
+
+keyboard_set() {
+    local layout="${1:-}"
+
+    [[ -n "$layout" ]] || die "usage: cherry keyboard set <layout>  (us, abnt2, de, fr...)"
+    if command -v localectl >/dev/null 2>&1; then
+        localectl list-x11-keymap-layouts 2>/dev/null | grep -qx "$layout" \
+            || die "unknown layout '$layout' (try: cherry keyboard list)"
+    fi
+    gsettings set org.gnome.desktop.input-sources sources "[('xkb', '$layout')]"
+    printf 'layout: %s\n' "$layout"
+}
+
+keyboard_list() {
+    local filter="${1:-}"
+
+    command -v localectl >/dev/null 2>&1 || die "localectl is missing"
+    if [[ -n "$filter" ]]; then
+        localectl list-x11-keymap-layouts | grep -- "$filter" || true
+    else
+        localectl list-x11-keymap-layouts
+    fi
+}
+
+keyboard_reset() {
+    gsettings reset org.gnome.desktop.input-sources sources 2>/dev/null || true
+    gsettings reset org.gnome.desktop.input-sources xkb-options 2>/dev/null || true
+    printf 'Keyboard reset to the system default.\n'
+}
+
+keyboard() {
+    [[ $# -ge 1 ]] || { keyboard_show; return 0; }
+    case "$1" in
+        show | status) keyboard_show ;;
+        list | ls) shift; keyboard_list "${1:-}" ;;
+        set) shift; keyboard_set "${1:-}" ;;
+        reset) keyboard_reset ;;
+        *) die "usage: cherry keyboard show|list|set|reset" ;;
+    esac
+}
+
+# Performance
+
+performance_enabled() {
+    local value
+    value="$(gsettings get org.gnome.desktop.interface enable-animations 2>/dev/null || echo true)"
+    [[ "$value" == true ]]
+}
+
+performance_set() {
+    local want="${1:-}"
+
+    case "$want" in
+        on | low | performance)
+            gsettings set org.gnome.desktop.interface enable-animations false
+            # Dash to Dock animates even with GTK animations off.
+            gsettings set org.gnome.shell.extensions.dash-to-dock animate-show-apps false 2>/dev/null || true
+            state_set performance on
+            printf 'performance mode: on (animations off, smoother on old GPUs)\n'
+            ;;
+        off | default)
+            gsettings set org.gnome.desktop.interface enable-animations true
+            gsettings set org.gnome.shell.extensions.dash-to-dock animate-show-apps true 2>/dev/null || true
+            state_set performance off
+            printf 'performance mode: off (animations on)\n'
+            ;;
+        status)
+            if performance_enabled; then
+                printf 'animations: on\nperformance mode: off\n'
+            else
+                printf 'animations: off\nperformance mode: on\n'
+            fi
+            ;;
+        *) die "usage: cherry performance on|off|status" ;;
+    esac
+}
+
+# Session
+
+session_status() {
+    local reason since
+
+    reason="$(pending_reason)"
+    since="$(state_get pending_since)"
+    if [[ -z "$reason" ]]; then
+        printf 'session: up to date; no logout is waiting\n'
+        return 0
+    fi
+    printf 'session: logout waiting for %s\n' "$reason"
+    [[ -n "$since" ]] && printf '  marked at %s\n' "$since"
+    printf '  finish with: cherry session logout\n'
+    printf '  or try:      cherry session reload\n'
+}
+
+session_reload() {
+    reload_shell_theme
+    pending_clear
+    printf 'Asked GNOME Shell to reload the Material stylesheet.\n'
+    printf 'If the panel still looks old, log out once: cherry session logout\n'
+}
+
+session_logout() {
+    local answer
+
+    if [[ -t 0 ]]; then
+        read -r -p 'Log out now? Save your work first. [y/N] ' answer || answer=""
+        case "$answer" in
+            y | Y | yes | YES) ;;
+            *) printf 'Cancelled. Run cherry session logout when you are ready.\n'; return 0 ;;
+        esac
+    fi
+    if command -v gnome-session-quit >/dev/null 2>&1; then
+        exec gnome-session-quit --logout --no-prompt
+    fi
+    if [[ -n "${XDG_SESSION_ID:-}" ]] && command -v loginctl >/dev/null 2>&1; then
+        exec loginctl terminate-session "$XDG_SESSION_ID"
+    fi
+    die "could not find gnome-session-quit or loginctl"
+}
+
+session() {
+    [[ $# -ge 1 ]] || { session_status; return 0; }
+    case "$1" in
+        status | show) session_status ;;
+        reload | refresh) session_reload ;;
+        logout | log-out | restart) shift; session_logout ;;
+        *) die "usage: cherry session status|reload|logout" ;;
+    esac
+}
+
+# Extensions
+
+extension_uuid() {
+    case "$1" in
+        user-theme | usertheme | theme)
+            printf '%s\n' 'user-theme@gnome-shell-extensions.gcampax.github.com'
+            ;;
+        appindicator | appindicator-support | tray)
+            printf '%s\n' 'appindicatorsupport@rgcjonas.gmail.com'
+            ;;
+        dash-to-dock | dash | dock)
+            printf '%s\n' 'dash-to-dock@micxgx.gmail.com'
+            ;;
+        caffeine | awake)
+            printf '%s\n' 'caffeine@patapon.info'
+            ;;
+        just-perfection | perfection)
+            printf '%s\n' 'just-perfection-desktop@just-perfection'
+            ;;
+        dash-to-panel | panel | taskbar)
+            printf '%s\n' 'dash-to-panel@jderose9.github.com'
+            ;;
+        tiling | tiling-assistant)
+            printf '%s\n' 'tiling-assistant@leleat-on-github'
+            ;;
+        blur-my-shell | blur)
+            printf '%s\n' 'blur-my-shell@aunetx'
+            ;;
+        vertical-workspaces | workspaces)
+            printf '%s\n' 'vertical-workspaces@G-dH.github.com'
+            ;;
+        *) printf '%s\n' "$1" ;;
+    esac
+}
+
+extensions_installed() {
+    command -v gnome-extensions >/dev/null 2>&1 || return 0
+    gnome-extensions list 2>/dev/null || true
+}
+
+extensions_enabled() {
+    command -v gnome-extensions >/dev/null 2>&1 || return 0
+    gnome-extensions list --enabled 2>/dev/null || true
+}
+
+extensions_show() {
+    local installed enabled uuid title subtitle state
+
+    if ! command -v gnome-extensions >/dev/null 2>&1; then
+        printf 'gnome-extensions is missing; extensions cannot be managed here\n'
+        return 0
+    fi
+    installed="$(extensions_installed)"
+    enabled="$(extensions_enabled)"
+
+    printf 'Recommended extensions\n'
+    while IFS='|' read -r uuid title subtitle; do
+        [[ -n "$uuid" ]] || continue
+        if ! grep -qx "$uuid" <<<"$installed"; then
+            printf '  missing  %-22s %s\n' "$title" "$subtitle"
+        elif grep -qx "$uuid" <<<"$enabled"; then
+            printf '  on       %-22s %s\n' "$title" "$subtitle"
+        else
+            printf '  off      %-22s %s\n' "$title" "$subtitle"
+        fi
+    done <<'EOF'
+user-theme@gnome-shell-extensions.gcampax.github.com|User Themes|Loads the Material shell stylesheet
+appindicatorsupport@rgcjonas.gmail.com|AppIndicator|Tray icons for modern apps
+dash-to-dock@micxgx.gmail.com|Dash to Dock|The Cerasus bottom dock
+caffeine@patapon.info|Caffeine|Keep the screen awake on request
+just-perfection-desktop@just-perfection|Just Perfection|Adjust shell elements
+dash-to-panel@jderose9.github.com|Dash to Panel|The Windows taskbar layout
+tiling-assistant@leleat-on-github|Tiling Assistant|Edge tiling and snap layouts
+blur-my-shell@aunetx|Blur my Shell|Blur the panel and the overview
+vertical-workspaces@G-dH.github.com|Vertical Workspaces|Vertical workspace switcher
+EOF
+
+    state="$(grep -c . <<<"$enabled" || true)"
+    printf '\n%s of the recommended extensions are enabled.\n' "$state"
+    printf 'Change one with: cherry extensions enable|disable <name>\n'
+}
+
+extensions_set() {
+    local action="${1:-}" name="${2:-}" uuid
+
+    [[ -n "$name" ]] || die "usage: cherry extensions enable|disable <uuid-or-name>"
+    command -v gnome-extensions >/dev/null 2>&1 \
+        || die "gnome-extensions is missing; this image is incomplete"
+    uuid="$(extension_uuid "$name")"
+    if ! extensions_installed | grep -qx "$uuid"; then
+        die "'$name' is not installed (try: cherry extensions)"
+    fi
+    case "$action" in
+        enable | on)
+            gnome-extensions enable "$uuid" >/dev/null 2>&1 \
+                || die "GNOME Shell refused to enable $uuid"
+            printf 'extension enabled: %s\n' "$name"
+            ;;
+        disable | off)
+            gnome-extensions disable "$uuid" >/dev/null 2>&1 \
+                || die "GNOME Shell refused to disable $uuid"
+            printf 'extension disabled: %s\n' "$name"
+            ;;
+        toggle)
+            if extensions_enabled | grep -qx "$uuid"; then
+                extensions_set disable "$name"
+            else
+                extensions_set enable "$name"
+            fi
+            ;;
+        *) die "usage: cherry extensions list|enable|disable|toggle <name>" ;;
+    esac
+}
+
+extensions() {
+    [[ $# -ge 1 ]] || { extensions_show; return 0; }
+    case "$1" in
+        list | show | status) extensions_show ;;
+        enable | on | disable | off | toggle) shift; extensions_set "$@" ;;
+        *) die "usage: cherry extensions list|enable|disable|toggle <name>" ;;
+    esac
+}
+
+# Waydroid
+
+waydroid_bin() {
+    command -v waydroid 2>/dev/null || true
+}
+
+waydroid_helper() {
+    printf '%s\n' "${CHERRY_WAYDROID_HELPER:-/usr/libexec/cerasus/waydroid-setup}"
+}
+
+waydroid_binder_state() {
+    if [[ -e /dev/binder || -e /dev/binderfs/binder ]]; then
+        printf 'ready (/dev/binder)\n'
+        return 0
+    fi
+    if lsmod 2>/dev/null | grep -q '^binder_linux'; then
+        printf 'ready (binder_linux loaded)\n'
+        return 0
+    fi
+    if modprobe -n binder_linux >/dev/null 2>&1; then
+        printf 'available but not loaded; setup loads it\n'
+        return 0
+    fi
+    printf 'missing; the kernel needs binder_linux\n'
+    return 1
+}
+
+waydroid_firewall_state() {
+    if ! command -v firewall-cmd >/dev/null 2>&1; then
+        printf 'firewalld is not installed\n'
+        return 0
+    fi
+    if ! systemctl is-active --quiet firewalld 2>/dev/null; then
+        printf 'firewalld is not running\n'
+        return 0
+    fi
+    if firewall-cmd --zone=trusted --query-interface=waydroid0 >/dev/null 2>&1; then
+        printf 'ready (waydroid0 in the trusted zone)\n'
+        return 0
+    fi
+    printf 'waydroid0 is not trusted yet; setup fixes it\n'
+}
+
+waydroid_status() {
+    local binary unit_state active session binder=0
+
+    printf 'Waydroid\n'
+    binary="$(waydroid_bin)"
+    if [[ -z "$binary" ]]; then
+        printf '  note  Waydroid is not installed in this image\n'
+        return 0
+    fi
+    printf '  ok    %s\n' "$binary"
+
+    unit_state="$(systemctl is-enabled waydroid-container.service 2>/dev/null || true)"
+    active="$(systemctl is-active waydroid-container.service 2>/dev/null || true)"
+    printf '  %-4s  container service: %s / %s\n' \
+        "$([[ "$active" == active ]] && printf ok || printf note)" \
+        "${unit_state:-unknown}" "${active:-unknown}"
+
+    session="$(timeout 10 waydroid status 2>/dev/null | tr '\n' ' ' || true)"
+    printf '  %-4s  session: %s\n' \
+        "$([[ "$session" == *RUNNING* ]] && printf ok || printf note)" \
+        "${session:-no answer}"
+
+    if binder="$(waydroid_binder_state)"; then
+        printf '  ok    Android binder: %s\n' "$binder"
+    else
+        printf '  FAIL  Android binder: %s\n' "$binder"
+        return 1
+    fi
+    printf '  note  firewall: %s\n' "$(waydroid_firewall_state)"
+}
+
+waydroid_setup() {
+    local helper assume_yes=0 answer
+
+    case "${1:-}" in
+        -y | --yes | yes) assume_yes=1 ;;
+    esac
+    [[ -n "$(waydroid_bin)" ]] \
+        || die "Waydroid is not installed in this image (the waydroid package was skipped)"
+    helper="$(waydroid_helper)"
+    [[ -x "$helper" ]] || die "$helper is missing; this image is incomplete"
+
+    # Everything that usually fails silently is checked before the download, so
+    # the answer is "your kernel has no binder" rather than a dead Android
+    # window ten minutes later.
+    waydroid_preflight
+
+    if (( assume_yes == 0 )) && [[ -t 0 ]]; then
+        printf '\nThis configures the Waydroid container, trusts the waydroid0 interface\n'
+        printf 'in firewalld and downloads the Android system images (a few GB).\n'
+        read -r -p 'Continue? [y/N] ' answer || answer=""
+        case "$answer" in
+            y | Y | yes | YES) ;;
+            *) printf 'Cancelled. Run cherry waydroid setup when you are ready.\n'; return 0 ;;
+        esac
+    fi
+
+    printf '\nStep 1 of 3: container, binder and firewall\n'
+    pkexec "$helper" configure || die "could not configure Waydroid"
+
+    printf '\nStep 2 of 3: Android system images\n'
+    pkexec "$helper" init || die "could not download or initialise the Android images"
+
+    printf '\nStep 3 of 3: checking the result\n'
+    if waydroid_status; then
+        printf '\nAndroid is ready. Start it with: cherry waydroid start\n'
+        printf 'Open the Android window with: cherry waydroid ui\n'
+    else
+        printf '\nThe setup finished but a check above failed.\n'
+        printf 'If binder is the problem, reboot once and run: cherry waydroid diagnose\n'
+        return 1
+    fi
+}
+
+waydroid_preflight() {
+    local binder firewall available free_gb
+
+    printf 'Android support before setup\n'
+    printf '  ok    waydroid: %s\n' "$(waydroid_bin)"
+
+    if binder="$(waydroid_binder_state)"; then
+        printf '  ok    Android binder: %s\n' "$binder"
+    else
+        printf '  FAIL  Android binder: %s\n' "$binder"
+        printf '        Waydroid cannot run on this kernel; nothing else is worth\n'
+        printf '        downloading until it does.\n'
+        return 0
+    fi
+
+    firewall="$(waydroid_firewall_state)"
+    case "$firewall" in
+        ready*) printf '  ok    firewall: %s\n' "$firewall" ;;
+        *not\ running*)
+            printf '  note  firewall: %s\n' "$firewall"
+            printf '        Android will start but have no network until firewalld runs.\n'
+            printf '        Enable it with: sudo systemctl enable --now firewalld\n'
+            ;;
+        *) printf '  note  firewall: %s\n' "$firewall" ;;
+    esac
+
+    available="$(df -Pk /var 2>/dev/null | awk 'NR == 2 { print $4 }' || true)"
+    if [[ "$available" =~ ^[0-9]+$ ]]; then
+        free_gb=$((available / 1024 / 1024))
+        if (( free_gb < 5 )); then
+            printf '  note  disk: %s GB free on /var; the images need about 5 GB\n' "$free_gb"
+        else
+            printf '  ok    disk: %s GB free on /var\n' "$free_gb"
+        fi
+    fi
+    printf '\n'
+}
+
+waydroid_start() {
+    local binary
+
+    binary="$(waydroid_bin)"
+    [[ -n "$binary" ]] || die "Waydroid is not installed in this image"
+    if timeout 10 "$binary" status 2>/dev/null | grep -q 'RUNNING'; then
+        printf 'Waydroid is already running. Open it with: cherry waydroid ui\n'
+        return 0
+    fi
+    setsid "$binary" session start >/dev/null 2>&1 </dev/null &
+    printf 'Waydroid session starting. Open the Android window with: cherry waydroid ui\n'
+}
+
+waydroid_ui() {
+    local binary
+
+    binary="$(waydroid_bin)"
+    [[ -n "$binary" ]] || die "Waydroid is not installed in this image"
+    exec "$binary" show-full-ui
+}
+
+waydroid_stop() {
+    local binary
+
+    binary="$(waydroid_bin)"
+    [[ -n "$binary" ]] || die "Waydroid is not installed in this image"
+    "$binary" session stop >/dev/null 2>&1 || true
+    printf 'Waydroid session stopped.\n'
+}
+
+waydroid() {
+    [[ $# -ge 1 ]] || { waydroid_status; return 0; }
+    case "$1" in
+        status | show | diagnose | doctor) waydroid_status ;;
+        setup | init | install) shift; waydroid_setup "${1:-}" ;;
+        start | on) waydroid_start ;;
+        stop | off) waydroid_stop ;;
+        ui | open) waydroid_ui ;;
+        *) die "usage: cherry waydroid status|setup|start|stop|ui|diagnose" ;;
+    esac
+}
+
+# Doctor
+
+doctor() {
+    local failures=0 low source
+
+    printf 'Theme\n'
+    for file in "$SYSTEM_THEME/gtk-3.0/gtk.css" "$SYSTEM_THEME/gtk-4.0/gtk.css" \
+        "$SYSTEM_THEME/gnome-shell/gnome-shell.css"; do
+        if [[ -r "$file" ]]; then
+            printf '  ok    %s\n' "$file"
+        else
+            printf '  FAIL  %s is missing\n' "$file"
+            failures=$((failures + 1))
+        fi
+    done
+
+    printf 'User theme\n'
+    if [[ -r "$HOME/.themes/Material-Gnome/gtk-3.0/gtk.css" ]]; then
+        printf '  ok    ~/.themes/Material-Gnome\n'
+    else
+        printf '  note  the user copy is missing; run: cherry theme update\n'
+    fi
+    if [[ -L "$GTK4_DIR/gtk.css" ]]; then
+        printf '  ok    ~/.config/gtk-4.0/gtk.css is linked\n'
+    else
+        printf '  note  ~/.config/gtk-4.0/gtk.css is not linked; run: cherry theme update\n'
+    fi
+
+    printf 'Shell\n'
+    if command -v gnome-shell >/dev/null 2>&1; then
+        printf '  ok    gnome-shell %s\n' "$(gnome-shell --version 2>/dev/null || echo unknown)"
+    else
+        printf '  FAIL  gnome-shell is missing\n'
+        failures=$((failures + 1))
+    fi
+    if [[ "$(gsettings get org.gnome.desktop.interface gtk-theme 2>/dev/null)" == "'Material-Gnome'" ]]; then
+        printf '  ok    GTK theme is Material-Gnome\n'
+    else
+        printf '  note  GTK theme is %s\n' "$(gsettings get org.gnome.desktop.interface gtk-theme 2>/dev/null)"
+    fi
+    if command -v gnome-extensions >/dev/null 2>&1; then
+        local enabled
+        enabled="$(gnome-extensions list --enabled 2>/dev/null | wc -l)"
+        printf '  ok    %s extension(s) enabled\n' "$enabled"
+    fi
+
+    printf 'Colours\n'
+    if command -v matugen >/dev/null 2>&1; then
+        printf '  ok    %s\n' "$(matugen --version 2>/dev/null || echo matugen)"
+    else
+        printf '  FAIL  matugen is missing; only presets work\n'
+        failures=$((failures + 1))
+    fi
+
+    printf 'Session\n'
+    if [[ -n "$(pending_reason)" ]]; then
+        printf '  note  logout waiting: %s\n' "$(pending_reason)"
+        printf '        run: cherry session logout\n'
+    else
+        printf '  ok    no logout is waiting\n'
+    fi
+
+    printf 'Contrast\n'
+    if low="$(theme_contrast --brief 2>/dev/null)"; then
+        printf '  ok    secondary text meets its target in the current palette\n'
+    else
+        printf '  note  low contrast: %s\n' "$(tr '\n' ';' <<<"${low:-unknown}")"
+        printf '        run: cherry theme contrast\n'
+    fi
+
+    printf 'Palette\n'
+    source="$(state_get palette_source)"
+    if [[ -z "$source" ]]; then
+        printf '  note  no palette has been generated; the shipped default is in use\n'
+    elif [[ "$source" == preset:* ]]; then
+        printf '  ok    shipped palette %s\n' "${source#preset:}"
+    elif [[ "$source" == \#* ]]; then
+        printf '  ok    generated from the colour %s\n' "$source"
+    elif [[ "$(basename -- "$source")" == "$(basename -- "$(current_wallpaper)")" ]]; then
+        printf '  ok    generated from the wallpaper in use\n'
+    else
+        printf '  note  the palette came from %s\n' "$(basename -- "$source")"
+        printf '        but the wallpaper is now %s\n' "$(basename -- "$(current_wallpaper)")"
+        printf '        run: cherry theme apply\n'
+    fi
+
+    printf 'Setup\n'
+    if [[ -f "${XDG_CONFIG_HOME:-$HOME/.config}/cerasus/tour.done" ]]; then
+        printf '  ok    the welcome tour has been completed\n'
+    else
+        printf '  note  the welcome tour has not been finished; run: cherry tour\n'
+    fi
+
+    printf 'System\n'
+    if command -v bootc >/dev/null 2>&1; then
+        printf '  ok    bootc is available\n'
+    elif command -v rpm-ostree >/dev/null 2>&1; then
+        printf '  ok    rpm-ostree is available\n'
+    else
+        printf '  note  neither bootc nor rpm-ostree was found\n'
+    fi
+    if command -v firewall-cmd >/dev/null 2>&1; then
+        printf '  note  firewalld is %s\n' "$(systemctl is-active firewalld 2>/dev/null || echo unknown)"
+    else
+        printf '  FAIL  firewalld is missing\n'
+        failures=$((failures + 1))
+    fi
+    if command -v flatpak >/dev/null 2>&1; then
+        printf '  ok    flatpak %s\n' "$(flatpak --version 2>/dev/null || true)"
+    else
+        printf '  note  flatpak is not installed\n'
+    fi
+
+    printf 'Gaming\n'
+    for tool in steam gamemoderun gamescope mangohud; do
+        if command -v "$tool" >/dev/null 2>&1; then
+            printf '  ok    %s\n' "$tool"
+        else
+            printf '  note  %s is not installed\n' "$tool"
+        fi
+    done
+    if command -v flatpak >/dev/null 2>&1; then
+        local apps launcher
+        apps="$(flatpak list --app --columns=application 2>/dev/null || true)"
+        for launcher in com.heroicgameslauncher.hgl net.lutris.Lutris com.usebottles.bottles; do
+            if grep -qx "$launcher" <<<"$apps"; then
+                printf '  ok    %s\n' "$launcher"
+            else
+                printf '  note  %s is not installed yet\n' "$launcher"
+            fi
+        done
+    fi
+
+    if ! waydroid_status; then
+        failures=$((failures + 1))
+    fi
+
+    if (( failures > 0 )); then
+        printf 'cherry: %d problem(s) found\n' "$failures" >&2
+        printf 'Run `cherry diag` to collect the details for a bug report.\n' >&2
+        exit 1
+    fi
+    printf 'Everything Cerasus needs is in place.\n'
+}
+
+# Diagnostics
+#
+# `cherry diag` is the read-only half of support: it never changes anything,
+# it just prints what this machine is running. A beginner can attach the file
+# to a question; a sysadmin can read the same text in a terminal.
+
+diag_heading() {
+    printf '\n== %s ==\n' "$*"
+}
+
+# A label and the command that answers it. Missing tools and empty output are
+# reported in one line each, so the report stays readable without a terminal.
+diag_run() {
+    local label="$1" output
+    shift
+
+    if ! command -v "$1" >/dev/null 2>&1; then
+        printf '%s: not installed\n' "$label"
+        return 0
+    fi
+    printf '%s:\n' "$label"
+    output="$("$@" 2>&1)" || true
+    if [[ -n "$output" ]]; then
+        sed 's/^/  /' <<<"$output"
+    else
+        printf '  nothing to report\n'
+    fi
+}
+
+diag_report() {
+    local pretty="" version_id="" wallpaper="" source=""
+
+    printf 'Cerasus support report\n'
+    printf 'Generated: %s\n' "$(date -Is 2>/dev/null || date)"
+
+    diag_heading "This machine"
+    printf 'host: %s\n' "${HOSTNAME:-$(uname -n)}"
+    printf 'user: %s\n' "${USER:-$(id -un)}"
+    if [[ -r /etc/os-release ]]; then
+        # shellcheck disable=SC1091
+        pretty="$(. /etc/os-release && printf '%s' "${PRETTY_NAME:-}")"
+        # shellcheck disable=SC1091
+        version_id="$(. /etc/os-release && printf '%s' "${VERSION_ID:-}")"
+    fi
+    printf 'image: %s\n' "${pretty:-unknown}"
+    printf 'version: %s\n' "${version_id:-unknown}"
+    diag_run "kernel" uname -r
+    diag_run "uptime" uptime -p
+
+    diag_heading "Deployment"
+    # rpm-ostree's status is readable without root and names the booted and
+    # rollback deployments; bootc only answers for root, so say that instead of
+    # pasting its permission error into the report.
+    if command -v rpm-ostree >/dev/null 2>&1; then
+        diag_run "rpm-ostree status" rpm-ostree status --booted
+    elif command -v bootc >/dev/null 2>&1; then
+        if bootc status >/dev/null 2>&1; then
+            diag_run "bootc status" bootc status
+        else
+            printf 'bootc status: needs root; run: sudo bootc status\n'
+        fi
+    else
+        printf 'neither bootc nor rpm-ostree is installed\n'
+    fi
+
+    diag_heading "Desktop"
+    printf 'session: %s (%s)\n' "${XDG_CURRENT_DESKTOP:-unknown}" "${XDG_SESSION_TYPE:-unknown}"
+    if command -v gsettings >/dev/null 2>&1; then
+        printf 'gtk theme: %s\n' "$(gsettings get org.gnome.desktop.interface gtk-theme 2>/dev/null || echo unknown)"
+        printf 'icon theme: %s\n' "$(gsettings get org.gnome.desktop.interface icon-theme 2>/dev/null || echo unknown)"
+        printf 'colour scheme: %s\n' "$(gsettings get org.gnome.desktop.interface color-scheme 2>/dev/null || echo unknown)"
+    fi
+    wallpaper="$(current_wallpaper 2>/dev/null || true)"
+    printf 'wallpaper: %s\n' "${wallpaper:-unknown}"
+    source="$(state_get palette_source)"
+    printf 'palette: %s\n' "${source:-the shipped default}"
+    if [[ -n "$(pending_reason)" ]]; then
+        printf 'logout waiting: %s\n' "$(pending_reason)"
+    fi
+
+    diag_heading "Login screen"
+    if [[ -r "$GRESOURCE_FILE" ]]; then
+        if command -v gresource >/dev/null 2>&1 \
+            && gresource list "$GRESOURCE_FILE" 2>/dev/null | grep -q '/cerasus-login\.jpg$'; then
+            printf 'themed: yes (the login wallpaper is in the shell theme)\n'
+        else
+            printf 'themed: no (the stock shell theme is in use)\n'
+        fi
+        if [[ -r "$GRESOURCE_FILE.cerasus-orig" ]]; then
+            printf 'backup: %s.cerasus-orig\n' "$GRESOURCE_FILE"
+        else
+            printf 'backup: none (the login theme cannot be reverted)\n'
+        fi
+    else
+        printf 'themed: unknown (%s is missing)\n' "$GRESOURCE_FILE"
+    fi
+
+    diag_heading "Hardware"
+    diag_run "memory" free -h
+    diag_run "disks" lsblk -e7 -o NAME,SIZE,FSTYPE,MOUNTPOINTS
+    printf 'filesystems:\n'
+    df -h / /boot /var 2>/dev/null | sed 's/^/  /' || true
+
+    diag_heading "Graphics"
+    if command -v lspci >/dev/null 2>&1; then
+        lspci -nnk 2>/dev/null | grep -A3 -E 'VGA|3D|Display' | sed 's/^/  /' || true
+    else
+        printf 'lspci: not installed\n'
+    fi
+    printf 'wayland: %s\n' "${WAYLAND_DISPLAY:-no}${DISPLAY:+, X11 display $DISPLAY}"
+
+    diag_heading "Services"
+    diag_run "failed system units" systemctl --failed --no-legend
+    diag_run "failed user units" systemctl --user --failed --no-legend
+    diag_run "firewall" systemctl is-active firewalld
+    diag_run "selinux" getenforce
+    diag_run "earlyoom" systemctl is-active earlyoom
+    diag_run "swap" swapon --show
+    if command -v gnome-extensions >/dev/null 2>&1; then
+        printf 'extensions enabled: %s\n' "$(gnome-extensions list --enabled 2>/dev/null | wc -l | tr -d ' ')"
+    else
+        printf 'gnome-extensions: not installed\n'
+    fi
+
+    diag_heading "Journal (this boot, priority 3 and above)"
+    if ! command -v journalctl >/dev/null 2>&1; then
+        printf 'journalctl: not installed\n'
+    elif journalctl -b -p3 -n 1 --no-pager >/dev/null 2>&1; then
+        journalctl -b -p3 -n 80 --no-pager 2>&1 | sed 's/^/  /' || true
+    else
+        printf 'the journal is not readable for this user; try: sudo journalctl -b -p3\n'
+    fi
+
+    diag_heading "Flatpak"
+    if command -v flatpak >/dev/null 2>&1; then
+        diag_run "version" flatpak --version
+        diag_run "remotes" flatpak remotes --columns=name,url
+        printf 'installed apps: %s\n' "$(flatpak list --app --columns=application 2>/dev/null | wc -l | tr -d ' ')"
+    else
+        printf 'flatpak: not installed\n'
+    fi
+
+    # doctor exits non-zero when it finds problems, and that is expected here.
+    diag_heading "Cerasus checks"
+    ( doctor ) 2>&1 | sed 's/^/  /' || true
+
+    diag_heading "What to do with this"
+    printf 'Nothing on this machine was changed.\n'
+    printf 'Attach the report to a question, or read it with: cherry diag --stdout\n'
+    printf 'For updates, the firewall and the guide: cherry centre\n'
+}
+
+diag() {
+    local mode="file" output="" arg
+
+    while [[ $# -gt 0 ]]; do
+        arg="$1"
+        case "$arg" in
+            --stdout | -s | -) mode="stdout" ;;
+            --output | -o)
+                shift
+                [[ $# -ge 1 ]] || die "usage: cherry diag [--stdout] [--output FILE]"
+                output="$1"
+                mode="file"
+                ;;
+            --output=*) output="${arg#--output=}"; mode="file" ;;
+            -h | --help | help)
+                cat <<'EOF'
+Usage: cherry diag [--stdout] [--output FILE]
+
+Writes a read-only support report: the image and kernel, the deployment, the
+desktop, the login screen, the hardware, failed services, the journal and the
+Cerasus checks. Nothing on the machine is changed.
+
+  (no option)        Write ~/cerasus-diag-<date>.txt and say where it went
+  --stdout, -s       Print the report instead of writing a file
+  --output, -o FILE  Write the report to this file
+EOF
+                return 0
+                ;;
+            *) die "usage: cherry diag [--stdout] [--output FILE]" ;;
+        esac
+        shift
+    done
+
+    if [[ "$mode" == stdout ]]; then
+        diag_report
+        return 0
+    fi
+    if [[ -z "$output" ]]; then
+        output="$HOME/cerasus-diag-$(date +%Y%m%d-%H%M%S).txt"
+    fi
+    mkdir -p "$(dirname -- "$output")"
+    diag_report >"$output"
+    chmod 600 "$output" 2>/dev/null || true
+    printf 'Wrote %s\n' "$output"
+    printf 'It is read-only: nothing on this machine was changed.\n'
+}
+
+# Shortcuts
+#
+# The sheet ships with the image; this only finds it and pages it. A word
+# filters the whole file, so `cherry shortcuts lock` answers the question
+# without opening an editor.
+
+keybinds() {
+    local term=""
+
+    case "${1:-}" in
+        "") ;;
+        -h | --help | help)
+            cat <<'EOF'
+Usage: cherry shortcuts [--search] [word]
+
+Prints the keyboard shortcut sheet, paged when the terminal can do it.
+With a word, only the lines that mention it are printed:
+
+  cherry shortcuts lock
+  cherry shortcuts --search screenshot
+
+The sheet is /usr/share/cerasus/keybinds.txt; CHERRY_KEYBINDS points
+somewhere else.
+EOF
+            return 0
+            ;;
+        --search | -s | search)
+            shift
+            term="$*"
+            [[ -n "$term" ]] || die "usage: cherry shortcuts [--search] [word]"
+            ;;
+        -*) die "usage: cherry shortcuts [--search] [word]" ;;
+        *) term="$*" ;;
+    esac
+
+    [[ -r "$KEYBINDS_FILE" ]] || die "the shortcut sheet is missing: $KEYBINDS_FILE"
+
+    if [[ -n "$term" ]]; then
+        grep -in -- "$term" "$KEYBINDS_FILE" || die "no shortcut mentions '$term'"
+        return 0
+    fi
+    if [[ -t 1 ]] && command -v less >/dev/null 2>&1; then
+        less -R "$KEYBINDS_FILE"
+    else
+        cat "$KEYBINDS_FILE"
+    fi
+}
+
+version() {
+    local pretty="Cerasus"
+    if [[ -r /etc/os-release ]]; then
+        # shellcheck disable=SC1091
+        pretty="$(. /etc/os-release && printf '%s' "${PRETTY_NAME:-Cerasus}")"
+    fi
+    printf '%s\n' "$pretty"
+}
+
+main() {
+    [[ $# -ge 1 ]] || { usage; exit 1; }
+
+    case "$1" in
+        wallpaper | wall) shift
+            case "${1:-}" in
+                list) wallpapers ;;
+                current) current_wallpaper ;;
+                set) shift; wallpaper_set "${1:-}" "${2:-}" ;;
+                next) wallpaper_next ;;
+                random) wallpaper_random ;;
+                default) apply_wallpaper "$DEFAULT_WALLPAPER" ;;
+                *) die "usage: cherry wallpaper list|current|set|next|random|default" ;;
+            esac
+            ;;
+        theme | colors | colours) shift; theme "$@" ;;
+        appearance | look) shift; appearance "$@" ;;
+        night | nightlight) shift; night "$@" ;;
+        keyboard | kb) shift; keyboard "$@" ;;
+        gdm | login-screen | greeter) shift; gdm "${1:-apply}" ;;
+        performance | gaming-mode | fast) shift; performance_set "${1:-status}" ;;
+        session) shift; session "$@" ;;
+        logout) shift; session_logout ;;
+        reload) shift; session_reload ;;
+        extensions | extension | ext) shift; extensions "$@" ;;
+        waydroid | android) shift; waydroid "$@" ;;
+        tour | setup | welcome) shift; exec cherry-tour "$@" ;;
+        doctor | check) doctor ;;
+        diag | report | support) shift; diag "$@" ;;
+        keybinds | shortcuts | keys | shortcut) shift; keybinds "$@" ;;
+        notes | notebook) exec cherry-notes "$@" ;;
+        calculator | calc) exec cherry-calculator "$@" ;;
+        clocks | clock) exec cherry-clocks "$@" ;;
+        webapps | web-apps | web) exec cherry-webapps "$@" ;;
+        material | gui | settings) exec cherry-material "$@" ;;
+        centre | center | control) exec cherry-control-centre "$@" ;;
+        news | changes) exec cherry-news "$@" ;;
+        version | -V | --version) version ;;
+        help | -h | --help) usage ;;
+        *) die "unknown command '$1' (try: cherry help)" ;;
+    esac
+}
+
+main "$@"

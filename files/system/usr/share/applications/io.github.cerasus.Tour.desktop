@@ -1,0 +1,16 @@
+[Desktop Entry]
+Type=Application
+Name=Cerasus Setup
+Name[pt_BR]=Configuração
+Name[es]=Configuración
+Name[ja]=セットアップ
+Name[ru]=Настройка
+Name[uk]=Налаштування
+GenericName=Welcome Tour
+Comment=Set up colours, speed and extensions, and learn how updates work
+Exec=cherry-tour
+Icon=io.github.cerasus.Tour
+Terminal=false
+Categories=System;Settings;GTK;
+Keywords=welcome;tour;setup;first;boot;onboarding;bootc;flatpak;android;waydroid;
+StartupNotify=true

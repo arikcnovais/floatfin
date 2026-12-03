@@ -1,5 +1,5 @@
 # yaml-language-server: $schema=https://schema.blue-build.org/module-stage-list-v1.json
-# Cockpit gives Floatfin a browser-based admin console for storage, networking,
+# Cockpit gives Cerasus a browser-based admin console for storage, networking,
 # containers, virtual machines and SELinux without installing a desktop app.
 modules:
   - type: dnf

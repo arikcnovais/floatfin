@@ -1,6 +1,6 @@
 [Unit]
 Description=Refresh Flatpak remote metadata
-Documentation=https://github.com/arikcnovais/floatfin
+Documentation=https://github.com/floatingskies/cerasus
 After=network-online.target flatpak-system-helper.service
 Wants=network-online.target
 ConditionPathExists=/usr/bin/flatpak

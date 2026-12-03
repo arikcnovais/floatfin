@@ -1,0 +1,36 @@
+# matugen configuration for Material GNOME.
+#
+# matugen renders the theme's own colour templates from one palette, so the
+# GTK3, GTK4/libadwaita and GNOME Shell stylesheets always share colours. This
+# file is used by `cherry theme apply` and by the cherry-material app.
+#
+# The paths are per-user on purpose: the theme is copied to ~/.themes on first
+# login, which lets an unprivileged GTK4 app regenerate colours. The same
+# templates also exist in /usr/share/themes/Material-Gnome for the greeter and
+# for any account that has not logged in yet.
+
+# matugen 4 requires this table even when every field is left at its default.
+# Wallpapers usually contain several candidate colours; pick the most saturated
+# one so a photo does not collapse into a grey palette. The fallback keeps the
+# command useful for nearly monochrome images with no usable source colour.
+[config]
+prefer = "saturation"
+fallback_color = "#4f6f52"
+
+[templates.material_gnome_gtk3]
+input_path = '~/.themes/Material-Gnome/gtk-3.0/colors-template.css'
+output_path = '~/.themes/Material-Gnome/gtk-3.0/colors.css'
+
+[templates.material_gnome_gtk4]
+input_path = '~/.themes/Material-Gnome/gtk-4.0/colors-template.css'
+output_path = '~/.themes/Material-Gnome/gtk-4.0/colors.css'
+
+[templates.material_gnome_shell]
+input_path = '~/.themes/Material-Gnome/gnome-shell/gnome-shell-template.css'
+output_path = '~/.themes/Material-Gnome/gnome-shell/gnome-shell.css'
+
+# The shell stylesheet ends by importing layouts/active-layout.css, so the
+# regenerated file keeps whichever top bar layout is selected.
+[templates.material_gnome_layout]
+input_path = '~/.themes/Material-Gnome/gnome-shell/layout-templates/active-layout.css'
+output_path = '~/.themes/Material-Gnome/gnome-shell/layouts/active-layout.css'

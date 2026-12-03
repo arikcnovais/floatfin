@@ -1,0 +1,154 @@
+## PS1 style boot animation for Cerasus.
+##
+## Derived from MrE8065/PSLinux (https://github.com/MrE8065/PSLinux), which is
+## GPL-3.0-or-later and whose script is based on a template from
+## adi1090x/plymouth-themes. This file and the frames it plays are therefore
+## GPL-3.0-or-later, not Apache-2.0 like the rest of Cerasus: see COPYING and
+## NOTICE in this directory.
+##
+## The picture is upstream's, unchanged. What is different here is only how the
+## film is played, and each change has a reason:
+##
+##   * Frames are loaded when they are due instead of all 220 up front. Upstream
+##     loads every frame and scales each to the screen at start-up, which is 220
+##     x screen pixels of texture: about 0.9 GiB at 1366x768 and 1.7 GiB at
+##     1080p, allocated in the initramfs before the root filesystem exists. The
+##     film plays once, front to back, so one frame at a time is enough.
+##   * The password and question prompts are redrawn per call and cleared when
+##     they go away. Upstream assigns through a NULL array (`bullets[i].sprite`)
+##     and never removes bullets the user has backspaced, so a LUKS prompt could
+##     take the script down mid-boot.
+##   * Prompt text uses Inter, the Cerasus interface font, which the
+##     theme descriptor names so dracut copies it into the initramfs.
+##   * Window.GetWidth()/GetHeight() are called without the stray argument.
+
+// Screen size
+screen.w = Window.GetWidth();
+screen.h = Window.GetHeight();
+screen.half.w = screen.w / 2;
+screen.half.h = screen.h / 2;
+
+// Message
+message = null;
+
+// Question prompt
+question = null;
+answer = null;
+
+// Password prompt
+prompt = null;
+bullet.image = Image.Text("*", 1, 1, 1, 1, "Inter 12", "center");
+
+// Flow
+progress = 0;
+shown = -1;
+
+//--------------------------------- Refresh (Logo animation) --------------------------
+
+# Upstream's film: 220 full-screen pictures, played two refreshes per frame.
+FRAME_COUNT = 220;
+frame_sprite = Sprite();
+
+fun ShowFrame (index) {
+    if (index == shown) return;
+    shown = index;
+    image = Image("frames/progress-" + index + ".png");
+    # A missing frame keeps the last picture on screen instead of clearing the
+    # splash: the build checks the whole set, so this is only a last resort.
+    if (image) frame_sprite.SetImage(image.Scale(screen.w, screen.h));
+}
+
+fun refresh_callback () {
+    frame = Math.Int(progress / 2);
+    if (frame < FRAME_COUNT) {
+        ShowFrame(frame);
+        progress++;
+    } else {
+        ShowFrame(FRAME_COUNT - 1);
+    }
+}
+
+Plymouth.SetRefreshFunction (refresh_callback);
+
+//------------------------------------- Question prompt -------------------------------
+
+fun DisplayQuestionCallback(prompt_text, entry) {
+    if (question) question.SetOpacity(0);
+    if (answer) answer.SetOpacity(0);
+
+    image = Image.Text(prompt_text, 1, 1, 1, 1, "Inter 12", "center");
+    question = Sprite(image);
+    question.SetX(screen.half.w - image.GetWidth() / 2);
+    question.SetY(screen.h - 4 * image.GetHeight());
+
+    if (entry == "") entry = "<answer>";
+    text = Image.Text(entry, 1, 1, 1, 1, "Inter 12", "center");
+    answer = Sprite(text);
+    answer.SetX(screen.half.w - text.GetWidth() / 2);
+    answer.SetY(screen.h - 2 * text.GetHeight());
+}
+Plymouth.SetDisplayQuestionFunction(DisplayQuestionCallback);
+
+//------------------------------------- Password prompt -------------------------------
+
+# The bullets exist once. A sprite per keystroke is what upstream does, and it
+# leaves the backspaced ones on screen because the array is rebuilt empty.
+MAX_BULLETS = 64;
+bullets = [];
+for (i = 0; i < MAX_BULLETS; i++) {
+    bullets[i] = Sprite(bullet.image);
+    bullets[i].SetOpacity(0);
+}
+
+fun HideBullets () {
+    for (i = 0; i < MAX_BULLETS; i++) {
+        bullets[i].SetOpacity(0);
+    }
+}
+
+fun DisplayPasswordCallback(text, bullet_count) {
+    HideBullets();
+    if (question) question.SetOpacity(0);
+    if (answer) answer.SetOpacity(0);
+
+    if (prompt) prompt.SetOpacity(0);
+    image = Image.Text(text, 1, 1, 1, 1, "Inter 12", "center");
+    prompt = Sprite(image);
+    prompt.SetX(screen.half.w - image.GetWidth() / 2);
+    prompt.SetY(screen.h - 4 * image.GetHeight());
+
+    if (bullet_count > MAX_BULLETS) bullet_count = MAX_BULLETS;
+    total = bullet_count * bullet.image.GetWidth();
+    start = screen.half.w - total / 2;
+    for (i = 0; i < bullet_count; i++) {
+        bullets[i].SetX(start + i * bullet.image.GetWidth());
+        bullets[i].SetY(screen.h - 2 * bullet.image.GetHeight());
+        bullets[i].SetOpacity(1);
+    }
+}
+Plymouth.SetDisplayPasswordFunction(DisplayPasswordCallback);
+
+//--------------------------- Normal display (unset all text) ----------------------
+
+fun DisplayNormalCallback() {
+    HideBullets();
+    if (prompt) prompt.SetOpacity(0);
+    if (question) question.SetOpacity(0);
+    if (answer) answer.SetOpacity(0);
+    if (message) message.SetOpacity(0);
+}
+Plymouth.SetDisplayNormalFunction(DisplayNormalCallback);
+
+//----------------------------------------- Message --------------------------------
+
+fun MessageCallback(text) {
+    if (message) message.SetOpacity(0);
+    image = Image.Text(text, 1, 1, 1, 1, "Inter 11", "center");
+    message = Sprite(image);
+    message.SetPosition(
+        screen.half.w - image.GetWidth() / 2,
+        image.GetHeight(),
+        5
+    );
+}
+Plymouth.SetMessageFunction(MessageCallback);

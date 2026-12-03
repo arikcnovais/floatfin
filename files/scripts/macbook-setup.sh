@@ -1,7 +1,7 @@
 #!/usr/bin/bash
 set -euo pipefail
 
-# MacBook Air (2012-2017) support on top of the regular Floatfin image.
+# MacBook Air (2012-2017) support on top of the regular Cerasus image.
 #
 # Already in the kernel and working out of the box: applesmc (fans, keyboard
 # backlight, sensors), bcm5974 (trackpad) and snd_hda_intel (speakers and the
@@ -67,13 +67,13 @@ rm -rf /run/akmods
 
 # applesmc and bcm5974 drive the fans, the backlight and the trackpad; loading
 # them explicitly keeps the machine quiet and usable even when udev misses them.
-cat >/etc/modules-load.d/floatfin-macbook.conf <<'EOF'
+cat >/etc/modules-load.d/cerasus-macbook.conf <<'EOF'
 applesmc
 bcm5974
 EOF
 
 # The codec clicks and pops on these machines when it is power saved.
-cat >/etc/modprobe.d/floatfin-macbook.conf <<'EOF'
+cat >/etc/modprobe.d/cerasus-macbook.conf <<'EOF'
 options snd_hda_intel power_save=0
 EOF
 

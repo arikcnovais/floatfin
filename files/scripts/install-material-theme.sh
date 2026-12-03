@@ -6,7 +6,7 @@ set -euo pipefail
 # Both are fetched as source archives pinned by commit so a build is
 # reproducible and does not follow a branch that moves under it. The theme is
 # installed whole, including themes/ (the preset palettes), scripts/ (the
-# preset renderer) and the matugen templates, because Floatfin's colour tools
+# preset renderer) and the matugen templates, because Cerasus's colour tools
 # use them at runtime.
 #
 # The icon theme is Tela Circle: the theme's own index.theme names
@@ -62,12 +62,12 @@ cp -a "$WORK_DIR/theme/gtk-3.0" "$WORK_DIR/theme/gtk-4.0" \
     "$WORK_DIR/theme/gnome-shell" "$WORK_DIR/theme/themes" \
     "$WORK_DIR/theme/index.theme" "$THEME_DIR/"
 # The preset renderer and diagnostics are part of the runtime surface: the
-# `floatfin theme preset` command and the GTK4 app both call them.
+# `cherry theme preset` command and the GTK4 app both call them.
 if [[ -d "$WORK_DIR/theme/scripts" ]]; then
     cp -a "$WORK_DIR/theme/scripts" "$THEME_DIR/"
     chmod 755 "$THEME_DIR/scripts"/*.py "$THEME_DIR/scripts"/*.sh 2>/dev/null || true
 fi
-printf 'theme-ref=%s\n' "$THEME_REF" >"$THEME_DIR/.floatfin-source"
+printf 'theme-ref=%s\n' "$THEME_REF" >"$THEME_DIR/.cerasus-source"
 
 if [[ ! -f "$THEME_DIR/gtk-3.0/gtk.css" || ! -f "$THEME_DIR/gnome-shell/gnome-shell.css" ]]; then
     printf 'error: the theme archive did not contain the expected stylesheets\n' >&2
@@ -76,33 +76,33 @@ fi
 
 # Top bar
 #
-# The theme draws a capsule behind every panel button. Floatfin wants GNOME's
+# The theme draws a capsule behind every panel button. Cerasus wants GNOME's
 # floating bar in the palette instead, so the override is appended here rather
 # than patched into the archive: the archive is upstream, pinned code, and the
 # override is ours. It is appended to the rendered stylesheet *and* to the
 # matugen template that regenerates it, because matugen rewrites
 # gnome-shell.css from the template on every palette change — an override in
 # the rendered file alone would disappear at the first recolour.
-SHELL_DIR="${FLOATFIN_SHELL_DIR:-/usr/share/floatfin/shell}"
-if [[ -r "$SHELL_DIR/floatfin.css" && -r "$SHELL_DIR/floatfin-template.css" ]]; then
-    cat "$SHELL_DIR/floatfin.css" >>"$THEME_DIR/gnome-shell/gnome-shell.css"
+SHELL_DIR="${CERASUS_SHELL_DIR:-/usr/share/cerasus/shell}"
+if [[ -r "$SHELL_DIR/cerasus.css" && -r "$SHELL_DIR/cerasus-template.css" ]]; then
+    cat "$SHELL_DIR/cerasus.css" >>"$THEME_DIR/gnome-shell/gnome-shell.css"
     if [[ -f "$THEME_DIR/gnome-shell/gnome-shell-template.css" ]]; then
-        cat "$SHELL_DIR/floatfin-template.css" >>"$THEME_DIR/gnome-shell/gnome-shell-template.css"
+        cat "$SHELL_DIR/cerasus-template.css" >>"$THEME_DIR/gnome-shell/gnome-shell-template.css"
     else
         warn "no gnome-shell-template.css; the bar will not survive a recolour"
     fi
-    # The same override is the `floatfin` layout, and the default one: GNOME
+    # The same override is the `cherry` layout, and the default one: GNOME
     # only reads layouts/active-layout.css, so both have to point at it.
     install -d -m 755 "$THEME_DIR/gnome-shell/layouts" "$THEME_DIR/gnome-shell/layout-templates"
-    install -m 644 "$SHELL_DIR/floatfin.css" "$THEME_DIR/gnome-shell/layouts/floatfin.css"
-    install -m 644 "$SHELL_DIR/floatfin-template.css" \
-        "$THEME_DIR/gnome-shell/layout-templates/floatfin.css"
-    install -m 644 "$SHELL_DIR/floatfin.css" "$THEME_DIR/gnome-shell/layouts/active-layout.css"
-    install -m 644 "$SHELL_DIR/floatfin-template.css" \
+    install -m 644 "$SHELL_DIR/cerasus.css" "$THEME_DIR/gnome-shell/layouts/cerasus.css"
+    install -m 644 "$SHELL_DIR/cerasus-template.css" \
+        "$THEME_DIR/gnome-shell/layout-templates/cerasus.css"
+    install -m 644 "$SHELL_DIR/cerasus.css" "$THEME_DIR/gnome-shell/layouts/active-layout.css"
+    install -m 644 "$SHELL_DIR/cerasus-template.css" \
         "$THEME_DIR/gnome-shell/layout-templates/active-layout.css"
-    echo "Floatfin floating top bar installed as the default shell layout"
+    echo "Cerasus floating top bar installed as the default shell layout"
 else
-    warn "the Floatfin top bar override is missing; the theme keeps its pills"
+    warn "the Cerasus top bar override is missing; the theme keeps its pills"
 fi
 
 # Icons

@@ -150,7 +150,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          # /etc/fastfetch/config.jsonc is a link into /usr/share/floatfin, so a
+          # /etc/fastfetch/config.jsonc is a link into /usr/share/cerasus, so a
           # checkout that cannot resolve it would ship a broken default card.
           if [[ ! -e files/system/etc/fastfetch/config.jsonc ]]; then
             echo "::error::files/system/etc/fastfetch/config.jsonc does not resolve"
@@ -164,13 +164,13 @@ jobs:
           printf 'SHELL=/usr/bin/fish\n' >"$useradd"
 
           STARSHIP_CONFIG_FILE=files/system/etc/starship.toml \
-          FASTFETCH_CONFIG_FILE=files/system/usr/share/floatfin/fastfetch.jsonc \
-          ZSH_CONFIG_FILE=files/system/etc/zsh/floatfin.zsh \
-          FISH_CONFIG_FILE=files/system/etc/fish/conf.d/floatfin.fish \
-          SHELL_SCRIPT=files/system/etc/profile.d/floatfin-shell.sh \
-          DEFAULT_SHELL_SCRIPT=files/system/usr/libexec/floatfin/set-default-shell \
+          FASTFETCH_CONFIG_FILE=files/system/usr/share/cerasus/fastfetch.jsonc \
+          ZSH_CONFIG_FILE=files/system/etc/zsh/cerasus.zsh \
+          FISH_CONFIG_FILE=files/system/etc/fish/conf.d/cerasus.fish \
+          SHELL_SCRIPT=files/system/etc/profile.d/cerasus-shell.sh \
+          DEFAULT_SHELL_SCRIPT=files/system/usr/libexec/cerasus/set-default-shell \
           PROFILE_DIR=files/system/etc/profile.d \
-          BASH_COMPLETION_FILE=files/system/usr/share/bash-completion/completions/floatfin \
+          BASH_COMPLETION_FILE=files/system/usr/share/bash-completion/completions/cherry \
           FISH_DIRS="files/system/etc/fish files/system/usr/share/fish" \
           SHELLS_FILE=files/system/etc/shells \
           USERADD_FILE="$useradd" \

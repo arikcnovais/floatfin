@@ -1,0 +1,105 @@
+/* Cerasus top bar.
+ *
+ * The Material GNOME theme paints a capsule behind every panel button: a
+ * background, a 2px border and a 10px radius per button, which reads as a row of
+ * pills. Cerasus wants GNOME's own bar instead — one floating surface in the
+ * palette — so this file removes the per-button shapes and moves the background
+ * onto #panel itself.
+ *
+ * It is appended to the shell stylesheet *and* to its matugen template by
+ * install-material-theme.sh: matugen regenerates gnome-shell.css from the
+ * template, so an override that only existed in the rendered file would vanish
+ * at the first palette change. The same file is installed as the `cherry`
+ * layout, which is the one selected by default.
+ */
+
+#panel {
+  background-color: rgba(28, 30, 34, 0.86);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 14px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.30);
+  color: #e8eaed;
+  font-weight: 600;
+  font-feature-settings: "tnum";
+  height: 34px;
+  margin: 6px 10px 0;
+  padding: 0 6px;
+  transition-duration: 200ms;
+}
+
+/* The old theme drew the panel's own edges as corners; a floating bar does not
+ * have any to draw. */
+#panel .panel-corner {
+  -panel-corner-radius: 0;
+  -panel-corner-background-color: transparent;
+  -panel-corner-border-width: 0;
+  -panel-corner-border-color: transparent;
+  -panel-corner-opacity: 0;
+}
+
+/* No pill: the button is only a hit area on the bar, so the only thing that
+ * changes on hover is a faint wash. */
+#panel .panel-button,
+#panel .panel-button.clock-display .clock {
+  background-color: transparent !important;
+  border: none !important;
+  border-radius: 9px !important;
+  box-shadow: none !important;
+  color: inherit !important;
+  text-shadow: none;
+  margin: 0 1px;
+  padding: 4px 8px;
+  transition-duration: 150ms;
+}
+
+#panel .panel-button:hover,
+#panel .panel-button:hover .clock {
+  background-color: rgba(255, 255, 255, 0.08) !important;
+  color: inherit !important;
+}
+
+#panel .panel-button:active,
+#panel .panel-button:active:hover,
+#panel .panel-button:overview,
+#panel .panel-button:overview:hover,
+#panel .panel-button:focus,
+#panel .panel-button:focus:hover,
+#panel .panel-button:checked,
+#panel .panel-button:checked:hover,
+#panel .panel-button.clock-display:active .clock,
+#panel .panel-button.clock-display:overview .clock,
+#panel .panel-button.clock-display:focus .clock,
+#panel .panel-button.clock-display:checked .clock {
+  background-color: rgba(255, 255, 255, 0.13) !important;
+  border: none !important;
+  box-shadow: none !important;
+  color: inherit !important;
+}
+
+#panel .panel-button .system-status-icon,
+#panel .panel-button .app-menu-icon > StIcon,
+#panel .panel-button .popup-menu-arrow {
+  color: inherit;
+}
+
+/* The login and lock screens keep the same bar, a little more opaque so it
+ * stays readable over their own background. */
+.unlock-screen #panel,
+.login-screen #panel,
+.lock-screen #panel {
+  background-color: rgba(28, 30, 34, 0.92);
+}
+
+/* Dash to Panel draws its own bar when the Windows shape is selected; this
+ * keeps it visually identical to the one above instead of the theme's pills. */
+#dashtopanelMainPanel {
+  background-color: rgba(28, 30, 34, 0.92);
+  border: none;
+  box-shadow: none;
+}
+
+#dashtopanelMainPanel .panel-button {
+  background-color: transparent;
+  border: none;
+  box-shadow: none;
+}

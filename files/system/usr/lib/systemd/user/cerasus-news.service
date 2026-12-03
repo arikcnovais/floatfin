@@ -1,0 +1,14 @@
+[Unit]
+Description=Cerasus: show the release notes once per image version
+Documentation=https://github.com/floatingskies/cerasus
+After=graphical-session.target
+PartOf=graphical-session.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/cherry-news --notify
+# A missing or unreadable news file must never fail the session.
+SuccessExitStatus=0
+
+[Install]
+WantedBy=default.target

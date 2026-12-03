@@ -1,0 +1,52 @@
+Cerasus GNOME shortcuts
+
+GNOME keeps its own shortcuts, and Cerasus leaves them alone: everything
+Fedora documents still works. These are the ones worth knowing on day one, plus
+what the cherry command adds. `cherry help` lists the commands.
+
+Windows and workspaces
+  Super                     Activities overview
+  Super + type              Search apps, files and settings
+  Super + A                 Application grid
+  Super + 1..9              Switch to a dock app
+  Super + Left/Right        Tile the window to that half
+  Super + Up                Maximise
+  Alt + F8                  Resize a window with the keyboard
+  Super + Shift + Page Up   Move the window to the workspace above
+  Super + Shift + Page Down Move the window to the workspace below
+
+The desktop
+  Super + L                 Lock the screen
+  Super + D                 Show the desktop
+  Super + M                 Notification list
+  Print                     Screenshot (GNOME's own dialog)
+  Super + Shift + S         Screenshot of an area (GNOME 45 and newer)
+
+Cerasus
+  cherry                  Help
+  cherry theme apply      Recolour the desktop from the wallpaper (matugen)
+  cherry theme preset     Pick one of the shipped palettes
+  cherry theme layout     Change the top bar style
+  cherry theme shell      Slate or Material: the GNOME Shell theme
+  cherry appearance mode  Light, dark or follow the system
+  cherry night            Night light, the GNOME setting
+  cherry keyboard         Keyboard layouts
+  cherry performance      Turn animations off on older hardware
+  cherry doctor           Check the theme, the shell and the extensions
+  cherry-material         The same things as a GTK4 window
+
+Daily shell helpers (bash, zsh and fish)
+  cherry_cd [dir]         Pick a directory with fzf and go there
+  cherry_edit [file]      Pick a file with fzf and open it
+  cherry_mkcd <dir>       Create a directory and enter it
+  cherry_extract <file>   Unpack tar, zip, 7z, rar, zst or gz
+
+Gaming
+  Gamescope                 Use it as a Steam launch option for FSR and
+                            frame limiting: gamescope -W 1920 -H 1080 -f -- %command%
+  MangoHud                  Prefix a launch option with mangohud to see FPS:
+                            mangohud %command%
+  GameMode                  Installed and used by Steam automatically
+
+Terms
+  Mod is Super (the Windows / Command key).

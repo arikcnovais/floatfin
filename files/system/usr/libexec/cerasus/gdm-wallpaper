@@ -1,0 +1,330 @@
+#!/usr/bin/bash
+# Use a user's GNOME wallpaper on the GDM login screen.
+#
+# How the greeter gets its background, and why this is not just gsettings:
+#
+#   * GDM runs as its own account and draws the background from its dconf
+#     profile, which reads the system database /etc/dconf/db/gdm.
+#   * The picture must be readable by that account, and it cannot read a user's
+#     home directory.
+#
+# So this copies the picture into the gdm account's home, writes a small
+# override into /etc/dconf/db/gdm.d/ and recompiles the database with
+# `dconf update`. That needs no session bus and no login as gdm, which is what
+# makes it work from a normal session and on an immutable image.
+#
+# It works with both account layouts: Fedora uses the `gdm` user and
+# /var/lib/gdm, Debian and Ubuntu use `Debian-gdm` and /var/lib/gdm3. The
+# account is found in /etc/passwd, not assumed.
+#
+#   gdm-wallpaper                     copy the caller's GNOME wallpaper to GDM
+#   gdm-wallpaper --uri file:///x.jpg copy this picture instead
+#   gdm-wallpaper --status            what the login screen uses now
+#   gdm-wallpaper --reset             drop the override, back to the image default
+#   gdm-wallpaper --dry-run           print what would happen
+#
+# Root is needed to copy into gdm's home and to recompile the database,
+# so use sudo or pkexec. --status, --dry-run and --help do not need it.
+set -euo pipefail
+
+DEFAULT_WALLPAPER="${CERASUS_DEFAULT_WALLPAPER:-/usr/share/backgrounds/cerasus/minimal-lake-vector-art.jpg}"
+GDM_HOME="${GDM_HOME:-}"
+GDM_USER="${GDM_USER:-}"
+GDM_GROUP="${GDM_GROUP:-}"
+DCONF_DIR="${CERASUS_GDM_DCONF_DIR:-/etc/dconf/db/gdm.d}"
+OVERRIDE="$DCONF_DIR/99-cerasus-wallpaper"
+DCONF_UPDATE="${CERASUS_DCONF_UPDATE:-dconf update}"
+MODE=apply
+URI=""
+DRY=0
+
+usage() {
+    cat <<'EOF'
+Usage: gdm-wallpaper [--uri file:///path] [--status] [--reset] [--dry-run]
+
+  (no option)         Use the calling user's GNOME wallpaper on the login screen
+  --uri <uri>         Use this picture instead of the current GNOME wallpaper
+  --status            Show what the login screen is set to
+  --reset             Remove the override; the image default returns
+  --dry-run           Print the commands without running them
+  -h, --help          This help
+
+The picture is copied into the gdm account's home, because GDM cannot read a
+user's home directory. The greeter preference is written to
+/etc/dconf/db/gdm.d/99-cerasus-wallpaper and compiled with `dconf update`.
+Root is required; use sudo or pkexec.
+EOF
+}
+
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --uri)
+            URI="${2:-}"
+            [[ -n "$URI" ]] || { printf 'error: --uri needs a value\n' >&2; exit 2; }
+            shift 2
+            ;;
+        --status | --show)
+            MODE=status
+            shift
+            ;;
+        --reset | --clear)
+            MODE=reset
+            shift
+            ;;
+        --dry-run)
+            DRY=1
+            shift
+            ;;
+        -h | --help)
+            usage
+            exit 0
+            ;;
+        *)
+            printf 'error: unknown argument: %s\n' "$1" >&2
+            usage >&2
+            exit 2
+            ;;
+    esac
+done
+
+say() {
+    printf 'gdm-wallpaper: %s\n' "$*"
+}
+
+fail() {
+    printf 'gdm-wallpaper: %s\n' "$*" >&2
+    exit 1
+}
+
+run() {
+    if (( DRY )); then
+        printf '  would run: %s\n' "$*"
+    else
+        "$@"
+    fi
+}
+
+# The account and its home. GDM_HOME/GDM_USER are for tests and odd layouts.
+find_gdm_account() {
+    local entry
+
+    # Fedora and friends use `gdm`; Debian and Ubuntu use `Debian-gdm`.
+    if [[ -z "$GDM_USER" ]]; then
+        for candidate in gdm Debian-gdm gdm3; do
+            if getent passwd "$candidate" >/dev/null 2>&1; then
+                GDM_USER="$candidate"
+                break
+            fi
+        done
+    fi
+    [[ -n "$GDM_USER" ]] || fail "no gdm account found (tried gdm, Debian-gdm, gdm3); is GDM installed?"
+
+    if [[ -z "$GDM_GROUP" ]]; then
+        GDM_GROUP="$(id -gn "$GDM_USER" 2>/dev/null || printf '%s' "$GDM_USER")"
+    fi
+
+    if [[ -z "$GDM_HOME" ]]; then
+        entry="$(getent passwd "$GDM_USER")"
+        GDM_HOME="$(printf '%s' "$entry" | cut -d: -f6)"
+    fi
+    [[ -n "$GDM_HOME" ]] || fail "could not find the home directory of $GDM_USER"
+    [[ -d "$GDM_HOME" ]] || fail "$GDM_HOME does not exist"
+}
+
+# The user whose wallpaper is being copied. pkexec reports it, sudo reports it,
+# and a plain root shell needs --uri.
+caller_user() {
+    local uid=""
+
+    uid="${PKEXEC_UID:-}"
+    if [[ -n "$uid" ]]; then
+        getent passwd "$uid" | cut -d: -f1
+        return 0
+    fi
+    if [[ -n "${SUDO_USER:-}" ]]; then
+        printf '%s\n' "$SUDO_USER"
+        return 0
+    fi
+    return 1
+}
+
+picture_path_from_uri() {
+    local uri="$1"
+
+    [[ "$uri" == file://* ]] || fail "only file:// pictures are supported, got: $uri"
+    python3 - "$uri" <<'PY'
+import sys
+from urllib.parse import unquote, urlparse
+
+url = urlparse(sys.argv[1])
+if url.scheme != "file" or not url.path:
+    raise SystemExit("not a local file")
+print(unquote(url.path))
+PY
+}
+
+user_wallpaper_uri() {
+    local user="$1" home uri
+
+    home="$(getent passwd "$user" | cut -d: -f6)"
+    [[ -n "$home" && -d "$home" ]] || fail "no home directory for $user"
+
+    if command -v runuser >/dev/null 2>&1; then
+        uri="$(runuser -u "$user" -- env HOME="$home" \
+            XDG_CONFIG_HOME="$home/.config" \
+            gsettings get org.gnome.desktop.background picture-uri 2>/dev/null || true)"
+    else
+        uri="$(sudo -u "$user" env HOME="$home" XDG_CONFIG_HOME="$home/.config" \
+            gsettings get org.gnome.desktop.background picture-uri 2>/dev/null || true)"
+    fi
+    uri="${uri//\'/}"
+    printf '%s\n' "$uri"
+}
+
+gdm_background_dir() {
+    printf '%s/.local/share/backgrounds\n' "$GDM_HOME"
+}
+
+write_override() {
+    local picture="$1"
+
+    run install -d -m 755 "$DCONF_DIR"
+    if (( DRY )); then
+        printf '  would write %s\n' "$OVERRIDE"
+        printf '  would run: %s\n' "$DCONF_UPDATE"
+        return 0
+    fi
+
+    cat >"$OVERRIDE" <<EOF
+# Written by cherry: the login screen uses this user's wallpaper.
+# Remove it with \`cherry gdm reset\`, then run \`dconf update\`.
+[org/gnome/desktop/background]
+picture-uri='file://$picture'
+picture-uri-dark='file://$picture'
+EOF
+
+    if command -v dconf >/dev/null 2>&1; then
+        if ! $DCONF_UPDATE >/dev/null 2>&1; then
+            say "warning: dconf update failed; the new picture applies after the next update"
+        fi
+    else
+        say "warning: dconf is missing; the override file stays uncompiled"
+    fi
+}
+
+show_status() {
+    local dir path uri=""
+
+    find_gdm_account
+    dir="$(gdm_background_dir)"
+
+    say "GDM account: $GDM_USER ($GDM_HOME)"
+    if [[ -r "$OVERRIDE" ]]; then
+        uri="$(sed -n "s/^picture-uri='file:\/\/\(.*\)'$/\1/p" "$OVERRIDE" | head -1)"
+        printf '  override: %s\n' "$OVERRIDE"
+        [[ -n "$uri" ]] && printf '  picture:  %s\n' "$uri"
+    else
+        printf '  override: none (the image default is used)\n'
+    fi
+    printf '  image default: %s\n' "$DEFAULT_WALLPAPER"
+
+    if [[ -d "$dir" ]]; then
+        local found=0
+        for path in "$dir"/cerasus-login.*; do
+            [[ -e "$path" ]] || continue
+            found=1
+            printf '  copied:   %s\n' "$path"
+        done
+        (( found == 1 )) || printf '  copied:   none yet\n'
+    fi
+}
+
+reset_login_wallpaper() {
+    local dir path
+
+    find_gdm_account
+    dir="$(gdm_background_dir)"
+
+    for path in "$dir"/cerasus-login.*; do
+        [[ -e "$path" ]] || continue
+        run rm -f -- "$path"
+    done
+
+    if [[ -e "$OVERRIDE" ]]; then
+        run rm -f -- "$OVERRIDE"
+    else
+        say "no override was set"
+    fi
+
+    if (( DRY )); then
+        printf '  would run: %s\n' "$DCONF_UPDATE"
+    elif command -v dconf >/dev/null 2>&1; then
+        $DCONF_UPDATE >/dev/null 2>&1 || say "warning: dconf update failed"
+    fi
+
+    say "login screen reset to the image default"
+}
+
+apply_login_wallpaper() {
+    local source uri user dir destination ext other
+
+    find_gdm_account
+
+    if [[ -z "$URI" ]]; then
+        user="$(caller_user)" || fail "run this with sudo or pkexec, or pass --uri"
+        [[ "$user" != "$GDM_USER" ]] || fail "that is the gdm account, not a user"
+        URI="$(user_wallpaper_uri "$user")"
+        [[ -n "$URI" ]] || fail "could not read the GNOME wallpaper of $user"
+    fi
+
+    source="$(picture_path_from_uri "$URI")"
+    [[ -f "$source" ]] || fail "picture not found: $source"
+    [[ -r "$source" ]] || fail "picture is not readable: $source"
+
+    ext="${source##*.}"
+    ext="${ext,,}"
+    case "$ext" in
+        jpg | jpeg | png | webp | avif) ;;
+        *) ext=png ;;
+    esac
+
+    dir="$(gdm_background_dir)"
+    destination="$dir/cerasus-login.$ext"
+
+    say "copying $source to $destination"
+    run install -d -m 755 -o "$GDM_USER" -g "$GDM_GROUP" "$dir"
+    run install -m 644 -o "$GDM_USER" -g "$GDM_GROUP" "$source" "$destination"
+
+    # An older copy with another extension would linger and confuse status.
+    if [[ -d "$dir" ]]; then
+        for other in "$dir"/cerasus-login.*; do
+            [[ "$other" == "$destination" ]] && continue
+            [[ -e "$other" ]] || continue
+            run rm -f -- "$other"
+        done
+    fi
+
+    # GDM reads the file as its own account; the label must allow that.
+    if command -v restorecon >/dev/null 2>&1; then
+        run restorecon -R "$dir" 2>/dev/null || true
+    fi
+
+    write_override "$destination"
+
+    if (( DRY )); then
+        say "dry run complete; nothing was changed"
+    else
+        say "login screen now uses $destination"
+    fi
+}
+
+# --dry-run, --status and --help are safe without root.
+if (( EUID != 0 )) && (( DRY == 0 )) && [[ "$MODE" == apply || "$MODE" == reset ]]; then
+    fail "this needs root: sudo $0   (or use cherry gdm apply)"
+fi
+
+case "$MODE" in
+    status) show_status ;;
+    reset) reset_login_wallpaper ;;
+    apply) apply_login_wallpaper ;;
+esac
