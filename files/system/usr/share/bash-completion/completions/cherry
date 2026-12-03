@@ -49,7 +49,7 @@ _cherry() {
     }
 
     if (( COMP_CWORD == 1 )); then
-        complete_words "wallpaper theme appearance night keyboard performance session extensions waydroid notes calculator clocks webapps doctor diag shortcuts tour material centre control news gdm version help"
+        complete_words "wallpaper theme appearance night keyboard performance session extensions box tune waydroid notes calculator clocks webapps doctor diag shortcuts tour material centre control news gdm version help"
         return
     fi
 
@@ -130,6 +130,18 @@ _cherry() {
             ;;
         gdm)
             complete_words "apply status reset help"
+            ;;
+        box | boxes | containers | distrobox)
+            if (( COMP_CWORD == 2 )); then
+                complete_words "list arch gentoo enter remove"
+            elif [[ "$prev" == enter || "$prev" == remove || "$prev" == rm ]]; then
+                complete_words "arch gentoo"
+            fi
+            ;;
+        tune | tuning | optimize)
+            if (( COMP_CWORD == 2 )); then
+                complete_words "status slow reset"
+            fi
             ;;
     esac
 }

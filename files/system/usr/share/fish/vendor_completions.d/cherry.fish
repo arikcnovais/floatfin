@@ -32,6 +32,8 @@ complete -c cherry -n '__fish_use_subcommand' -a keyboard -d 'Keyboard layouts'
 complete -c cherry -n '__fish_use_subcommand' -a performance -d 'Animations and performance mode'
 complete -c cherry -n '__fish_use_subcommand' -a session -d 'Whether a logout is waiting'
 complete -c cherry -n '__fish_use_subcommand' -a extensions -d 'Enable or disable shell extensions'
+complete -c cherry -n '__fish_use_subcommand' -a box -d 'Gentoo and Arch containers'
+complete -c cherry -n '__fish_use_subcommand' -a tune -d 'systemd tuning and boot time'
 complete -c cherry -n '__fish_use_subcommand' -a waydroid -d 'Android apps (Waydroid)'
 complete -c cherry -n '__fish_use_subcommand' -a tour -d 'Open the guided setup again'
 complete -c cherry -n '__fish_use_subcommand' -a notes -d 'Markdown notebook'
@@ -72,6 +74,20 @@ complete -c cherry -n '__fish_seen_subcommand_from theme; and __fish_seen_subcom
     -a 'aqua blue-sky emerald tangerine crimson pink purpley casablanca'
 complete -c cherry -n '__fish_seen_subcommand_from theme; and __fish_seen_subcommand_from mode' \
     -a 'dark light auto toggle'
+
+# box
+complete -c cherry -n '__fish_seen_subcommand_from box' -a list -d 'The boxes and their state'
+complete -c cherry -n '__fish_seen_subcommand_from box' -a arch -d 'Arch, with pacman, paru and yay'
+complete -c cherry -n '__fish_seen_subcommand_from box' -a gentoo -d 'Gentoo, with emerge'
+complete -c cherry -n '__fish_seen_subcommand_from box' -a enter -d 'Open a shell in a box'
+complete -c cherry -n '__fish_seen_subcommand_from box' -a remove -d 'Delete a box'
+complete -c cherry -n '__fish_seen_subcommand_from box; and __fish_seen_subcommand_from enter remove' \
+    -a 'arch gentoo'
+
+# tune
+complete -c cherry -n '__fish_seen_subcommand_from tune' -a status -d 'What is in effect now'
+complete -c cherry -n '__fish_seen_subcommand_from tune' -a slow -d 'Slowest units and the critical chain'
+complete -c cherry -n '__fish_seen_subcommand_from tune' -a reset -d 'Remove the journal cap'
 
 # appearance
 complete -c cherry -n '__fish_seen_subcommand_from appearance' -a show -d 'What is in use'

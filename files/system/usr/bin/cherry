@@ -166,6 +166,15 @@ Session and setup
   waydroid start|stop     Start or stop the Android session
   waydroid diagnose       The same checks as `cherry doctor`
 
+Boxes and tuning
+  box                     The Gentoo and Arch containers and their state
+  box arch                Create an Arch box with pacman, paru and yay (AUR)
+  box gentoo              Create a Gentoo box with emerge
+  box enter <box>         Open a shell in it
+  box remove <box>        Delete it; files it made in your home stay
+  tune                    systemd: journal cap, timeouts, boot time
+  tune slow               The ten slowest units and the critical chain
+
 Apps
   notes                   Markdown notebook, plain files in ~/Documents
   calculator              Keypad, scientific strip, history and conversions
@@ -1641,6 +1650,24 @@ doctor() {
         printf '  note  flatpak is not installed\n'
     fi
 
+    printf 'Tuning\n'
+    if [[ -f "$TUNE_JOURNALD" ]]; then
+        printf '  ok    the journal is capped\n'
+    else
+        printf '  note  the journal cap is missing; run: cherry tune\n'
+    fi
+    if [[ -f "$TUNE_SYSTEM" ]]; then
+        printf '  ok    the stop timeout is tuned\n'
+    else
+        printf '  note  this image predates the stop-timeout drop-in\n'
+    fi
+    failed_units="$(systemctl --failed --no-legend --no-pager 2>/dev/null | wc -l | tr -d ' ' || true)"
+    if [[ ${failed_units:-0} -eq 0 ]]; then
+        printf '  ok    no failed units\n'
+    else
+        printf '  note  %s failed unit(s); see: cherry tune slow\n' "$failed_units"
+    fi
+
     printf 'Gaming\n'
     for tool in steam gamemoderun gamescope mangohud; do
         if command -v "$tool" >/dev/null 2>&1; then
@@ -1928,6 +1955,202 @@ version() {
     printf '%s\n' "$pretty"
 }
 
+# Distro boxes
+#
+# An immutable image cannot compile anything, which is exactly what Gentoo and
+# Arch are for. Distrobox gives both a home on the same machine: emerge and
+# pacman run in a container that shares the home directory, the display and the
+# audio socket, so what is built there runs like anything else and the host
+# stays as it was.
+#
+# Funtoo is deliberately not offered: its tree stopped moving in January 2025
+# and the project ended later that year. Gentoo is where that work continued.
+BOX_ARCH_IMAGE="quay.io/toolbx/arch-toolbox:latest"
+BOX_GENTOO_IMAGE="docker.io/gentoo/stage3:latest"
+
+box_name() {
+    case "${1:-}" in
+        arch | archlinux) printf 'cerasus-arch\n' ;;
+        gentoo) printf 'cerasus-gentoo\n' ;;
+        *) return 1 ;;
+    esac
+}
+
+box_image() {
+    case "${1:-}" in
+        arch | archlinux) printf '%s\n' "$BOX_ARCH_IMAGE" ;;
+        gentoo) printf '%s\n' "$BOX_GENTOO_IMAGE" ;;
+        *) return 1 ;;
+    esac
+}
+
+box_exists() {
+    # No `grep -q` here: it exits at the first match and pipefail then reports
+    # the closed pipe as a failure, so an existing box would read as missing.
+    distrobox list 2>/dev/null \
+        | awk -F'|' '{ gsub(/ /, "", $2); print $2 }' | grep -x "$1" >/dev/null
+}
+
+box_list() {
+    printf 'Distro boxes:\n'
+    if ! command -v distrobox >/dev/null 2>&1; then
+        printf '  distrobox is missing; the image ships it (features/devops.yml)\n'
+        return 0
+    fi
+    if distrobox list 2>/dev/null \
+        | awk -F'|' '{ gsub(/ /, "", $2); print $2 }' | grep -E '^cerasus-' >/dev/null; then
+        distrobox list 2>/dev/null | sed -n '1p;/cerasus-/p' | sed 's/^/  /'
+    else
+        printf '  none yet\n'
+    fi
+    printf '\n  cherry box arch      Arch: pacman, paru and yay (AUR)\n'
+    printf '  cherry box gentoo    Gentoo: emerge and portage\n'
+}
+
+box_create() {
+    local distro="${1:-}" name image
+
+    name="$(box_name "$distro")" || die "unknown box '$distro' (choose arch or gentoo)"
+    image="$(box_image "$distro")"
+    command -v distrobox >/dev/null 2>&1 \
+        || die "distrobox is not installed; this image ships it, so check /usr/bin/distrobox"
+
+    if box_exists "$name"; then
+        printf '%s already exists; enter it with: cherry box enter %s\n' "$name" "$distro"
+        return 0
+    fi
+
+    printf 'Creating %s from %s (a few hundred MB on the first run)\n' "$name" "$image"
+    distrobox create --yes --name "$name" --image "$image" \
+        || die "distrobox could not create $name"
+
+    case "$distro" in
+        arch | archlinux)
+            printf 'Installing base-devel, paru and yay in %s\n' "$name"
+            distrobox enter "$name" -- sudo pacman -Syu --needed --noconfirm base-devel git paru \
+                || printf 'warning: the Arch extras did not install; rerun the pacman line inside the box\n'
+            distrobox enter "$name" -- paru -S --needed --noconfirm yay \
+                || printf 'warning: yay did not build; paru is installed and does the same job\n'
+            ;;
+        gentoo)
+            printf 'The tree is not synced yet; inside the box run: sudo emerge --sync\n'
+            ;;
+    esac
+
+    printf 'Enter it with: cherry box enter %s\n' "$distro"
+}
+
+box_enter() {
+    local distro="${1:-}" name
+
+    name="$(box_name "$distro")" || die "usage: cherry box enter arch|gentoo"
+    box_exists "$name" || box_create "$distro"
+    exec distrobox enter "$name"
+}
+
+box_remove() {
+    local distro="${1:-}" name
+
+    name="$(box_name "$distro")" || die "usage: cherry box remove arch|gentoo"
+    if ! box_exists "$name"; then
+        printf '%s does not exist\n' "$name"
+        return 0
+    fi
+    distrobox rm --force "$name" || die "distrobox could not remove $name"
+    printf '%s removed\n' "$name"
+}
+
+box() {
+    case "${1:-list}" in
+        "" | list | ls) box_list ;;
+        arch | archlinux | gentoo) box_create "$1" ;;
+        enter | shell) shift; box_enter "${1:-}" ;;
+        rm | remove | delete) shift; box_remove "${1:-}" ;;
+        help | -h | --help)
+            printf 'usage: cherry box [list|arch|gentoo|enter <box>|remove <box>]\n'
+            ;;
+        *) die "usage: cherry box [list|arch|gentoo|enter <box>|remove <box>]" ;;
+    esac
+}
+
+# systemd tuning
+#
+# The drop-ins ship in the image: the journal is capped, and a service that hangs
+# on stop gives up sooner. Nothing is rebuilt or patched, so an image update
+# never fights the change, and `cherry tune` shows what is in effect and which
+# file decided it.
+TUNE_JOURNALD="/etc/systemd/journald.conf.d/90-cerasus.conf"
+TUNE_SYSTEM="/usr/lib/systemd/system.conf.d/50-cerasus.conf"
+
+tune_status() {
+    local failed startup usage
+
+    # journalctl prints a sentence, not a size; keep the size.
+    usage="$(journalctl --disk-usage 2>/dev/null | tail -1 || true)"
+    usage="${usage#Archived and active journals take up }"
+    usage="${usage% in the file system.}"
+
+    printf 'Journal\n'
+    printf '  %-22s %s\n' "Disk use" "${usage:-unknown}"
+    if [[ -f "$TUNE_JOURNALD" ]]; then
+        printf '  %-22s %s\n' "Capped by" "$TUNE_JOURNALD"
+    else
+        printf '  %-22s %s\n' "Capped by" "nothing (systemd built-in limits)"
+    fi
+    if command -v systemd-analyze >/dev/null 2>&1; then
+        systemd-analyze cat-config systemd/journald.conf 2>/dev/null \
+            | grep -E '^[[:space:]]*(SystemMaxUse|SystemMaxFileSize|RuntimeMaxUse|RateLimitBurst)=' \
+            | sed 's/^[[:space:]]*/    /' || true
+    fi
+
+    printf '\nManager\n'
+    printf '  %-22s %s\n' "Start timeout" "$(systemctl show -p DefaultTimeoutStartUSec --value 2>/dev/null || echo unknown)"
+    printf '  %-22s %s\n' "Stop timeout" "$(systemctl show -p DefaultTimeoutStopUSec --value 2>/dev/null || echo unknown)"
+    if [[ -f "$TUNE_SYSTEM" ]]; then
+        printf '  %-22s %s\n' "Tuned by" "$TUNE_SYSTEM"
+    fi
+
+    printf '\nBoot\n'
+    startup="$(systemd-analyze 2>/dev/null | head -1 || true)"
+    printf '  %s\n' "${startup:-not available}"
+    failed="$(systemctl --failed --no-legend --no-pager 2>/dev/null | wc -l | tr -d ' ' || echo 0)"
+    printf '  %-22s %s\n' "Failed units" "$failed"
+    printf '\n  cherry tune slow     the ten slowest units and the critical chain\n'
+}
+
+tune_slow() {
+    local blame chain
+
+    if ! command -v systemd-analyze >/dev/null 2>&1; then
+        printf 'systemd-analyze is not installed\n'
+        return 0
+    fi
+    # `|| true` so head closing the pipe early is not reported as a failure.
+    blame="$(systemd-analyze blame 2>/dev/null | head -10 || true)"
+    printf 'Slowest units\n%s\n' "${blame:-  not available}"
+    chain="$(systemd-analyze critical-chain 2>/dev/null | head -14 || true)"
+    printf '\nCritical chain\n%s\n' "${chain:-  not available}"
+}
+
+tune_reset() {
+    [[ $EUID -eq 0 ]] || die "cherry tune reset removes a file in /etc; run it as root"
+    rm -f "$TUNE_JOURNALD"
+    systemctl restart systemd-journald 2>/dev/null || true
+    printf 'The journal cap is removed; the built-in limits apply again\n'
+}
+
+tune() {
+    case "${1:-status}" in
+        "" | status | show) tune_status ;;
+        slow | blame | boot) tune_slow ;;
+        reset) tune_reset ;;
+        help | -h | --help)
+            printf 'usage: cherry tune [status|slow|reset]\n'
+            ;;
+        *) die "usage: cherry tune [status|slow|reset]" ;;
+    esac
+}
+
 main() {
     [[ $# -ge 1 ]] || { usage; exit 1; }
 
@@ -1953,6 +2176,8 @@ main() {
         logout) shift; session_logout ;;
         reload) shift; session_reload ;;
         extensions | extension | ext) shift; extensions "$@" ;;
+        box | boxes | containers | distrobox) shift; box "$@" ;;
+        tune | tuning | optimize) shift; tune "$@" ;;
         waydroid | android) shift; waydroid "$@" ;;
         tour | setup | welcome) shift; exec cherry-tour "$@" ;;
         doctor | check) doctor ;;
