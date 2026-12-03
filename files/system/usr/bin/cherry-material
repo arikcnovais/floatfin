@@ -237,7 +237,7 @@ class Window(Adw.ApplicationWindow):
 
         header = Adw.HeaderBar()
         header.set_title_widget(
-            Adw.WindowTitle(title=_("Appearance"), subtitle=_("Material You for Cerasus"))
+            Adw.WindowTitle(title=_("Appearance"), subtitle=_("The Arc theme for Cerasus"))
         )
         toolbar.add_top_bar(header)
 
@@ -320,7 +320,6 @@ class Window(Adw.ApplicationWindow):
         page = Adw.PreferencesPage()
         page.set_margin_bottom(24)
         page.add(self._layout_group())
-        page.add(self._topbar_group())
         page.add(self._desktop_group())
         return page
 
@@ -461,28 +460,6 @@ class Window(Adw.ApplicationWindow):
         reset.connect("activated", self._on_reset_desktop_layout)
         group.add(reset)
 
-        return group
-
-    def _topbar_group(self) -> Adw.PreferencesGroup:
-        group = Adw.PreferencesGroup(
-            title=_("Top bar style"),
-            description=_("The shell stylesheet, not the dock: a floating bar in "
-                          "the palette, with no pill behind each button. It "
-                          "appears at the next login."),
-        )
-
-        self.shell_layout_row = Adw.ComboRow(
-            title=_("Top bar layout"),
-            model=Gtk.StringList.new(self.layout_values or ["No layouts found"]),
-        )
-        if "cerasus" in self.layout_values:
-            self.shell_layout_row.set_selected(self.layout_values.index("cerasus"))
-        self.shell_layout_row.set_sensitive(bool(self.layout_values))
-        group.add(self.shell_layout_row)
-
-        apply_shell = Adw.ButtonRow(title=_("Apply the top bar style"))
-        apply_shell.connect("activated", self._on_apply_shell_layout)
-        group.add(apply_shell)
         return group
 
     def _fonts_group(self) -> Adw.PreferencesGroup:
@@ -822,17 +799,6 @@ class Window(Adw.ApplicationWindow):
         ok, output = run("theme", "apply", path)
         self.report(ok, output, "Wallpaper and colours updated")
         self._refresh_preview()
-
-    def _on_apply_shell_layout(self, _row: Adw.ButtonRow) -> None:
-        index = self.shell_layout_row.get_selected()
-        if not self.layout_values or index == Gtk.INVALID_LIST_POSITION:
-            self.notify(_("No top bar style selected"))
-            return
-        if index >= len(self.layout_values):
-            return
-        name = self.layout_values[index]
-        ok, output = run("theme", "layout", name)
-        self.report(ok, output, f"Top bar {name} applied; log out to see it")
 
     def _on_apply_desktop_layout(self, _button: Gtk.Button, name: str) -> None:
         ok, output = run("appearance", "layout", name)
