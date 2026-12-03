@@ -231,9 +231,9 @@ if [[ ! -s "$KEYBINDS_FILE" ]]; then
 elif ! grep -q 'Super' "$KEYBINDS_FILE"; then
     fail "$KEYBINDS_FILE has no shortcuts in it"
 fi
-# Each Cerasus app, plus the Flatpak apps Cerasus draws its own circle icons
-# for, needs a 48x48 PNG: the icon name in the desktop entry has to resolve, or
-# the dock shows a generic placeholder next to the others.
+# Each Cerasus app, plus the Flatpak apps Cerasus draws its own Surpa-style
+# icons for, needs a 48x48 PNG: the icon name in the desktop entry has to
+# resolve, or the dock shows a generic placeholder next to the others.
 for icon in io.github.cerasus.ControlCentre io.github.cerasus.Material \
     io.github.cerasus.News io.github.cerasus.Tour \
     io.github.cerasus.Notes io.github.cerasus.Calculator \

@@ -1,17 +1,25 @@
 #!/usr/bin/python3
-"""Draw the Cerasus app icons.
+"""Draw the Cerasus app icons in Surpa's hand.
 
-These are flat Material circles with one accent colour per app, but the glyphs
-inside are drawn as small physical objects: an off-white calculator body, a
-clock face, a bound notebook, a shopping bag. Each glyph gets a soft drop
-shadow and a lighter top edge, which is the semi-skeuomorphic part; there are
-no gradients, so the icon still sits flat next to Material icons.
+Surpa is Paper with Surfn's shapes, and an icon in that set is the object
+itself, not a badge: the calculator is a calculator, the envelope is an
+envelope, and the artwork runs almost to the edge of its 512 canvas with a
+generous corner radius. Everything is filled flat - no gradients - and the only
+depth is a tight, low-opacity shadow under the whole drawing, enough to lift the
+object off a flat dock without turning into a lighting effect.
 
-The cherry mark (pixmaps, boot splash, the generic Cerasus icon) is rendered by
-render-cerasus-art.py instead.
+The palette is Paper's, sampled from the theme's own SVG files: a cool off-white
+body (#eef2f2), a slate ink (#324d5b), a warm grey metal for screens and tracks,
+and a small set of flat accents - blue #0aa6e0, red #e1564c, yellow #f9de69,
+green #8ec63f. Each icon uses the ink plus at most two accents, which is what
+keeps a set of 13 looking like a set.
 
-ImageMagick does the compositing because the drop shadow needs a blur the SVG
-renderer on this image does not support.
+The cherry mark (pixmaps, boot splash, the generic Cerasus icon) stays black
+and white and is rendered by render-cerasus-art.py instead: a logo is not an
+app icon.
+
+The drawings are emitted as SVG so librsvg can anti-alias them properly, then
+rasterised to each PNG the theme needs with the shadow composited behind.
 """
 
 from __future__ import annotations
@@ -25,34 +33,30 @@ HERE = Path(__file__).resolve().parent
 ICON_ROOT = HERE.parents[1]
 SIZES = (16, 24, 32, 48, 64, 128, 256, 512)
 SIZE = 512
-RIM = 4
 
-BODY = "#f3ecdf"        # the physical object
-BODY_TOP = "#fffaf0"    # its lit edge
-INK = "#20222a"         # markings on the object
-SHADOW = "#0d0e11"
-
-# tone: flat tinted disc, accent: the app's colour, second: a supporting hue.
-STYLES = {
-    "io.github.cerasus.Calculator": dict(tone="#4a3a14", accent="#f2c76e", second="#8fd3c9"),
-    "io.github.cerasus.Clocks": dict(tone="#123c3e", accent="#7fd6d6", second="#f2c76e"),
-    "io.github.cerasus.Notes": dict(tone="#1d2f52", accent="#9fb8f7", second="#f2c76e"),
-    "io.github.kolunmi.Bazaar": dict(tone="#33235a", accent="#c9a7ff", second="#7fd6d6"),
-    "page.tesk.Refine": dict(tone="#23402a", accent="#a9d18e", second="#c9a7ff"),
-    "io.github.cerasus.Material": dict(tone="#2b2140", accent="#c3a9ec", second="#a9d18e"),
-    "io.github.cerasus.ControlCentre": dict(tone="#40261a", accent="#f0a878", second="#7fd6d6"),
-    "io.github.cerasus.News": dict(tone="#421f30", accent="#f298b4", second="#f2c76e"),
-    "io.github.cerasus.Tour": dict(tone="#232244", accent="#aab0f5", second="#a9d18e"),
-    "io.github.cerasus.WebApps": dict(tone="#10382f", accent="#83d0bd", second="#c9a7ff"),
-    "io.github.benjamimgois.goverlay": dict(tone="#12303f", accent="#8ec5e8", second="#a9d18e"),
-    "net.lutris.Lutris": dict(tone="#3d2a12", accent="#e8c07a", second="#7fd6d6"),
-    "org.mozilla.Thunderbird": dict(tone="#16324f", accent="#7fb2f0", second="#f2c76e"),
+# Every fill, stroke and detail is one of these, straight from Paper's SVGs.
+FLAT = {
+    "body": "#eef2f2",
+    "body2": "#dde3e3",
+    "metal": "#9ba4ad",
+    "ink": "#324d5b",
+    "white": "#ffffff",
+    "blue": "#0aa6e0",
+    "red": "#e1564c",
+    "yellow": "#f9de69",
+    "green": "#8ec63f",
 }
+
+# The one shadow in the set: a blurred copy of the whole silhouette, nudged down
+# and kept faint, so the flat colour stays flat.
+SHADOW = "#1a2228"
+SHADOW_ALPHA = "0.22"
+SHADOW_BLUR = "0x6"
+SHADOW_OFFSET = "+0+6"
 
 # The same drawing is installed under both names an app can carry: the Flatpak
 # application ID that the store exports, and the plain name a Fedora RPM uses
-# in its desktop entry. Both resolve through the icon theme, so the dock and
-# the app grid look the same whichever way the app was installed.
+# in its desktop entry.
 ALIASES = {
     "thunderbird": "org.mozilla.Thunderbird",
     "bazaar": "io.github.kolunmi.Bazaar",
@@ -61,152 +65,144 @@ ALIASES = {
 
 def glyph_calculator() -> list[tuple[str, str]]:
     drawing = [
-        ("body", "roundrectangle 118,88 394,430 42,42"),
-        ("ink", "roundrectangle 148,124 364,196 18,18"),
-        ("accent", "roundrectangle 158,134 354,186 12,12"),
+        ("body", "rect 58 40 396 428 56"),
+        ("metal", "rect 104 92 304 98 18"),
+        ("white", "rect 120 108 272 66 10"),
     ]
-    for row, y in enumerate((228, 300, 372)):
-        for column, x in enumerate((168, 256, 344)):
-            colour = "second" if (row, column) == (2, 1) else "ink"
-            drawing.append((colour, f"circle {x},{y} {x+27},{y}"))
+    for row, y in enumerate((244, 330, 416)):
+        for column, x in enumerate((146, 236, 326, 416)):
+            colour = "red" if column == 3 else "ink"
+            drawing.append((colour, f"rect {x-32} {y-32} 64 64 16"))
     return drawing
 
 
 def glyph_clocks() -> list[tuple[str, str]]:
-    drawing = [("body", "circle 256,256 256,96")]
-    for angle in range(0, 360, 30):
-        import math
-
-        x1 = 256 + 132 * math.sin(math.radians(angle))
-        y1 = 256 - 132 * math.cos(math.radians(angle))
-        x2 = 256 + 112 * math.sin(math.radians(angle))
-        y2 = 256 - 112 * math.cos(math.radians(angle))
-        drawing.append(("ink", f"line {x1:.0f},{y1:.0f} {x2:.0f},{y2:.0f}"))
-    drawing += [
-        ("ink", "line 256,256 256,166"),
-        ("ink", "line 256,256 328,296"),
-        ("accent", "line 256,256 256,286"),
-        ("accent", "circle 256,256 268,256"),
+    drawing = [
+        # The two bells sit behind the bezel, as they do in Surpa's clocks.
+        ("blue", "circle 132 156 74"),
+        ("blue", "circle 380 156 74"),
+        ("blue", "circle 256 292 190"),
+        ("white", "circle 256 292 156"),
+        ("ink", "line 256 292 256 184 30"),
+        ("ink", "line 256 292 336 330 30"),
+        ("blue", "circle 256 292 22"),
     ]
     return drawing
 
 
 def glyph_notes() -> list[tuple[str, str]]:
     drawing = [
-        ("body", "roundrectangle 124,74 388,438 26,26"),
-        ("ink", "roundrectangle 124,74 156,438 0,0"),
+        ("yellow", "rect 84 46 344 420 36"),
+        ("ink", "rect 84 46 344 58 26"),
+        ("red", "line 146 132 146 424 10"),
     ]
-    for y in (140, 206, 272, 338):
-        colour = "accent" if y == 206 else "ink"
-        drawing.append((colour, f"roundrectangle 182,{y} 350,{y+16} 8,8"))
-    drawing.append(("accent", "circle 216,395 228,395"))
+    for y, right in ((150, 392), (206, 392), (262, 348), (318, 392), (374, 300)):
+        drawing.append(("white" if y == 150 else "metal", f"rect 180 {y} {right - 180} 20 10"))
     return drawing
 
 
 def glyph_bazaar() -> list[tuple[str, str]]:
     return [
-        ("body", "roundrectangle 136,190 376,428 34,34"),
-        ("accent", "roundrectangle 136,190 376,240 34,34"),
-        ("second", "path 'M 196,214 C 196,132 316,132 316,214'"),
-        ("second", "circle 256,330 292,330"),
-    ]
-
-
-def glyph_thunderbird() -> list[tuple[str, str]]:
-    # An envelope with the bird sitting on it: the two things the app is, in a
-    # shape that still reads as mail at 16 px.
-    return [
-        ("body", "roundrectangle 92,214 420,430 30,30"),
-        ("ink", "path 'M 92,238 L 256,346 L 420,238'"),
-        ("accent", "pathf 'M 256,150 C 320,150 366,196 366,254 C 366,300 330,318 296,318 L 216,318 C 182,318 146,300 146,254 C 146,196 192,150 256,150 Z'"),
-        ("accent", "pathf 'M 300,238 L 372,286 L 300,300 Z'"),
-        ("second", "pathf 'M 232,262 L 268,262 L 250,300 Z'"),
-        ("ink", "circle 214,228 226,228"),
-        ("ink", "circle 290,228 302,228"),
+        ("ink", "stroke M 178 208 C 178 110 334 110 334 208 26"),
+        ("body", "rect 96 172 320 292 44"),
+        ("blue", "rect 96 172 320 68 44"),
+        ("white", "rect 232 274 48 66 10"),
+        ("white", "poly 256 388 194 316 318 316"),
     ]
 
 
 def glyph_refine() -> list[tuple[str, str]]:
     drawing = []
-    for y, knob in ((150, 316), (256, 196), (362, 276)):
-        drawing.append(("body", f"roundrectangle 112,{y-14} 400,{y+14} 14,14"))
-        drawing.append(("accent", f"circle {knob},{y} {knob+34},{y}"))
-        drawing.append(("ink", f"circle {knob},{y} {knob+13},{y}"))
+    for y, knob, colour in ((148, 330, "blue"), (256, 206, "white"), (364, 300, "white")):
+        drawing.append(("body", f"rect 78 {y-16} 356 32 16"))
+        drawing.append(("ink", f"circle {knob} {y} 40"))
+        drawing.append((colour, f"circle {knob} {y} 26"))
     return drawing
 
 
 def glyph_material() -> list[tuple[str, str]]:
     return [
-        ("body", "roundrectangle 110,140 402,404 34,34"),
-        ("accent", "circle 190,214 232,214"),
-        ("second", "circle 256,214 298,214"),
-        ("accent", "circle 322,214 364,214"),
-        ("ink", "roundrectangle 150,286 362,318 16,16"),
-        ("ink", "roundrectangle 150,348 288,376 14,14"),
+        ("white", "rect 72 96 368 320 48"),
+        ("blue", "circle 172 210 44"),
+        ("red", "circle 256 210 44"),
+        ("yellow", "circle 340 210 44"),
+        ("metal", "rect 124 300 264 32 16"),
+        ("metal", "rect 124 356 176 32 16"),
     ]
 
 
 def glyph_control_centre() -> list[tuple[str, str]]:
-    drawing = []
-    for y, knob, colour in ((150, 320, "accent"), (256, 208, "second"), (362, 300, "accent")):
-        drawing.append(("body", f"roundrectangle 112,{y-26} 400,{y+26} 26,26"))
-        drawing.append(("ink", f"circle 112,{y} 164,{y}"))
-        drawing.append(("ink", f"circle 348,{y} 400,{y}"))
-        drawing.append((colour, f"circle {knob},{y} {knob+30},{y}"))
+    # The quick-settings panel: four tiles, two switched on. That is the thing
+    # the app is, and it keeps the icon apart from Refine's slider stack.
+    drawing = [("white", "rect 66 96 380 320 44")]
+    for x, y, on in ((102, 132, True), (268, 132, False), (102, 284, False), (268, 284, True)):
+        drawing.append(("blue" if on else "body2", f"rect {x} {y} 142 112 28"))
+        drawing.append(("white" if on else "metal", f"circle {x + 71} {y + 56} 26"))
     return drawing
 
 
 def glyph_news() -> list[tuple[str, str]]:
     return [
-        ("body", "roundrectangle 118,118 394,404 24,24"),
-        ("accent", "roundrectangle 118,118 394,166 24,24"),
-        ("ink", "roundrectangle 154,196 246,196 0,0"),
-        ("ink", "roundrectangle 154,196 246,290 10,10"),
-        ("ink", "roundrectangle 154,316 358,338 11,11"),
-        ("ink", "roundrectangle 154,356 316,378 11,11"),
-        ("second", "roundrectangle 274,196 358,290 10,10"),
+        ("white", "rect 66 76 380 360 28"),
+        ("ink", "rect 104 112 304 44 12"),
+        ("blue", "rect 104 190 168 152 14"),
+        ("red", "rect 296 190 112 28 8"),
+        ("metal", "rect 296 238 112 22 8"),
+        ("metal", "rect 296 282 84 22 8"),
+        ("metal", "rect 296 326 112 16 8"),
+        ("metal", "rect 104 372 304 18 8"),
+        ("metal", "rect 104 406 220 18 8"),
     ]
 
 
 def glyph_tour() -> list[tuple[str, str]]:
     return [
-        ("body", "circle 256,256 256,104"),
-        ("ink", "circle 256,256 272,256"),
-        ("accent", "pathf 'M 256,140 L 300,300 L 256,272 L 212,300 Z'"),
-        ("second", "circle 256,256 268,256"),
+        ("white", "circle 256 256 214"),
+        ("red", "poly 256 106 322 256 256 230"),
+        ("metal", "poly 256 406 190 256 256 282"),
+        ("ink", "circle 256 256 22"),
     ]
 
 
 def glyph_webapps() -> list[tuple[str, str]]:
     return [
-        ("body", "roundrectangle 106,130 406,394 30,30"),
-        ("accent", "roundrectangle 106,130 406,186 30,30"),
-        ("ink", "circle 138,158 152,158"),
-        ("ink", "circle 172,158 186,158"),
-        ("ink", "circle 206,158 220,158"),
-        ("second", "circle 256,292 256,206"),
-        ("ink", "line 196,292 316,292"),
-        ("ink", "path 'M 256,206 C 300,238 300,346 256,378'"),
-        ("ink", "path 'M 256,206 C 212,238 212,346 256,378'"),
+        ("white", "rect 62 88 388 336 34"),
+        ("blue", "rect 62 88 388 78 34"),
+        ("white", "circle 116 127 14"),
+        ("white", "circle 158 127 14"),
+        ("white", "circle 200 127 14"),
+        ("metal", "circle 256 292 106"),
+        ("white", "circle 256 292 74"),
+        ("metal", "stroke M 256 186 C 316 226 316 358 256 398 16"),
+        ("metal", "stroke M 256 186 C 196 226 196 358 256 398 16"),
+        ("metal", "line 152 292 360 292 18"),
     ]
 
 
 def glyph_goverlay() -> list[tuple[str, str]]:
     return [
-        ("body", "roundrectangle 96,150 306,306 26,26"),
-        ("accent", "roundrectangle 186,216 396,372 26,26"),
-        ("ink", "roundrectangle 214,256 366,282 12,12"),
-        ("ink", "roundrectangle 214,306 330,332 12,12"),
+        ("body2", "rect 68 128 236 172 34"),
+        ("white", "rect 192 200 252 208 38"),
+        ("blue", "stroke M 234 358 288 302 336 332 400 248 22"),
+        ("metal", "rect 234 376 176 16 8"),
     ]
 
 
 def glyph_lutris() -> list[tuple[str, str]]:
     return [
-        ("body", "pathf 'M 154,196 L 358,196 A 62,62 0 0 1 418,268 L 406,320 A 44,44 0 0 1 330,340 L 312,320 L 200,320 L 182,340 A 44,44 0 0 1 106,320 L 94,268 A 62,62 0 0 1 154,196 Z'"),
-        ("ink", "circle 186,268 204,268"),
-        ("accent", "circle 256,222 274,222"),
-        ("second", "circle 330,252 346,252"),
-        ("ink", "roundrectangle 284,286 348,304 9,9"),
+        ("body", "rect 72 162 368 204 102"),
+        ("ink", "rect 148 246 80 26 12"),
+        ("ink", "rect 175 219 26 80 12"),
+        ("red", "circle 348 240 32"),
+        ("blue", "circle 400 302 26"),
+        ("metal", "circle 286 302 26"),
+    ]
+
+
+def glyph_thunderbird() -> list[tuple[str, str]]:
+    return [
+        ("white", "rect 76 146 360 262 36"),
+        ("blue", "stroke M 92 176 256 306 420 176 26"),
     ]
 
 
@@ -227,101 +223,89 @@ GLYPHS = {
 }
 
 
-def colors_for(style: dict[str, str]) -> dict[str, str]:
-    return {
-        "body": BODY,
-        "top": BODY_TOP,
-        "ink": INK,
-        "accent": style["accent"],
-        "second": style["second"],
-    }
+def element(role: str, spec: str) -> str:
+    kind, _, rest = spec.partition(" ")
+    fill = FLAT[role]
+    if kind == "rect":
+        x, y, w, h, radius = (float(value) for value in rest.split())
+        return (
+            f'<rect x="{x:g}" y="{y:g}" width="{w:g}" height="{h:g}" '
+            f'rx="{radius:g}" fill="{fill}"/>'
+        )
+    if kind == "circle":
+        cx, cy, r = (float(value) for value in rest.split())
+        return f'<circle cx="{cx:g}" cy="{cy:g}" r="{r:g}" fill="{fill}"/>'
+    if kind == "line":
+        parts = rest.split()
+        x1, y1, x2, y2 = (float(value) for value in parts[:4])
+        width = float(parts[4]) if len(parts) > 4 else 26.0
+        return (
+            f'<line x1="{x1:g}" y1="{y1:g}" x2="{x2:g}" y2="{y2:g}" '
+            f'stroke="{FLAT[role]}" stroke-width="{width:g}" stroke-linecap="round"/>'
+        )
+    if kind == "stroke":
+        path, _, width_text = rest.rpartition(" ")
+        return (
+            f'<path d="{path}" fill="none" stroke="{FLAT[role]}" '
+            f'stroke-width="{float(width_text):g}" stroke-linecap="round" '
+            f'stroke-linejoin="round"/>'
+        )
+    if kind == "poly":
+        return f'<polygon points="{rest}" fill="{fill}"/>'
+    if kind == "path":
+        return f'<path d="{rest}" fill="{fill}"/>'
+    raise SystemExit(f"unknown shape: {spec}")
 
 
-def draw_layer(path: Path, shapes: list[tuple[str, str]], palette: dict[str, str], *, flat: str | None = None) -> None:
-    arguments = ["-size", f"{SIZE}x{SIZE}", "xc:none", "-stroke", "none"]
-    for role, shape in shapes:
-        colour = flat or palette[role]
-        arguments += ["-fill", colour]
-        if shape.startswith("line "):
-            arguments += ["-stroke", colour, "-strokewidth", "26", "-draw", shape, "-stroke", "none"]
-        elif shape.startswith("pathf "):
-            arguments += ["-draw", "path " + shape[6:]]
-        elif shape.startswith("path "):
-            arguments += ["-stroke", colour, "-strokewidth", "30", "-draw", shape, "-stroke", "none"]
-        else:
-            arguments += ["-draw", shape]
-    arguments.append(str(path))
-    result = subprocess.run(["convert", *arguments], capture_output=True, check=False)
+def markup(shapes: list[tuple[str, str]]) -> str:
+    body = "".join(element(role, spec) for role, spec in shapes)
+    return (
+        '<?xml version="1.0" encoding="UTF-8"?>'
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{SIZE}" height="{SIZE}" '
+        f'viewBox="0 0 {SIZE} {SIZE}">{body}</svg>'
+    )
+
+
+def render_master(name: str, shapes: list[tuple[str, str]], work: Path) -> Path:
+    source = work / f"{name}.svg"
+    source.write_text(markup(shapes), encoding="utf-8")
+    master = work / f"{name}.png"
+    result = subprocess.run(
+        ["magick", "-background", "none", str(source), "-resize", f"{SIZE}x{SIZE}", str(master)],
+        capture_output=True, check=False,
+    )
     if result.returncode != 0:
-        raise SystemExit(f"could not draw {path.name}: {result.stderr.decode()}")
+        raise SystemExit(f"could not render {name}: {result.stderr.decode()}")
 
-
-def build(name: str, shapes: list[tuple[str, str]], style: dict[str, str], work: Path) -> Path:
-    palette = colors_for(style)
-    glyph = work / "glyph.png"
-    draw_layer(glyph, shapes, palette)
-
-    # Blur the glyph's own alpha into a soft shadow: enough depth to read as
-    # an object, not enough to become a gradient.
-    shadow = work / "shadow.png"
+    # A blurred copy of the silhouette, tinted and nudged down, goes behind it.
+    shadow = work / f"{name}-shadow.png"
     result = subprocess.run(
         [
-            "convert", str(glyph),
+            "magick", str(master),
             "-fill", SHADOW, "-colorize", "100",
-            "-channel", "A", "-blur", "0x12", "-evaluate", "multiply", "0.55",
-            "-channel", "RGBA",
+            "-channel", "A", "-blur", SHADOW_BLUR,
+            "-evaluate", "multiply", SHADOW_ALPHA, "+channel",
             str(shadow),
         ],
         capture_output=True, check=False,
     )
     if result.returncode != 0:
-        raise SystemExit(f"could not blur the shadow: {result.stderr.decode()}")
+        raise SystemExit(f"could not shade {name}: {result.stderr.decode()}")
 
-    disc = work / "disc.png"
+    shaded = work / f"{name}-shaded.png"
     result = subprocess.run(
         [
-            "convert", "-size", f"{SIZE}x{SIZE}", "xc:none",
-            "-fill", style["tone"], "-stroke", "none",
-            "-draw", f"circle {SIZE//2},{SIZE//2} {SIZE//2},{SIZE}",
-            str(disc),
-        ],
-        capture_output=True, check=False,
-    )
-    if result.returncode != 0:
-        raise SystemExit(f"could not draw the disc: {result.stderr.decode()}")
-
-    badge = work / "badge.png"
-    result = subprocess.run(
-        [
-            "convert", str(disc),
-            "(", str(shadow), "-geometry", "+0+16", ")", "-compose", "over", "-composite",
-            "(", str(glyph), ")", "-compose", "over", "-composite",
-            str(badge),
+            "magick", "-size", f"{SIZE}x{SIZE}", "xc:none",
+            "(", str(shadow), "-geometry", SHADOW_OFFSET, ")",
+            "-compose", "over", "-composite",
+            str(master), "-compose", "over", "-composite",
+            str(shaded),
         ],
         capture_output=True, check=False,
     )
     if result.returncode != 0:
         raise SystemExit(f"could not assemble {name}: {result.stderr.decode()}")
-    return badge
-
-
-def clip_to_circle(source: Path, work: Path) -> Path:
-    mask = work / "mask.png"
-    subprocess.run(
-        [
-            "convert", "-size", f"{SIZE}x{SIZE}", "xc:none",
-            "-fill", "white", "-draw", f"circle {SIZE//2},{SIZE//2} {SIZE//2},{SIZE}",
-            str(mask),
-        ],
-        check=False,
-    )
-    out = work / "clipped.png"
-    subprocess.run(
-        ["convert", str(source), "-background", "none", "-gravity", "center",
-         "-extent", f"{SIZE}x{SIZE}", str(mask), "-compose", "DstIn", "-composite", str(out)],
-        check=False,
-    )
-    return out
+    return shaded
 
 
 def main() -> int:
@@ -333,17 +317,12 @@ def main() -> int:
             if canonical in GLYPHS:
                 targets[alias] = GLYPHS[canonical]
         for name, glyph in targets.items():
-            style_name = ALIASES.get(name, name)
-            if style_name not in STYLES:
-                print(f"missing style: {style_name}", file=sys.stderr)
-                failures += 1
-                continue
-            icon = clip_to_circle(build(name, glyph(), STYLES[style_name], work), work)
+            master = render_master(name, glyph(), work)
             for size in SIZES:
                 target = ICON_ROOT / f"{size}x{size}" / "apps" / f"{name}.png"
                 target.parent.mkdir(parents=True, exist_ok=True)
                 result = subprocess.run(
-                    ["convert", str(icon), "-resize", f"{size}x{size}", str(target)],
+                    ["magick", str(master), "-filter", "Lanczos", "-resize", f"{size}x{size}", str(target)],
                     capture_output=True, check=False,
                 )
                 if result.returncode != 0:

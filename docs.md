@@ -363,6 +363,15 @@ of going blank. The theme is CC-BY-NC-SA, which is why Cerasus unpacks it from
 `files/art/surpa-26.11.04.tar.xz` at build time rather than committing the 50k
 files, and installs its `LICENSES/` next to it.
 
+The apps that do not ship an icon of their own get one drawn in the same hand:
+full-bleed objects on a 512 grid, Paper's slate and greys, one or two flat
+accents, and a tight low-opacity shadow under the silhouette instead of
+gradients. `render-cerasus-icons.py`
+in `hicolor/scalable/apps` holds the drawings and writes every PNG size; run it
+after changing an icon and commit the PNGs with it. The cherry mark stays black
+and white and comes from `render-cerasus-art.py`, so a logo never gets mixed up
+with an app icon.
+
 ## Desktop layouts
 
 Zorin-style layout presets: one choice moves the dock, the icon size and the
