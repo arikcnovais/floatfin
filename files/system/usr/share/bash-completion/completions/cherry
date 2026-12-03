@@ -63,7 +63,7 @@ _cherry() {
             ;;
         theme)
             if (( COMP_CWORD == 2 )); then
-                complete_words "apply color mode shell"
+                complete_words "apply color mode shell flatpak"
             else
                 case "$prev" in
                     mode) complete_words "dark light auto toggle" ;;

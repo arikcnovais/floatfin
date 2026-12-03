@@ -64,6 +64,7 @@ complete -c cherry -n '__fish_seen_subcommand_from wallpaper; and __fish_seen_su
 complete -c cherry -n '__fish_seen_subcommand_from theme' -a apply -d 'Apply the chosen Arc colour'
 complete -c cherry -n '__fish_seen_subcommand_from theme' -a color -d 'The Arc colour'
 complete -c cherry -n '__fish_seen_subcommand_from theme' -a shell -d 'The GNOME Shell theme'
+complete -c cherry -n '__fish_seen_subcommand_from theme' -a flatpak -d 'Refresh the theme inside Flatpak sandboxes'
 complete -c cherry -n '__fish_seen_subcommand_from theme; and __fish_seen_subcommand_from shell' \
     -a 'Cerasus-Slate Cerasus-Slate-Light (__cherry_themes)' -d 'Shell theme'
 complete -c cherry -n '__fish_seen_subcommand_from theme' -a mode -d 'Dark, light or auto'

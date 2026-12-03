@@ -487,6 +487,19 @@ flatpak override --user --filesystem=xdg-config/gtk-4.0:ro \
   --filesystem="$HOME/.themes:ro"
 ```
 
+That is not enough on its own: a sandbox has the theme directories of its
+runtime, never the host's, so `Arc-Aqua-Dark` (which the settings portal does
+pass through) resolves to nothing and GTK falls back to Adwaita. `/usr` is a
+reserved path, so it cannot be shared either. `cherry` therefore copies the
+theme in use to `~/.local/share/themes`, which `xdg-data/themes` does expose,
+and points the `~/.config/gtk-4.0` links at that copy — a link to `/usr/share`
+would dangle in the sandbox. Icons need no copy: Flatpak already shows the
+host's `/usr/share/icons` at `/run/host/share/icons`.
+
+`cherry theme flatpak` re-does the copy and the links by hand, and every colour
+or mode change repeats it automatically. `cherry gdm` and the image defaults
+are unaffected; only Flatpak needed the home copy.
+
 There is deliberately no `GTK_THEME` environment override: it breaks apps that
 ignore it and freezes the theme for the rest.
 

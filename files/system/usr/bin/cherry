@@ -9,6 +9,7 @@
 #   cherry theme color [name]      pick the Arc colour (eight ship)
 #   cherry theme mode dark|light|auto
 #   cherry theme shell [name]      the GNOME Shell theme
+#   cherry theme flatpak           refresh the theme inside Flatpak sandboxes
 #   cherry appearance show|mode|theme|icons|fonts|layout|reset
 #   cherry night on|off|set|show
 #   cherry keyboard show|list|set|reset
@@ -118,6 +119,7 @@ Appearance
   theme apply             Apply the chosen colour again
   theme shell [name]      The GNOME Shell theme (Arc-*, Cerasus-Slate or
                           Cerasus-Slate-Light); no name lists them
+  theme flatpak           Copy the theme where Flatpak sandboxes can read it
   appearance show         Theme, icons and light/dark mode in use
   appearance mode <m>     dark, light or toggle
   appearance theme <a>    List or set the GTK theme
@@ -450,6 +452,66 @@ theme_colour_current() {
     printf '%s\n' "${name:-aqua}"
 }
 
+# Flatpak
+#
+# A sandbox gets the theme directories of its runtime, never the host's, so the
+# theme name the settings portal hands it resolves to no stylesheet and GTK
+# falls back to Adwaita. What a sandbox can read is the home directory, shared
+# read-only by the user override, so the theme in use is copied to
+# ~/.local/share/themes and the GTK4 links point there: the same
+# ~/.config/gtk-4.0 files are what libadwaita reads in the sandbox, and a link
+# to /usr/share would dangle in it.
+flatpak_theme_sync() {
+    local theme="${1:-}" source target name stale
+
+    command -v flatpak >/dev/null 2>&1 || return 0
+    [[ -n "$theme" ]] || return 0
+    source="$THEMES_DIR/$theme"
+    target="$HOME/.local/share/themes/$theme"
+    [[ -d "$source" ]] || return 0
+
+    # Already in the user's own themes directory: the sandbox sees it as it is.
+    if [[ "$source" != "$target" ]]; then
+        mkdir -p "$HOME/.local/share/themes"
+        rm -rf "$target"
+        if ! cp -R "$source" "$target"; then
+            printf 'warning: could not copy %s for Flatpak\n' "$theme" >&2
+            return 0
+        fi
+        # A copy of another colour is stale the moment the colour changes.
+        for stale in "$HOME/.local/share/themes"/Arc-*; do
+            [[ -d "$stale" && "$stale" != "$target" ]] || continue
+            rm -rf "$stale"
+        done
+    fi
+
+    mkdir -p "$HOME/.config/gtk-4.0"
+    for name in gtk.css gtk-dark.css; do
+        [[ -f "$target/gtk-4.0/$name" ]] || continue
+        # A regular file here is the user's own: leave it alone.
+        if [[ -e "$HOME/.config/gtk-4.0/$name" && ! -L "$HOME/.config/gtk-4.0/$name" ]]; then
+            continue
+        fi
+        ln -sfn "$target/gtk-4.0/$name" "$HOME/.config/gtk-4.0/$name"
+    done
+    if [[ -d "$target/gtk-4.0/assets" ]]; then
+        if [[ ! -e "$HOME/.config/gtk-4.0/assets" || -L "$HOME/.config/gtk-4.0/assets" ]]; then
+            ln -sfn "$target/gtk-4.0/assets" "$HOME/.config/gtk-4.0/assets"
+        fi
+    fi
+}
+
+# Re-point Flatpak at the theme in use now, for when an app still looks like
+# Adwaita: cherry theme flatpak
+theme_flatpak() {
+    local theme
+
+    theme="$(gsettings get org.gnome.desktop.interface gtk-theme 2>/dev/null | tr -d "'")"
+    [[ -n "$theme" ]] || theme="$(theme_colour_dir "$(theme_colour_current)" "$(resolve_mode)")"
+    flatpak_theme_sync "$theme"
+    printf 'Flatpak theme: %s\n' "$theme"
+}
+
 apply_arc_theme() {
     local keep_shell="${1:-}" colour mode dir shell
 
@@ -463,6 +525,7 @@ apply_arc_theme() {
         || die "the Arc themes are missing from $THEMES_DIR; this image is incomplete"
 
     gsettings set org.gnome.desktop.interface gtk-theme "$dir" 2>/dev/null || true
+    flatpak_theme_sync "$dir"
     printf 'GTK theme: %s\n' "$dir"
 
     shell="$(state_get shell_theme)"
@@ -520,12 +583,13 @@ theme_color() {
 }
 
 theme() {
-    [[ $# -ge 1 ]] || die "usage: cherry theme apply|color|mode|shell"
+    [[ $# -ge 1 ]] || die "usage: cherry theme apply|color|mode|shell|flatpak"
     case "$1" in
         apply | from-wallpaper) shift; theme_apply "$@" ;;
         color | colour | colors | colours) shift; theme_color "${1:-}" ;;
         shell | shells) shift; theme_shell "${1:-}" ;;
         mode) shift; theme_mode "${1:-}" ;;
+        flatpak) shift; theme_flatpak ;;
         *) die "unknown theme command '$1' (try: cherry help)" ;;
     esac
 }

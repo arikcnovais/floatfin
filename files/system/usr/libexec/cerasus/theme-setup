@@ -110,6 +110,12 @@ if command -v flatpak >/dev/null 2>&1; then
         --filesystem=xdg-data/themes:ro \
         --filesystem="$HOME/.themes:ro" >/dev/null 2>&1 \
         || say "Flatpak theme access could not be granted yet"
+    # The sandbox cannot see /usr/share/themes, so the theme is also copied to
+    # ~/.local/share/themes (xdg-data/themes above) and the GTK4 links are
+    # pointed at that copy. cherry owns both, so a colour change keeps them right.
+    if command -v cherry >/dev/null 2>&1; then
+        cherry theme flatpak >/dev/null 2>&1 || true
+    fi
 fi
 
 mkdir -p "$STATE_DIR"
