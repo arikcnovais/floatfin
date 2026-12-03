@@ -57,6 +57,14 @@ PIXMAP_SIZES = {
     "cerasus.png": (512, 512),
 }
 
+# GNOME Control Centre loads this one, not fedora_logo_med, when the desktop is
+# dark: "white" in Fedora's naming means the logo drawn for a dark background.
+# A badge would put its near-black disc on the panel, so this slot is the bare
+# white mark.
+WHITE_PIXMAP_SIZES = {
+    "fedora_whitelogo_med.png": (300, 125),
+}
+
 # Braille cell: bit -> (column, row) inside the 2x4 cell.
 DOTS = {
     0x01: (0, 0), 0x02: (0, 1), 0x04: (0, 2), 0x40: (0, 3),
@@ -232,17 +240,10 @@ def paste(canvas: list[bytearray], image: list[bytearray], width: int,
             target[seat + 3] = max(target[seat + 3], alpha)
 
 
-def write_pixmap(path: Path, width: int, height: int) -> None:
-    """A square badge on a transparent canvas of the slot's own shape."""
-    side = max(16, int(min(width, height) * 0.96))
-    scaled = draw_badge(side, ART_GRID)
-    canvas = [
-        bytearray(width * 4) for _ in range(height)
-    ]
-    paste(canvas, scaled, width, (width - side) // 2, (height - side) // 2)
+def write_canvas(path: Path, width: int, height: int,
+                 canvas: list[bytearray]) -> None:
+    """write_png is square only, so the wide slots keep their own size."""
 
-    # write_png writes square images only, so the wide slots are stored with
-    # their own size.
     def chunk(tag: bytes, data: bytes) -> bytes:
         return (
             struct.pack(">I", len(data)) + tag + data
@@ -257,6 +258,28 @@ def write_pixmap(path: Path, width: int, height: int) -> None:
         + chunk(b"IDAT", zlib.compress(raw, 9))
         + chunk(b"IEND", b"")
     )
+
+
+def write_pixmap(path: Path, width: int, height: int) -> None:
+    """A square badge on a transparent canvas of the slot's own shape."""
+    side = max(16, int(min(width, height) * 0.96))
+    scaled = draw_badge(side, ART_GRID)
+    canvas = [
+        bytearray(width * 4) for _ in range(height)
+    ]
+    paste(canvas, scaled, width, (width - side) // 2, (height - side) // 2)
+    write_canvas(path, width, height, canvas)
+
+
+def write_white_pixmap(path: Path, width: int, height: int) -> None:
+    """The mark alone, white on transparency, for dark backgrounds."""
+    side = max(16, int(min(width, height) * 0.96))
+    scaled = draw_mark(side, ART_GRID, MARK_MARGIN)
+    canvas = [
+        bytearray(width * 4) for _ in range(height)
+    ]
+    paste(canvas, scaled, width, (width - side) // 2, (height - side) // 2)
+    write_canvas(path, width, height, canvas)
 
 
 # Splash and dialog art
@@ -498,6 +521,9 @@ def main() -> int:
 
     for name, (width, height) in PIXMAP_SIZES.items():
         write_pixmap(PIXMAPS / name, width, height)
+
+    for name, (width, height) in WHITE_PIXMAP_SIZES.items():
+        write_white_pixmap(PIXMAPS / name, width, height)
 
     write_png(REPO / "branding" / "cerasus.png", 1024, draw_badge(1024, grid))
     write_png(REPO / "website" / "assets" / "img" / "cerasus.png", 512,
