@@ -29,6 +29,7 @@ This is a personal project, not an official Fedora or Universal Blue image.
 - [Updates and rollback](#updates-and-rollback)
 - [Home, Flatpaks and Homebrew](#home-flatpaks-and-homebrew)
 - [Boxes: Gentoo and Arch](#boxes-gentoo-and-arch)
+- [Funtoo, ego and kits](#funtoo-ego-and-kits)
 - [systemd tuning](#systemd-tuning)
 - [Get involved](#get-involved)
 - [Troubleshooting](#troubleshooting)
@@ -871,6 +872,7 @@ putting them in the image:
 cherry box            # what exists, and how to make one
 cherry box arch       # pacman, paru and yay for the AUR
 cherry box gentoo     # emerge and portage
+cherry box funtoo     # a Gentoo tree with Funtoo's ego and epro
 cherry box enter arch # a shell in it
 cherry box remove arch
 ```
@@ -881,9 +883,43 @@ untouched by the result. Arch arrives with `base-devel`, `paru` and `yay`; the
 first `cherry box arch` downloads a few hundred megabytes. Gentoo's tree is not
 synced when the box is created, so run `sudo emerge --sync` inside it once.
 
-Funtoo is not one of the boxes: its tree stopped moving in January 2025 and the
-project ended later that year. Gentoo is where that work continued, so the
-portage experience is one command away.
+Funtoo gets a box as well, but it is a Gentoo tree wearing Funtoo's tooling
+rather than a Funtoo system: there is no Funtoo tree left to sync. The next
+section is what that means.
+
+## Funtoo, ego and kits
+
+Funtoo ended in 2025, and two of its ideas are in this image anyway.
+
+**Kits.** Funtoo split the tree into kits that could be pinned separately, so
+you could say exactly what your system was made of. Cerasus is built the same
+way, one module at a time, and the list ships with it:
+
+```bash
+cherry kits            # the modules, in build order, with what each adds
+cherry kits gaming     # the recipe behind one of them, and its source
+cat /usr/share/cerasus/kits.tsv
+```
+
+**ego.** Funtoo's personality tool replaced a pile of `eselect` modules with one
+command, and kept `epro` as the shortcut people typed most. Both names work
+here, aimed at the Gentoo tree in the Funtoo box:
+
+```bash
+cherry box funtoo      # Gentoo stage3, synced, with gentoolkit
+ ego                    # the modules
+ ego sync               # emerge --sync, inside the box
+ ego profile list       # eselect profile, inside the box
+epro show              # the same as ego profile show
+ ego query firefox      # emerge --search, inside the box
+ ego doc colours        # search the offline guide; Funtoo's wiki is gone
+```
+
+`ego sync`, `profile` and `query` need the box and will say so if it is
+missing; `ego kit` and `ego doc` work on their own. The box is labelled
+honestly where it matters (it is Gentoo, not Funtoo), and `cherry funtoo`
+prints the story with the dates for anyone who wants that instead of the
+software.
 
 ## systemd tuning
 

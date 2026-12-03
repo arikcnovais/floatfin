@@ -202,6 +202,27 @@ systemctl reboot
 After an update, `/usr/libexec/cerasus/theme-setup --force` rewrites the theme
 names and the GTK4 links if the image changed them.
 
+## Boxes, kits and Funtoo
+
+Gentoo, Arch and Funtoo tooling live in containers, so the image stays
+immutable. All of it shares your home directory:
+
+```
+cherry box            what exists
+cherry box arch       pacman, paru and yay
+cherry box gentoo     emerge
+cherry box funtoo     emerge with Funtoo's ego and epro
+cherry box enter arch
+```
+
+`cherry kits` lists the modules this image is built from, in build order, and
+`cherry kits <name>` prints the recipe behind one of them. That idea came from
+Funtoo, which pinned its tree in separately versioned kits and replaced a pile
+of eselect modules with a single `ego` command. Funtoo closed in 2025, so the
+box is a Gentoo tree with that tooling kept working by `/usr/bin/ego`: `ego
+sync`, `ego profile`, `ego query` and `ego doc`, with `epro` as the shortcut
+for `ego profile`. `cherry funtoo` tells the rest.
+
 ## Firewall and privacy
 
 firewalld is enabled in the image. There is no telemetry, no crash uploader and

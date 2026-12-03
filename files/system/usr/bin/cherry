@@ -172,6 +172,10 @@ Boxes and tuning
   box gentoo              Create a Gentoo box with emerge
   box enter <box>         Open a shell in it
   box remove <box>        Delete it; files it made in your home stay
+  box funtoo              Funtoo's tooling on a Gentoo tree, with ego and epro
+  kits                    The modules that build this image
+  kits <name>             The recipe behind one of them
+  funtoo                  What Funtoo was, and what Cerasus kept from it
   tune                    systemd: journal cap, timeouts, boot time
   tune slow               The ten slowest units and the critical chain
 
@@ -1963,15 +1967,103 @@ version() {
 # audio socket, so what is built there runs like anything else and the host
 # stays as it was.
 #
-# Funtoo is deliberately not offered: its tree stopped moving in January 2025
-# and the project ended later that year. Gentoo is where that work continued.
+# Funtoo's own tree stopped moving in January 2025 and the project ended later
+# that year, so `funtoo` is a Gentoo tree wearing Funtoo's clothes: the same
+# emerge, with the ego and epro commands kept working by /usr/bin/ego.
 BOX_ARCH_IMAGE="quay.io/toolbx/arch-toolbox:latest"
 BOX_GENTOO_IMAGE="docker.io/gentoo/stage3:latest"
+BOX_FUNTOO_IMAGE="${BOX_FUNTOO_IMAGE:-docker.io/gentoo/stage3:latest}"
+
+# Kits
+#
+# Funtoo replaced one enormous portage profile with kits that could be pinned
+# separately. Cerasus is built the same way, one module at a time, so the same
+# question has the same answer: what is in this image, and where does it come
+# from? The list ships in build order at /usr/share/cerasus/kits.tsv.
+# /usr/share is where the image puts it; ~/.local/share is where a copy goes
+# when trying this on a machine that has not been rebuilt yet.
+if [[ -n "${CERASUS_KITS:-}" ]]; then
+    KITS_FILE="$CERASUS_KITS"
+elif [[ -r /usr/share/cerasus/kits.tsv ]]; then
+    KITS_FILE=/usr/share/cerasus/kits.tsv
+elif [[ -r "$HOME/.local/share/cerasus/kits.tsv" ]]; then
+    KITS_FILE="$HOME/.local/share/cerasus/kits.tsv"
+else
+    KITS_FILE=/usr/share/cerasus/kits.tsv
+fi
+
+kits_list() {
+    local name recipe note
+
+    [[ -r "$KITS_FILE" ]] || die "the kit list is missing: $KITS_FILE"
+    printf 'Kits in this image\n\n'
+    while IFS=$'\t' read -r name recipe note; do
+        [[ -z "$name" || "$name" == \#* ]] && continue
+        printf '  %-16s %s\n' "$name" "$note"
+    done <"$KITS_FILE"
+    printf '\n  cherry kits <name>    the recipe behind one kit\n'
+}
+
+kits_show() {
+    local wanted="${1:-}" name recipe note found=1
+
+    [[ -r "$KITS_FILE" ]] || die "the kit list is missing: $KITS_FILE"
+    while IFS=$'\t' read -r name recipe note; do
+        [[ -z "$name" || "$name" == \#* ]] && continue
+        [[ "$name" == "$wanted" ]] || continue
+        found=0
+        printf '%s\n\n  %s\n  recipe: %s\n' "$name" "$note" "$recipe"
+        printf '  source: https://github.com/floatingskies/cerasus/blob/main/%s\n' "$recipe"
+    done <"$KITS_FILE"
+    (( found == 0 )) || die "no kit called '$wanted' (try: cherry kits)"
+}
+
+kits() {
+    case "${1:-list}" in
+        "" | list | ls) kits_list ;;
+        help | -h | --help) printf 'usage: cherry kits [list|<kit>]\n' ;;
+        *) kits_show "$1" ;;
+    esac
+}
+
+# The Funtoo story, kept where people will find it rather than in a wiki that
+# is no longer online.
+funtoo() {
+    cat <<'EOF'
+   ______           _
+  / ____/_  _______/ /____  ____
+ / /_  / / / / ___/ __/ _ \/ __ \
+/ __/ / /_/ / /  / /_/  __/ /_/ /
+/_/    \__,_/_/   \__/\___/\____/   Linux, 2008-2025
+
+Funtoo was Daniel Robbins' own distribution: a Gentoo fork that split the tree
+into kits you could pin separately, and put one `ego` command in place of a
+pile of eselect modules. It ran for seventeen years, until the tree was frozen
+in January 2025 and the project closed that September.
+
+Cerasus keeps the two ideas that outlived it:
+
+  kits   this image is built from modules you can read and remove, and
+         `cherry kits` lists them in build order
+  ego    the command names still work: `ego sync`, `ego profile`,
+         `ego query` and `ego doc` run against a Gentoo tree in a box
+
+Try it:
+
+  cherry box funtoo     a Gentoo tree with gentoolkit and ego on top
+  cherry kits           what this image is made of
+  ego sync              sync that box's tree
+  ego profile show      which profile it is on
+
+Funtoo's wiki is offline, so `ego doc` reads the offline Cerasus guide instead.
+EOF
+}
 
 box_name() {
     case "${1:-}" in
         arch | archlinux) printf 'cerasus-arch\n' ;;
         gentoo) printf 'cerasus-gentoo\n' ;;
+        funtoo) printf 'cerasus-funtoo\n' ;;
         *) return 1 ;;
     esac
 }
@@ -1980,6 +2072,7 @@ box_image() {
     case "${1:-}" in
         arch | archlinux) printf '%s\n' "$BOX_ARCH_IMAGE" ;;
         gentoo) printf '%s\n' "$BOX_GENTOO_IMAGE" ;;
+        funtoo) printf '%s\n' "$BOX_FUNTOO_IMAGE" ;;
         *) return 1 ;;
     esac
 }
@@ -2005,12 +2098,13 @@ box_list() {
     fi
     printf '\n  cherry box arch      Arch: pacman, paru and yay (AUR)\n'
     printf '  cherry box gentoo    Gentoo: emerge and portage\n'
+    printf "  cherry box funtoo    Funtoo's tooling on a Gentoo tree (ego, epro)\n"
 }
 
 box_create() {
     local distro="${1:-}" name image
 
-    name="$(box_name "$distro")" || die "unknown box '$distro' (choose arch or gentoo)"
+    name="$(box_name "$distro")" || die "unknown box '$distro' (choose arch, gentoo or funtoo)"
     image="$(box_image "$distro")"
     command -v distrobox >/dev/null 2>&1 \
         || die "distrobox is not installed; this image ships it, so check /usr/bin/distrobox"
@@ -2035,6 +2129,14 @@ box_create() {
         gentoo)
             printf 'The tree is not synced yet; inside the box run: sudo emerge --sync\n'
             ;;
+        funtoo)
+            printf 'Syncing the Portage tree and installing gentoolkit in %s\n' "$name"
+            distrobox enter "$name" -- sudo emerge --sync \
+                || printf 'warning: the tree did not sync; inside the box run: sudo emerge --sync\n'
+            distrobox enter "$name" -- sudo emerge -q --noreplace app-portage/gentoolkit \
+                || printf 'warning: gentoolkit did not install; ego profile needs it for eselect profile\n'
+            printf 'Enter it with: cherry box enter funtoo, then: ego sync\n'
+            ;;
     esac
 
     printf 'Enter it with: cherry box enter %s\n' "$distro"
@@ -2043,7 +2145,7 @@ box_create() {
 box_enter() {
     local distro="${1:-}" name
 
-    name="$(box_name "$distro")" || die "usage: cherry box enter arch|gentoo"
+    name="$(box_name "$distro")" || die "usage: cherry box enter arch|gentoo|funtoo"
     box_exists "$name" || box_create "$distro"
     exec distrobox enter "$name"
 }
@@ -2051,7 +2153,7 @@ box_enter() {
 box_remove() {
     local distro="${1:-}" name
 
-    name="$(box_name "$distro")" || die "usage: cherry box remove arch|gentoo"
+    name="$(box_name "$distro")" || die "usage: cherry box remove arch|gentoo|funtoo"
     if ! box_exists "$name"; then
         printf '%s does not exist\n' "$name"
         return 0
@@ -2063,13 +2165,13 @@ box_remove() {
 box() {
     case "${1:-list}" in
         "" | list | ls) box_list ;;
-        arch | archlinux | gentoo) box_create "$1" ;;
+        arch | archlinux | gentoo | funtoo) box_create "$1" ;;
         enter | shell) shift; box_enter "${1:-}" ;;
         rm | remove | delete) shift; box_remove "${1:-}" ;;
         help | -h | --help)
-            printf 'usage: cherry box [list|arch|gentoo|enter <box>|remove <box>]\n'
+            printf 'usage: cherry box [list|arch|gentoo|funtoo|enter <box>|remove <box>]\n'
             ;;
-        *) die "usage: cherry box [list|arch|gentoo|enter <box>|remove <box>]" ;;
+        *) die "usage: cherry box [list|arch|gentoo|funtoo|enter <box>|remove <box>]" ;;
     esac
 }
 
@@ -2177,6 +2279,8 @@ main() {
         reload) shift; session_reload ;;
         extensions | extension | ext) shift; extensions "$@" ;;
         box | boxes | containers | distrobox) shift; box "$@" ;;
+        kits | kit) shift; kits "$@" ;;
+        funtoo) funtoo ;;
         tune | tuning | optimize) shift; tune "$@" ;;
         waydroid | android) shift; waydroid "$@" ;;
         tour | setup | welcome) shift; exec cherry-tour "$@" ;;

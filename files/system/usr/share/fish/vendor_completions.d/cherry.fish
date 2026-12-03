@@ -32,7 +32,9 @@ complete -c cherry -n '__fish_use_subcommand' -a keyboard -d 'Keyboard layouts'
 complete -c cherry -n '__fish_use_subcommand' -a performance -d 'Animations and performance mode'
 complete -c cherry -n '__fish_use_subcommand' -a session -d 'Whether a logout is waiting'
 complete -c cherry -n '__fish_use_subcommand' -a extensions -d 'Enable or disable shell extensions'
-complete -c cherry -n '__fish_use_subcommand' -a box -d 'Gentoo and Arch containers'
+complete -c cherry -n '__fish_use_subcommand' -a box -d 'Gentoo, Arch and Funtoo containers'
+complete -c cherry -n '__fish_use_subcommand' -a kits -d 'The modules that build this image'
+complete -c cherry -n '__fish_use_subcommand' -a funtoo -d 'What Funtoo was, and what Cerasus kept'
 complete -c cherry -n '__fish_use_subcommand' -a tune -d 'systemd tuning and boot time'
 complete -c cherry -n '__fish_use_subcommand' -a waydroid -d 'Android apps (Waydroid)'
 complete -c cherry -n '__fish_use_subcommand' -a tour -d 'Open the guided setup again'
@@ -79,10 +81,16 @@ complete -c cherry -n '__fish_seen_subcommand_from theme; and __fish_seen_subcom
 complete -c cherry -n '__fish_seen_subcommand_from box' -a list -d 'The boxes and their state'
 complete -c cherry -n '__fish_seen_subcommand_from box' -a arch -d 'Arch, with pacman, paru and yay'
 complete -c cherry -n '__fish_seen_subcommand_from box' -a gentoo -d 'Gentoo, with emerge'
+complete -c cherry -n '__fish_seen_subcommand_from box' -a funtoo -d 'Funtoo tooling on a Gentoo tree (ego, epro)'
 complete -c cherry -n '__fish_seen_subcommand_from box' -a enter -d 'Open a shell in a box'
 complete -c cherry -n '__fish_seen_subcommand_from box' -a remove -d 'Delete a box'
 complete -c cherry -n '__fish_seen_subcommand_from box; and __fish_seen_subcommand_from enter remove' \
-    -a 'arch gentoo'
+    -a 'arch gentoo funtoo'
+
+# kits
+complete -c cherry -n '__fish_seen_subcommand_from kits' -a list -d 'The modules, in build order'
+complete -c cherry -n '__fish_seen_subcommand_from kits' \
+    -a '(cut -f1 /usr/share/cerasus/kits.tsv 2>/dev/null | grep -v "^#")' -d 'Kit'
 
 # tune
 complete -c cherry -n '__fish_seen_subcommand_from tune' -a status -d 'What is in effect now'

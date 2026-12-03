@@ -1,0 +1,99 @@
+#!/usr/bin/bash
+# ego: Funtoo's system personality tool, aimed at the Cerasus Funtoo box.
+#
+# Funtoo itself ended in 2025, so there is no meta-repo left to sync. The
+# command names and the shape of the tool are kept: the portage work happens in
+# the `cerasus-funtoo` container, and what Cerasus can answer on its own (the
+# kit list, the offline guide) is answered here without a container at all.
+
+set -euo pipefail
+
+BOX="cerasus-funtoo"
+# /usr/share is where the image puts it; ~/.local/share is where a copy goes
+# when trying this on a machine that has not been rebuilt yet.
+if [[ -n "${CERASUS_GUIDE:-}" ]]; then
+    GUIDE="$CERASUS_GUIDE"
+elif [[ -r /usr/share/cerasus/help/guide.md ]]; then
+    GUIDE=/usr/share/cerasus/help/guide.md
+elif [[ -r "$HOME/.local/share/cerasus/guide.md" ]]; then
+    GUIDE="$HOME/.local/share/cerasus/guide.md"
+else
+    GUIDE=/usr/share/cerasus/help/guide.md
+fi
+
+usage() {
+    cat <<'EOF'
+usage: ego <module> [arguments]
+
+  sync                        Synchronise the Portage tree in the box
+  profile [show|list|set n]   Show, list or change the Portage profile
+  query <package>             Search the tree for a package
+  doc [word]                  Search the offline guide (Funtoo's wiki is gone)
+  kit [name]                  The kits that build this image
+  help                        This text
+
+The portage modules run inside `cherry box funtoo`. Funtoo Linux itself ended
+in 2025; `cherry funtoo` tells that story, and `epro` is short for
+`ego profile`, as it was there.
+EOF
+}
+
+die() {
+    printf 'ego: %s\n' "$*" >&2
+    exit 1
+}
+
+box_ready() {
+    command -v distrobox >/dev/null 2>&1 || return 1
+    # No `grep -q` in a pipeline: pipefail would turn the closed pipe into a
+    # failure and report an existing box as missing.
+    distrobox list 2>/dev/null \
+        | awk -F'|' '{ gsub(/ /, "", $2); print $2 }' | grep -x "$BOX" >/dev/null
+}
+
+in_box() {
+    box_ready || die "there is no $BOX box yet; run: cherry box funtoo"
+    distrobox enter "$BOX" -- "$@"
+}
+
+ego_sync() {
+    in_box sudo emerge --sync
+}
+
+ego_profile() {
+    case "${1:-show}" in
+        "" | show) in_box eselect profile show ;;
+        list | ls) in_box eselect profile list ;;
+        set)
+            [[ -n "${2:-}" ]] || die "usage: ego profile set <number>"
+            in_box sudo eselect profile set "$2"
+            ;;
+        *)
+            die "usage: ego profile [show|list|set <number>]"
+            ;;
+    esac
+}
+
+ego_query() {
+    [[ -n "${1:-}" ]] || die "usage: ego query <package>"
+    in_box emerge --search "$1"
+}
+
+ego_doc() {
+    [[ -r "$GUIDE" ]] || die "the offline guide is not installed: $GUIDE"
+    if [[ -z "${1:-}" ]]; then
+        exec "${PAGER:-less}" "$GUIDE"
+    fi
+    grep -m 20 -n -i -- "$1" "$GUIDE" \
+        || die "nothing in the guide mentions '$1'"
+}
+
+case "${1:-help}" in
+    "" | help | -h | --help) usage ;;
+    sync) shift; ego_sync "$@" ;;
+    profile | epro) shift; ego_profile "$@" ;;
+    query | q) shift; ego_query "$@" ;;
+    doc | edoc) shift; ego_doc "$@" ;;
+    kit | kits) shift; exec cherry kits "$@" ;;
+    *) die "unknown module '${1}' (try: ego help)" ;;
+esac

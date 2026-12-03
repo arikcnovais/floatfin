@@ -49,7 +49,7 @@ _cherry() {
     }
 
     if (( COMP_CWORD == 1 )); then
-        complete_words "wallpaper theme appearance night keyboard performance session extensions box tune waydroid notes calculator clocks webapps doctor diag shortcuts tour material centre control news gdm version help"
+        complete_words "wallpaper theme appearance night keyboard performance session extensions box kits funtoo tune waydroid notes calculator clocks webapps doctor diag shortcuts tour material centre control news gdm version help"
         return
     fi
 
@@ -133,9 +133,14 @@ _cherry() {
             ;;
         box | boxes | containers | distrobox)
             if (( COMP_CWORD == 2 )); then
-                complete_words "list arch gentoo enter remove"
+                complete_words "list arch gentoo funtoo enter remove"
             elif [[ "$prev" == enter || "$prev" == remove || "$prev" == rm ]]; then
-                complete_words "arch gentoo"
+                complete_words "arch gentoo funtoo"
+            fi
+            ;;
+        kits | kit)
+            if (( COMP_CWORD == 2 )); then
+                complete_words "list $(cut -f1 /usr/share/cerasus/kits.tsv 2>/dev/null | tr '\n' ' ')"
             fi
             ;;
         tune | tuning | optimize)

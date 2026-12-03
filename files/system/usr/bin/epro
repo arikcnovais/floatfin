@@ -1,0 +1,5 @@
+#!/usr/bin/bash
+# epro: what Funtoo called `ego profile`, kept as its own command because that
+# is the one people typed most.
+set -euo pipefail
+exec ego profile "$@"

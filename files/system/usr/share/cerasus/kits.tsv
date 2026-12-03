@@ -1,0 +1,19 @@
+# The kits that build this image, in build order.
+# name<TAB>recipe<TAB>what it adds
+universal-blue	recipes/features/universal-blue.yml	Universal Blue's enhancements that Cerasus does not already have.
+cerasus	recipes/features/cerasus.yml	The module list every channel shares; the only difference between channels.
+system-files	recipes/features/system-files.yml	Signing plus the /etc, /usr and /usr/share payload: cherry, defaults, themes, scripts.
+gnome-desktop	recipes/features/gnome-desktop.yml	The GNOME session tools, extensions and first-party apps on top of silverblue-main.
+arc-theme	recipes/features/arc-theme.yml	Arc recoloured by Kiro, for GTK3, GTK4 and GNOME Shell.
+desktop-apps	recipes/features/desktop-apps.yml	Everyday and productivity applications.
+terminal	recipes/features/terminal.yml	fish, starship, fastfetch, eza, bat, ripgrep, fzf, zoxide, btop, helix.
+fonts	recipes/features/fonts.yml	A compact, high-quality font set; Noto covers most scripts and emoji.
+codecs	recipes/features/codecs.yml	H.264, H.265 and AAC decode plus VA-API, which Fedora's patent-free set leaves out.
+integration	recipes/features/integration.yml	FUSE, Qt-on-Wayland and the portals sandboxed apps need.
+brew	recipes/features/brew.yml	Homebrew through ublue-brew, for the first user to log in.
+gaming	recipes/features/gaming.yml	Steam, Heroic, Lutris, Bottles, RetroArch, MangoHud and controller rules.
+low-end	recipes/features/low-end.yml	zram, earlyoom and power profiles for older and low-memory hardware.
+virtualization	recipes/features/virtualization.yml	libvirt and the GTK virt-manager front-end.
+devops	recipes/features/devops.yml	podman, distrobox, toolbx and a web-development toolkit.
+cockpit	recipes/features/cockpit.yml	A browser console for storage, networking and services on port 9090.
+overrides	recipes/features/overrides.yml	Services to enable and disable, OS identity, and the build checks.

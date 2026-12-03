@@ -36,6 +36,9 @@ NOTES="${NOTES:-/usr/bin/cherry-notes}"
 WEBAPPS="${WEBAPPS:-/usr/bin/cherry-webapps}"
 WEBAPP_LAUNCH="${WEBAPP_LAUNCH:-/usr/libexec/cerasus/webapp-launch}"
 CLI="${CLI:-/usr/bin/cherry}"
+EGO="${EGO:-/usr/bin/ego}"
+EPRO="${EPRO:-/usr/bin/epro}"
+KITS="${KITS:-/usr/share/cerasus/kits.tsv}"
 TOUR_AUTOSTART="${TOUR_AUTOSTART:-/etc/xdg/autostart/io.github.cerasus.Tour.desktop}"
 LIBEXEC_DIR="${LIBEXEC_DIR:-/usr/libexec/cerasus}"
 UNIT_DIR="${UNIT_DIR:-/usr/lib/systemd/user}"
@@ -127,7 +130,8 @@ done
 # The GTK4 app and the command
 
 for file in "$APP" "$CENTRE" "$NEWS" "$TOUR" "$CALCULATOR" "$CLOCKS" \
-    "$NOTES" "$WEBAPPS" "$CLI" "$GDM_HELPER" "$GDM_THEME" "$WEBAPP_LAUNCH" \
+    "$NOTES" "$WEBAPPS" "$CLI" "$EGO" "$EPRO" \
+    "$GDM_HELPER" "$GDM_THEME" "$WEBAPP_LAUNCH" \
     "$LIBEXEC_DIR/theme-setup" "$LIBEXEC_DIR/set-default-shell" \
     "$LIBEXEC_DIR/session-refresh" "$LIBEXEC_DIR/waydroid-setup" \
     "$LIBEXEC_DIR/tour-autostart"; do
@@ -321,8 +325,18 @@ for file in "$APP" "$CENTRE" "$NEWS" "$TOUR" "$CALCULATOR" "$CLOCKS" \
     [[ -x "$file" ]] || continue
     python3 -m py_compile "$file" || fail "$file does not compile"
 done
-if [[ -x "$CLI" ]]; then
-    bash -n "$CLI" || fail "$CLI does not parse"
+for file in "$CLI" "$EGO" "$EPRO"; do
+    [[ -x "$file" ]] || continue
+    bash -n "$file" || fail "$file does not parse"
+done
+
+# The kit list is what `cherry kits` reads, and a line that is not three
+# columns would quietly disappear from it.
+if [[ -r "$KITS" ]]; then
+    awk -F'\t' '!/^#/ && NF && NF != 3 { exit 1 }' "$KITS" \
+        || fail "$KITS has a line that is not name, recipe and note"
+else
+    fail "$KITS is missing"
 fi
 for unit in cerasus-theme-setup.service cerasus-news.service \
     cerasus-session-refresh.service; do
