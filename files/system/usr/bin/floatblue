@@ -29,7 +29,6 @@ STATE_FILE="$CONFIG_DIR/settings.conf"
 GTK4_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/gtk-4.0"
 GRESOURCE_FILE="${FLOATBLUE_GRESOURCE:-/usr/share/gnome-shell/gnome-shell-theme.gresource}"
 KEYBINDS_FILE="${FLOATBLUE_KEYBINDS:-/usr/share/floatblue/keybinds.txt}"
-SHELL_THEME_NAME="${FLOATBLUE_SHELL_THEME:-Flat-Remix-Dark}"
 NIGHT_TEMP_MIN=1700
 NIGHT_TEMP_MAX=6500
 
