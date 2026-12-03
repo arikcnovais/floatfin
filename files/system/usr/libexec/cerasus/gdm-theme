@@ -10,7 +10,11 @@
 #
 # So this unpacks the gresource the running shell shipped with, swaps its
 # stylesheet for the Arc theme's, appends the login background rule, packs it
-# again and installs it. Unpacking the shipped file (rather than building one
+# again and installs it. The picture is darkened on the way in: the desktop
+# wallpaper keeps its brightness, and the login screen reads the same file at
+# 55%, so the name and the password field stay readable over it. The greeter's
+# widgets use Arc as well, through /etc/dconf/profile/gdm and
+# gtk-theme='Arc-Aqua-Dark'. Unpacking the shipped file (rather than building one
 # from the theme directory alone) is what keeps every resource the shell looks
 # up — including the light and dark stylesheets on newer versions — present.
 #
@@ -70,6 +74,10 @@ fail() {
     exit 1
 }
 
+warn() {
+    printf 'gdm-theme: %s\n' "$*" >&2
+}
+
 WORK=""
 cleanup() {
     if [[ -n "$WORK" ]]; then
@@ -99,6 +107,29 @@ login_css() {
   background-color: transparent;
 }
 EOF
+}
+
+# The greeter draws the picture full-bleed behind the login dialog, so the
+# bundled copy is darkened while the wallpaper on the desktop is not.
+darken_wallpaper() {
+    local source="$1" destination="$2"
+
+    if python3 - "$source" "$destination" <<'PY' 2>/dev/null
+import sys
+
+from PIL import Image, ImageEnhance
+
+image = Image.open(sys.argv[1]).convert("RGB")
+# 55% keeps the picture recognisable and the dialog text legible.
+image = ImageEnhance.Brightness(image).enhance(0.55)
+image.save(sys.argv[2], "JPEG", quality=88, optimize=True)
+PY
+    then
+        return 0
+    fi
+
+    warn "Pillow is missing, so the login wallpaper is not darkened"
+    install -m 644 "$source" "$destination"
 }
 
 require_tools() {
@@ -203,7 +234,7 @@ apply_bundle() {
 
     # The wallpaper is bundled as a resource, so the greeter reads it without
     # needing access to /usr/share/backgrounds through its sandbox.
-    install -m 644 "$WALLPAPER" "$tree/cerasus-login.jpg"
+    darken_wallpaper "$WALLPAPER" "$tree/cerasus-login.jpg"
 
     write_manifest "$tree" "$WORK/files.xml"
     cat >"$WORK/theme.gresource.xml" <<EOF
@@ -236,7 +267,7 @@ EOF
         fail "the wallpaper did not make it into the bundle; the login screen was left alone"
 
     install -m 644 "$WORK/gnome-shell-theme.gresource" "$GRESOURCE"
-    say "login screen now uses $(basename "$THEME_DIR") and $(basename "$WALLPAPER")"
+    say "login screen now uses $(basename "$THEME_DIR") and a darkened $(basename "$WALLPAPER")"
 }
 
 if (( EUID != 0 )) && [[ "$MODE" != status ]]; then

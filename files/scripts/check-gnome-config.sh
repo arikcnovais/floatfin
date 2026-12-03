@@ -18,6 +18,7 @@ GTK4_FILE="${GTK4_FILE:-/etc/gtk-4.0/settings.ini}"
 GDM_HELPER="${GDM_HELPER:-/usr/libexec/cerasus/gdm-wallpaper}"
 GDM_THEME="${GDM_THEME:-/usr/libexec/cerasus/gdm-theme}"
 GDM_DCONF="${GDM_DCONF:-/etc/dconf/db/gdm.d/01-cerasus-login}"
+GDM_PROFILE="${GDM_PROFILE:-/etc/dconf/profile/gdm}"
 GRESOURCE_FILE="${GRESOURCE_FILE:-/usr/share/gnome-shell/gnome-shell-theme.gresource}"
 WALLPAPER_FILE="${WALLPAPER_FILE:-/usr/share/backgrounds/cerasus/minimal-lake-vector-art.jpg}"
 WALLPAPER_DIR="${WALLPAPER_DIR:-/usr/share/backgrounds/cerasus}"
@@ -146,6 +147,16 @@ fi
 # The login screen has its own dconf database; without this file the greeter
 # falls back to whatever GDM was built with.
 [[ -r "$GDM_DCONF" ]] || fail "$GDM_DCONF is missing"
+# A system database only reaches the greeter when GDM has its own profile, so
+# both the profile and the Arc theme name have to be there or the login screen
+# falls back to Adwaita.
+[[ -r "$GDM_PROFILE" ]] || fail "$GDM_PROFILE is missing"
+grep -q 'system-db:gdm' "$GDM_PROFILE" \
+    || fail "$GDM_PROFILE does not load the gdm system database"
+grep -q "gtk-theme='Arc-" "$GDM_DCONF" \
+    || fail "$GDM_DCONF does not set an Arc GTK theme"
+grep -q "icon-theme='Surpa'" "$GDM_DCONF" \
+    || fail "$GDM_DCONF does not set the Surpa icon theme"
 # The greeter's picture and its shell styling are compiled into the shell
 # theme, not read from dconf: GNOME 51 draws #lockDialogGroup with a colour.
 # The bundle is only healthy if it still carries the wallpaper and every

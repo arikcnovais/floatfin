@@ -930,8 +930,9 @@ Usage: cherry gdm [apply|status|reset|theme]
   apply    Copy your GNOME wallpaper to the login screen (asks for your password)
   status   Show what the login screen uses
   reset    Remove the copy; the image default returns
-  theme    Theme the login screen itself with the Arc theme and the default
-           wallpaper, the way Zorin OS does (asks for your password).
+  theme    Theme the login screen itself with the Arc theme and a darkened
+           copy of the default wallpaper, the way Zorin OS does (asks for
+           your password).
            `theme reset` puts the shell's own theme back.
 
 The picture is copied into the gdm account's home, because GDM cannot read a

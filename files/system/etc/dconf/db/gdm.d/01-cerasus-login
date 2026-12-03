@@ -6,9 +6,10 @@
 # own picture overrides the values below without editing them.
 #
 # The picture is the image default, shipped in /usr/share/backgrounds/cerasus,
-# which GDM can read. GTK is Arc-Aqua-Dark with Surpa icons; the GNOME
-# Shell part of the greeter keeps GNOME's own stylesheet, because a shell theme
-# needs the User Themes extension enabled for the gdm account.
+# which GDM can read. GTK is Arc-Aqua-Dark with Surpa icons and Inter: this
+# file is loaded because /etc/dconf/profile/gdm names system-db:gdm. The GNOME
+# Shell half of the greeter is Arc too, but that comes from the compiled
+# gresource `cherry gdm theme` builds, not from dconf.
 [org/gnome/desktop/background]
 picture-uri='file:///usr/share/backgrounds/cerasus/minimal-lake-vector-art.jpg'
 picture-uri-dark='file:///usr/share/backgrounds/cerasus/minimal-lake-vector-art.jpg'

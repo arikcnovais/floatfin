@@ -575,9 +575,12 @@ has to: the shell stylesheet is compiled into
 `/usr/share/gnome-shell/gnome-shell-theme.gresource`, and the distribution ships
 one with its own theme and wallpaper inside.
 
-Cerasus's image rebuilds that bundle from Arc-Aqua-Dark and
-`minimal-lake-vector-art.jpg`, so the login screen matches the desktop before
-anyone signs in. On a running system:
+Cerasus's image rebuilds that bundle from Arc-Aqua-Dark and a darkened copy of
+`minimal-lake-vector-art.jpg` (55% brightness, so the password field stays
+readable over it), so the login screen matches the desktop before anyone signs
+in. The greeter's own widgets use Arc too: `/etc/dconf/profile/gdm` loads
+`/etc/dconf/db/gdm.d`, which sets `gtk-theme='Arc-Aqua-Dark'`, Surpa icons and
+Inter. On a running system:
 
 ```bash
 cherry gdm theme           # apply Arc-Aqua-Dark and the default wallpaper
