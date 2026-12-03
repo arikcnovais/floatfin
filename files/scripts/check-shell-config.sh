@@ -7,12 +7,12 @@ set -euo pipefail
 # CI can run the same checks against a checkout.
 STARSHIP_CONFIG_FILE="${STARSHIP_CONFIG_FILE:-/etc/starship.toml}"
 FASTFETCH_CONFIG_FILE="${FASTFETCH_CONFIG_FILE:-/etc/fastfetch/config.jsonc}"
-ZSH_CONFIG_FILE="${ZSH_CONFIG_FILE:-/etc/zsh/cerasus.zsh}"
-FISH_CONFIG_FILE="${FISH_CONFIG_FILE:-/etc/fish/conf.d/cerasus.fish}"
-SHELL_SCRIPT="${SHELL_SCRIPT:-/etc/profile.d/cerasus-shell.sh}"
-DEFAULT_SHELL_SCRIPT="${DEFAULT_SHELL_SCRIPT:-/usr/libexec/cerasus/set-default-shell}"
+ZSH_CONFIG_FILE="${ZSH_CONFIG_FILE:-/etc/zsh/floatblue.zsh}"
+FISH_CONFIG_FILE="${FISH_CONFIG_FILE:-/etc/fish/conf.d/floatblue.fish}"
+SHELL_SCRIPT="${SHELL_SCRIPT:-/etc/profile.d/floatblue-shell.sh}"
+DEFAULT_SHELL_SCRIPT="${DEFAULT_SHELL_SCRIPT:-/usr/libexec/floatblue/set-default-shell}"
 PROFILE_DIR="${PROFILE_DIR:-/etc/profile.d}"
-BASH_COMPLETION_FILE="${BASH_COMPLETION_FILE:-/usr/share/bash-completion/completions/cherry}"
+BASH_COMPLETION_FILE="${BASH_COMPLETION_FILE:-/usr/share/bash-completion/completions/floatblue}"
 FISH_DIRS="${FISH_DIRS:-/etc/fish /usr/share/fish}"
 SHELLS_FILE="${SHELLS_FILE:-/etc/shells}"
 USERADD_FILE="${USERADD_FILE:-/etc/default/useradd}"
@@ -76,8 +76,8 @@ fi
 
 # Shell files
 
-for file in "$SHELL_SCRIPT" "$PROFILE_DIR/cerasus-env.sh" \
-    "$PROFILE_DIR/cerasus-greeting.sh" "$BASH_COMPLETION_FILE"; do
+for file in "$SHELL_SCRIPT" "$PROFILE_DIR/floatblue-env.sh" \
+    "$PROFILE_DIR/floatblue-greeting.sh" "$BASH_COMPLETION_FILE"; do
     if [[ ! -r "$file" ]]; then
         fail "$file is missing"
         continue

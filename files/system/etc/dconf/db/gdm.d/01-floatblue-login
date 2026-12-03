@@ -1,0 +1,24 @@
+# Login screen defaults.
+#
+# GDM reads its own dconf profile (user-db:gdm, then system-db:gdm), so these
+# values theme the greeter before anyone logs in. `floatblue gdm apply` writes
+# 99-floatblue-wallpaper next to this file, and a later file wins, so a user's
+# own picture overrides the values below without editing them.
+#
+# The picture is the image default, shipped in /usr/share/backgrounds/floatblue,
+# which GDM can read. GTK is Flat-Remix-GTK-Blue-Dark with Flat-Remix icons and Inter: this
+# file is loaded because /etc/dconf/profile/gdm names system-db:gdm. The GNOME
+# Shell half of the greeter is Flat Remix too, but that comes from the compiled
+# gresource `floatblue gdm theme` builds, not from dconf.
+[org/gnome/desktop/background]
+picture-uri='file:///usr/share/backgrounds/floatblue/brazil-lencois-maranhenses-day.jpg'
+picture-uri-dark='file:///usr/share/backgrounds/floatblue/brazil-lencois-maranhenses-day.jpg'
+primary-color='#0f1416'
+
+[org/gnome/desktop/interface]
+gtk-theme='Flat-Remix-GTK-Blue-Dark'
+icon-theme='Flat-Remix-Blue-Dark'
+color-scheme='prefer-dark'
+font-name='Inter 11'
+cursor-theme='Adwaita'
+cursor-size=24

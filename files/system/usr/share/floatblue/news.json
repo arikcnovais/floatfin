@@ -1,0 +1,75 @@
+{
+  "releases": [
+    {
+      "version": "2026.12.1",
+      "date": "December 2026",
+      "title": "Floatblue, and a black and white terminal",
+      "items": [
+        "The distribution is called Floatblue now: the image, the paths, the apps, the login screen and the command. The command you type every day is floatblue.",
+        "The mark is files/art/floatblue-logo.png, copied to the pixmaps, the launcher icon, the website and the terminal card; the app icons are the mark plus each app's object.",
+        "The theme is Flat Remix: eight colours with a light and a dark GTK sheet, Flat Remix's own shell sheet, and its libadwaita/gtk.css linked into ~/.config/gtk-4.0 so GTK4 apps follow the theme.",
+        "The boot screen is Fedora's own spinner, unmodified: the image installs the theme and its two-step plugin and selects Theme=spinner.",
+        "26 wallpapers: ten places in Brazil, the United States, China and Australia with a day and a night or dusk picture each, plus six Kali wallpapers cropped free of the Kali mark.",
+        "A security toolset ships in the image: AIDE, audit, rkhunter, Lynis, ClamAV, YARA, Suricata, OpenSCAP, nmap, masscan, aircrack-ng, Hydra, John, Hashcat, radare2, Wireshark, firejail and more, every package checked in Fedora 44 and 45.",
+        "Inter sets the desktop and JetBrains Mono the terminal; both come from Fedora, so the fonts are part of the image instead of a download.",
+        "The terminal is black and white: a three-grey Starship prompt, matching eza and fzf colours, and the ASCII card, so program output is the only colour on screen.",
+        "Every Floatblue app icon is one picture: the blue tile, the object that says what the app does, and the Floatblue mark as a badge. Third-party icons stay with their own packages.",
+        "The daily shell helpers carry the command's name in bash, zsh and fish: floatblue_cd, floatblue_edit, floatblue_mkcd and floatblue_extract.",
+        "The dog is gone. Nothing in the image, the website or the boot screen refers to it.",
+        "A third channel, gts: the same desktop on Universal Blue's Great Timber Stable tag, for machines that should change only when we change them."
+      ]
+    },
+    {
+      "version": "2026.12",
+      "date": "December 2026",
+      "title": "Floatblue Trois",
+      "items": [
+        "Every Floatblue app now has a category sidebar: Colours, Wallpaper, Desktop, Layouts and Tools are one click apart instead of one long scroll.",
+        "Four desktop layouts (GNOME, macOS, Windows, Android) move the dock, the icon size and the window buttons together, from Appearance or with floatblue appearance layout.",
+        "New apps: Floatblue Notes (Markdown with a live preview), Calculator (kept history and unit conversion), Clocks (world clocks, timer, stopwatch) and Web Apps (a website becomes an app-grid entry).",
+        "Bazaar replaces GNOME Software as the store: a libadwaita Flathub browser with screenshots and editor picks.",
+        "Flat circle icons for Refine, GOverlay and Lutris join the new Floatblue icons, so the dock stops mixing icon styles.",
+        "GNOME Text Editor, Calculator and Clocks are no longer installed; the Floatblue apps do the same work and follow the theme.",
+        "The desktop is a themed one now: eight colours, light and dark each, with the panel following them. floatblue theme color picks one and floatblue theme mode switches light and dark.",
+        "The welcome tour is a real setup wizard: colours, performance mode, extensions and the bootc plus Flatpak model, about two minutes, and launchable again from the Control Centre.",
+        "Waydroid setup is a guided flow that checks binder, firewalld and free disk space before it downloads anything.",
+        "floatblue session status, the appearance banner and the Control Centre all say when a change needs a logout, and the marker clears itself at the next login."
+      ]
+    },
+    {
+      "version": "2026.11.1",
+      "date": "November 2026",
+      "title": "A quieter default",
+      "items": [
+        "One mark across the launcher, boot splash, login screen, website and the terminal card.",
+        "The terminal card prints the shipped art next to the machine's details.",
+        "brazil-lencois-maranhenses-day.jpg is the new default wallpaper for the desktop, the lock screen and the greeter.",
+        "floatblue wallpaper set, next, random and default change it; floatblue gdm apply carries the choice to the login screen."
+      ]
+    },
+    {
+      "version": "2026.11",
+      "date": "November 2026",
+      "title": "Floatblue moves to GNOME",
+      "items": [
+        "The desktop is GNOME on Universal Blue's Silverblue main, so codecs, RPM Fusion, controller rules and automatic updates come from the base.",
+        "Material GNOME is the theme, Tela Circle the icon set, and matugen generates both from the wallpaper.",
+        "Floatblue Appearance is a GTK4 window for colours, wallpaper, top bar layout, night light and performance mode.",
+        "Floatblue Control Centre adds system and deployment state, updates, the firewall, Flatpak maintenance, user services and the offline guide.",
+        "Steam, GameMode, Gamescope, MangoHud, Heroic, Lutris, Bottles and RetroArch ship ready to play.",
+        "zram, earlyoom and performance mode keep 4 GB machines usable.",
+        "fish remains the login shell, with the same prompt, aliases and modern CLI tools."
+      ]
+    },
+    {
+      "version": "2026.06",
+      "date": "June 2026",
+      "title": "Before the GNOME move",
+      "items": [
+        "The image was built on Fedora Sway Atomic with a Waybar bar and dock.",
+        "Theming came from Deepin's GTK theme and Bloom icons.",
+        "floatblue handled wallpapers, keyboard layouts, night light and Sway settings from the terminal."
+      ]
+    }
+  ]
+}

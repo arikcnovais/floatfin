@@ -1,4 +1,4 @@
-/* Cerasus website behavior
+/* Floatblue website behavior
    Fetch the latest successful "Build Live ISOs" workflow artifact from the
    GitHub Actions API and power the download card with it, plus recent commits.
    No secrets, no frameworks; all text goes in via textContent.
@@ -12,7 +12,7 @@
 (function () {
   "use strict";
 
-  var REPO = "floatingskies/cerasus";
+  var REPO = "floatingskies/floatblue";
   var API = "https://api.github.com/repos/" + REPO;
   var ISO_WORKFLOW = "build-iso.yml";
 
@@ -100,7 +100,7 @@
       var card = $id("iso-card");
       render(
         card,
-        data.name || "Cerasus live ISO",
+        data.name || "Floatblue live ISO",
         (data.built ? "built " + fmtDate(data.built) + " · " : "") + fmtBytes(data.size) + (data.expires ? " · " + fmtLifetime(data.expires) : ""),
         { href: data.url, runsHref: API + "/actions/workflows/" + ISO_WORKFLOW + "/runs" }
       );
@@ -192,7 +192,7 @@
     var btn = $id("theme-toggle");
     var mq = window.matchMedia("(prefers-color-scheme: light)");
     var chosen = null;
-    try { chosen = localStorage.getItem("cerasus-theme"); } catch (e) { /* private mode */ }
+    try { chosen = localStorage.getItem("floatblue-theme"); } catch (e) { /* private mode */ }
 
     function apply(theme) {
       root.setAttribute("data-theme", theme);
@@ -209,7 +209,7 @@
         var next = current() === "light" ? "dark" : "light";
         chosen = next;
         apply(next);
-        try { localStorage.setItem("cerasus-theme", next); } catch (e) { /* ignore */ }
+        try { localStorage.setItem("floatblue-theme", next); } catch (e) { /* ignore */ }
       });
     }
     if (mq.addEventListener) {
@@ -232,7 +232,7 @@
     if (!buttons.length) return;
 
     var chosen = "teal";
-    try { chosen = localStorage.getItem("cerasus-seed") || "teal"; } catch (e) { /* private mode */ }
+    try { chosen = localStorage.getItem("floatblue-seed") || "teal"; } catch (e) { /* private mode */ }
 
     function apply(seed) {
       root.setAttribute("data-seed", seed);
@@ -250,7 +250,7 @@
         var seed = button.getAttribute("data-seed") || "teal";
         chosen = seed;
         apply(seed);
-        try { localStorage.setItem("cerasus-seed", seed); } catch (e) { /* ignore */ }
+        try { localStorage.setItem("floatblue-seed", seed); } catch (e) { /* ignore */ }
       });
     });
   }

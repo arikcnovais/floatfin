@@ -54,5 +54,11 @@ modules:
         - com.obsproject.Studio
         # A single, simple screenshot and recording tool
         - org.gnome.Snapshot
+        # Notes and code, the two apps Kali's own default set adds on top of a
+        # plain GNOME desktop. Neither is packaged for Fedora 44 or 45, so both
+        # come from Flathub rather than from a COPR that would pin us to one
+        # release.
+        - io.github.giuspen.cherrytree
+        - com.vscodium.codium
         # Password and secret aware file browsing for phones
         - org.gnome.NautilusPreviewer

@@ -1,9 +1,9 @@
-# Cerasus Starship prompt for bash, zsh and fish.
+# Floatblue Starship prompt for bash, zsh and fish.
 #
 # One prompt in every shell, and it is black and white on purpose: the terminal
 # is where you read output, so the prompt stays out of the way and colour in the
 # terminal belongs to the program you are running. The card, the splash and the
-# icons follow the same rule, so nothing in Cerasus competes with a build log or
+# icons follow the same rule, so nothing in Floatblue competes with a build log or
 # a failing test for attention.
 #
 # The shell integration reads this file through STARSHIP_CONFIG only when the
@@ -20,11 +20,11 @@ command_timeout = 1000
 palette = "mono"
 
 # Starship's `os` module only accepts its own fixed list of operating systems
-# in `[os.symbols]`, and `Cerasus` is not one of them: a custom key there is a
+# in `[os.symbols]`, and `Floatblue` is not one of them: a custom key there is a
 # hard config error that makes Starship fall back to its default prompt. The
 # name is therefore part of the format string itself, which renders in every
 # shell, over SSH and in the Linux console without a Nerd Font.
-format = """[cerasus](bold bright-white) $username$hostname$directory$git_branch$git_status\
+format = """[floatblue](bold bright-white) $username$hostname$directory$git_branch$git_status\
 $python$nodejs$rust$golang$java$docker_context\
 $cmd_duration$line_break$character"""
 

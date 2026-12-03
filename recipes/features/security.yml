@@ -1,0 +1,100 @@
+# yaml-language-server: $schema=https://schema.blue-build.org/module-stage-list-v1.json
+# The security toolset.
+#
+# Every package here was checked against the Fedora 44 and Fedora 45
+# repositories with `dnf repoquery --available` and exists in both, so the
+# GTS channel (44) and the latest channel (45) install the same list. Tools
+# that only exist outside Fedora -- sqlmap, nikto, Metasploit, Burp, ZAP,
+# Ghidra, bettercap, SecLists -- are left out on purpose rather than pulled
+# from a third-party repository that would break on an immutable base.
+#
+# The list is split the way a security person works: blue team, red team,
+# purple team, crypto and identity, and the kernel/runtime tools both sides
+# need. Nothing here starts a service; a tool is installed and stays quiet
+# until it is run.
+modules:
+  - type: dnf
+    install:
+      skip-unavailable: true
+      packages:
+        # --- Blue team: detection, integrity, hardening -------------------
+        - aide # file integrity database
+        - audit # auditd and its rules
+        - rkhunter # rootkit hunter
+        - chkrootkit # second opinion on a compromised host
+        - lynis # host hardening audit
+        - clamav # antivirus engine and its scanner
+        - yara # rule-based file classification
+        - suricata # network IDS/IPS engine
+        - openscap-scanner
+        - scap-security-guide # the Fedora compliance profiles
+        - setools-console # SELinux policy inspection
+        - policycoreutils # semanage, restorecon
+        - firejail # per-application sandbox
+        - fail2ban # ban hosts that keep failing to log in
+        - ssdeep # fuzzy hashing for malware triage
+        - sleuthkit # filesystem forensics
+        - foremost # file carving
+        - binwalk # firmware and embedded image analysis
+        - ngrep # grep the wire
+        - tcpdump
+        - tcpflow
+        - wireshark
+        - wireshark-cli # tshark, for scripts and terminals
+
+        # --- Red team: recon, wireless, exploitation against your own lab --
+        - nmap
+        - masscan
+        - arp-scan
+        - netcat
+        - socat
+        - hping3
+        - whois
+        - bind-utils # dig, host
+        - dnsperf
+        - dnsmasq # a lab resolver
+        - aircrack-ng
+        - kismet
+        - hostapd
+        - macchanger
+        - gobuster
+        - ffuf
+        - hydra
+        - john # John the Ripper
+        - hashcat
+        - radare2
+        - rizin
+        - iaito # the radare2 GUI
+        - proxychains-ng
+        - tor
+        - torsocks
+        - python3-impacket # SMB, Kerberos and the rest of the AD toolchain
+        - python3-scapy # packet crafting
+        - python3-pwntools
+
+        # --- Purple team: the same binaries on both sides of the exercise --
+        - strace
+        - ltrace
+        - gdb
+        - gdb-gdbserver
+        - valgrind
+        - perf
+        - cracklib # password quality rules
+        - python3-cryptography
+        - openssl
+        - gnupg2
+        - age # modern file encryption
+        - easy-rsa # a lab CA
+        - openvpn
+        - wireguard-tools
+        - strongswan
+        - keepassxc
+        - seahorse # GNOME's keyring front end
+        - python3-requests
+
+        # --- Virtualisation for range machines ---------------------------
+        # A lab is a few throwaway guests, not a second hypervisor stack.
+        - libvirt
+        - qemu-kvm
+        - virt-manager
+        - podman-tui

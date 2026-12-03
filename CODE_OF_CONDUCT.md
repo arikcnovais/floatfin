@@ -8,7 +8,7 @@ copied so it cannot drift; the summary below is not a replacement for it.
 
 ## Our pledge
 
-We pledge to make participation in the Cerasus community a harassment-free
+We pledge to make participation in the Floatblue community a harassment-free
 experience for everyone, regardless of age, body size, visible or invisible
 disability, ethnicity, sex characteristics, gender identity and expression,
 level of experience, education, socio-economic status, nationality, personal

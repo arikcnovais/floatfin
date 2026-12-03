@@ -1,0 +1,76 @@
+# yaml-language-server: $schema=https://schema.blue-build.org/module-stage-list-v1.json
+# Flat Remix, for GTK, GNOME Shell and icons.
+#
+# Daniruiz's three repositories are pinned by commit, and install-flat-remix-
+# themes.sh fetches them as archives at build time: eight accents for GTK, the
+# two shell sheets and the blue icon set. Nothing of the look is downloaded on
+# first boot, and Papirus stays installed as the package fallback so a failed
+# download costs the accent, not the desktop.
+#
+# python3-gobject, gtk4 and libadwaita are what the floatblue-material GTK4 app
+# needs. They are already present on a GNOME base; listing them documents the
+# dependency and keeps the build honest on a future base.
+modules:
+  - type: dnf
+    install:
+      skip-unavailable: true
+      packages:
+        - papirus-icon-theme
+        - gtk-murrine-engine
+        - zstd
+        - tar
+        - curl
+        - python3
+        - python3-gobject
+        - python3-pillow
+        - gtk4
+        - libadwaita
+        - glib2
+        # glib-compile-resources and gresource rebuild the login screen theme.
+        - glib2-devel
+        - jq
+        - sassc
+        # The renderer and the splash art are drawn with ImageMagick.
+        - ImageMagick
+        - power-profiles-daemon
+
+  - type: script
+    scripts:
+      - install-flat-remix-themes.sh
+
+  - type: script
+    snippets:
+      - |
+        set -euo pipefail
+        # The theme is the point of this layer: an image without it is not
+        # Floatblue, so the build stops here instead of shipping Adwaita.
+        if [[ ! -f /usr/share/themes/Flat-Remix-GTK-Blue-Dark/gtk-3.0/gtk.css ]]; then
+            echo 'error: the Flat Remix theme is missing after installation' >&2
+            exit 1
+        fi
+        if [[ ! -s /usr/share/themes/Flat-Remix-Dark/gnome-shell/gnome-shell.css ]]; then
+            echo 'warning: the Flat Remix shell sheet is missing' >&2
+        fi
+        if [[ ! -s /usr/share/icons/Flat-Remix-Blue-Dark/index.theme ]]; then
+            echo 'warning: the Flat Remix icons are missing; Papirus is the fallback' >&2
+        fi
+        # GTK4 apps read libadwaita/gtk.css; without it they fall back to Adwaita.
+        if [[ ! -s /usr/share/themes/Flat-Remix-GTK-Blue-Dark/libadwaita/gtk.css ]]; then
+            echo 'error: the Flat Remix libadwaita sheet is missing' >&2
+            exit 1
+        fi
+        # Every PNG, the pixmaps GDM looks up, the launcher icon and the
+        # terminal card come from files/art/floatblue-logo.png. App icons are
+        # separate drawings: one per function, drawn by the icons renderer.
+        if [[ -x /usr/share/icons/hicolor/scalable/apps/render-floatblue-art.py ]]; then
+            /usr/share/icons/hicolor/scalable/apps/render-floatblue-art.py ||
+                echo 'warning: the mark could not be rendered' >&2
+        fi
+        # The login screen draws its own background from the shell's compiled
+        # theme, so that bundle is rebuilt here, where both the theme and the
+        # wallpaper are already installed. A failure leaves the shell's own
+        # bundle in place instead of breaking login.
+        if [[ -x /usr/libexec/floatblue/gdm-theme ]]; then
+            /usr/libexec/floatblue/gdm-theme --apply ||
+                echo 'warning: the login theme could not be built; the shell default stays' >&2
+        fi

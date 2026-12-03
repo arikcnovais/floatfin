@@ -2,7 +2,7 @@
 
 set -euo pipefail
 
-# Remove the login banners from the Fedora Atomic base. Cerasus adds its own
+# Remove the login banners from the Fedora Atomic base. Floatblue adds its own
 # greeting through the shell files.
 rm -f /etc/profile.d/uwelcome.sh
 rm -f /etc/profile.d/user-motd.sh

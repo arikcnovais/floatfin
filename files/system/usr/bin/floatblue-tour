@@ -1,0 +1,821 @@
+#!/usr/bin/python3
+"""Floatblue Setup: the welcome tour, as a wizard that changes things.
+
+The first login used to show slides. Slides explain an immutable desktop but
+leave the account untouched, so a beginner still had to find the appearance app,
+the performance switch and the extension list afterwards. This asks the same
+three questions once, in order, and applies the answers through the `floatblue`
+command, so the wizard, the terminal and the other apps cannot disagree.
+
+It is deliberately short: seven pages, no scrolling required on a laptop screen,
+and nothing that needs a password except the optional Flatpak install. `floatblue-tour` opens it again at any time,
+and the Control Centre has the same entry under Welcome.
+"""
+
+from __future__ import annotations
+
+import os
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import gi
+
+# The catalogue ships with the apps rather than in site-packages, so the same
+# directory works from the installed image and from a checkout.
+SHARE = Path("/usr/share/floatblue")
+if not (SHARE / "i18n.py").is_file():
+    SHARE = Path(__file__).resolve().parent.parent / "share" / "floatblue"
+sys.path.insert(0, str(SHARE))
+from i18n import _  # noqa: E402
+
+gi.require_version("Gtk", "4.0")
+gi.require_version("Adw", "1")
+from gi.repository import Adw, Gio, GLib, Gtk  # noqa: E402
+
+APP_ID = "io.github.floatblue.Tour"
+FLOATBLUE = shutil.which("floatblue") or "/usr/bin/floatblue"
+CONFIG_DIR = Path(GLib.get_user_config_dir()) / "floatblue"
+STATE_FILE = CONFIG_DIR / "settings.conf"
+MARKER = CONFIG_DIR / "tour.done"
+
+MODES = ["Follow the system", "Dark", "Light"]
+LAYOUTS = (
+    ("gnome", "GNOME", "A compact dock that hides itself; buttons on the right"),
+    ("macos", "macOS", "Dock always visible along the bottom; buttons on the left"),
+    ("windows", "Windows", "A full-width taskbar that stays visible (Dash to Panel)"),
+    ("tiling", "Tiling", "Edge tiling and snap layouts (Tiling Assistant)"),
+    ("android", "Android", "A tall floating dock, no window buttons"),
+)
+MODE_VALUES = {0: "auto", 1: "dark", 2: "light"}
+EXTENSIONS = (
+    ("user-theme", "User Themes", "Loads the Material shell stylesheet"),
+    ("dash-to-dock", "Dash to Dock", "The bottom dock"),
+    ("appindicator", "AppIndicator", "Tray icons for modern apps"),
+    ("caffeine", "Caffeine", "Keep the screen awake on request"),
+    ("just-perfection", "Just Perfection", "Adjust shell elements"),
+)
+
+# The Flatpaks the image ships on first boot. The tour lists them because the
+# first login may still be downloading them, and a slow connection otherwise
+# looks like a missing app store.
+FLATPAKS = (
+    ("io.github.kolunmi.Bazaar", "Bazaar", "The store"),
+    ("page.tesk.Refine", "Refine", "Hidden settings, without the terminal"),
+    ("com.mattjakeman.ExtensionManager", "Extension Manager", "Shell extensions"),
+    ("com.github.tchx84.Flatseal", "Flatseal", "Per-app permissions"),
+    ("io.github.flattool.Warehouse", "Warehouse", "Flatpak leftovers and versions"),
+    ("io.missioncenter.MissionCenter", "Mission Center", "Processes and resources"),
+)
+
+
+def run(*arguments: str) -> tuple[bool, str]:
+    """Run floatblue and return (ok, output)."""
+    try:
+        result = subprocess.run(
+            [FLOATBLUE, *arguments],
+            capture_output=True,
+            text=True,
+            timeout=300,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError) as error:
+        return False, str(error)
+    return result.returncode == 0, (result.stdout + result.stderr).strip()
+
+
+def state_get(key: str) -> str:
+    try:
+        for line in STATE_FILE.read_text(encoding="utf-8").splitlines():
+            if line.startswith(f"{key}="):
+                return line.split("=", 1)[1].strip()
+    except OSError:
+        pass
+    return ""
+
+
+def gsettings_get(schema: str, key: str) -> str:
+    try:
+        result = subprocess.run(
+            ["gsettings", "get", schema, key],
+            capture_output=True,
+            text=True,
+            timeout=10,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return ""
+    return result.stdout.strip().strip("'")
+
+
+def memory_gb() -> float:
+    """Total RAM, or 0 when /proc is not readable."""
+    try:
+        for line in Path("/proc/meminfo").read_text(encoding="utf-8").splitlines():
+            if line.startswith("MemTotal:"):
+                return int(line.split()[1]) / 1024 / 1024
+    except (OSError, ValueError, IndexError):
+        pass
+    return 0.0
+
+
+def enabled_extensions() -> set[str]:
+    if shutil.which("gnome-extensions") is None:
+        return set()
+    try:
+        result = subprocess.run(
+            ["gnome-extensions", "list", "--enabled"],
+            capture_output=True,
+            text=True,
+            timeout=15,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return set()
+    return {line.strip() for line in result.stdout.splitlines() if line.strip()}
+
+
+def flatpak_installed() -> set[str]:
+    """Application ids Flatpak knows about, system or user."""
+    if shutil.which("flatpak") is None:
+        return set()
+    try:
+        result = subprocess.run(
+            ["flatpak", "list", "--app", "--columns=application"],
+            capture_output=True,
+            text=True,
+            timeout=30,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return set()
+    return {line.strip() for line in result.stdout.splitlines() if line.strip()}
+
+
+def flatpak_busy() -> bool:
+    """True while any flatpak install or update is running.
+
+    The image fetches its Flatpaks on first boot, so a person opening the tour
+    needs to see that something is already happening rather than a button that
+    starts a second copy.
+    """
+    try:
+        result = subprocess.run(
+            ["pgrep", "-f", "flatpak (install|update|repair)"],
+            capture_output=True,
+            text=True,
+            timeout=10,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return result.returncode == 0
+
+
+def launch(arguments: list[str]) -> None:
+    try:
+        subprocess.Popen(
+            arguments,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            start_new_session=True,
+        )
+    except OSError:
+        pass
+
+
+def note_page(title: str, body: str) -> Gtk.Widget:
+    """A short page of prose, centred and readable."""
+    return Adw.StatusPage(icon_name="floatblue", title=title, description=body)
+
+
+class Window(Adw.ApplicationWindow):
+    def __init__(self, application: Adw.Application) -> None:
+        super().__init__(application=application, title=_("Floatblue Setup"))
+        self.set_icon_name(APP_ID)
+        self.set_default_size(680, 760)
+        self.index = 0
+        self.layout_steps: list[tuple[str, Gtk.Widget]] = []
+        self.extension_rows: dict[str, Adw.SwitchRow] = {}
+        self.flatpak_rows: dict[str, Adw.ActionRow] = {}
+        self.flatpak_status: dict[str, Gtk.Label] = {}
+        self.install_process: subprocess.Popen[bytes] | None = None
+        self.flatpak_timer = 0
+
+        self.toast_overlay = Adw.ToastOverlay()
+        self.set_content(self.toast_overlay)
+
+        toolbar = Adw.ToolbarView()
+        self.toast_overlay.set_child(toolbar)
+
+        header = Adw.HeaderBar()
+        header.set_title_widget(
+            Adw.WindowTitle(title=_("Floatblue Setup"), subtitle=_("About two minutes"))
+        )
+        skip = Gtk.Button(label=_("Skip"))
+        skip.add_css_class("flat")
+        skip.connect("clicked", self._on_skip)
+        header.pack_end(skip)
+        toolbar.add_top_bar(header)
+
+        self.banner = Adw.Banner(button_label=_("Log out"))
+        self.banner.connect("button-clicked", self._on_logout)
+        toolbar.add_top_bar(self.banner)
+
+        self.stack = Gtk.Stack(
+            transition_type=Gtk.StackTransitionType.SLIDE_LEFT_RIGHT,
+            transition_duration=200,
+        )
+        toolbar.set_content(self.stack)
+
+        self.preset_values = self._presets()
+        self._add_page("intro", self._intro_page())
+        self._add_page("model", self._model_page())
+        self._add_page("apps", self._apps_page())
+        self._add_page("colours", self._colours_page())
+        self._add_page("layout", self._layout_page())
+        self._add_page("speed", self._speed_page())
+        self._add_page("extensions", self._extensions_page())
+        self._add_page("finish", self._finish_page())
+
+        toolbar.add_bottom_bar(self._navigation())
+
+        self._sync_colours()
+        self._sync_performance()
+        self._sync_extensions()
+        self._sync_pending()
+        self._show(0)
+
+    # Pages
+
+    def _add_page(self, name: str, page: Gtk.Widget) -> None:
+        self.stack.add_named(page, name)
+        self.layout_steps.append((name, page))
+
+    def _intro_page(self) -> Gtk.Widget:
+        page = note_page(
+            _("Welcome to Floatblue"),
+            "GNOME, with Material You colours taken from your wallpaper. "
+            "This is not a normal Fedora install, so the next page explains "
+            "how it updates and where apps come from. After that you pick the "
+            "colours, decide whether this machine should skip animations, and "
+            "turn the dock and tray extensions on or off.",
+        )
+        return page
+
+    def _model_page(self) -> Gtk.Widget:
+        page = Adw.PreferencesPage()
+        group = Adw.PreferencesGroup(
+            title=_("How this system works"),
+            description="Two ideas explain almost every surprise on an immutable "
+            "desktop.",
+        )
+        group.add(Adw.ActionRow(
+            title="The system is one image",
+            subtitle="An update downloads a whole new image and restarts into "
+            "it. The previous one stays in the boot menu, so rollback is a "
+            "keypress, not a reinstall.",
+        ))
+        group.add(Adw.ActionRow(
+            title="Your files are not the system",
+            subtitle="/home is untouched by an update. Documents, settings and "
+            "the theme in ~/.themes survive every image.",
+        ))
+        group.add(Adw.ActionRow(
+            title="Apps come from Flatpak first",
+            subtitle="Software and Warehouse install Flatpaks: they update on "
+            "their own, independent of the image. A Fedora package is layered "
+            "on top only when no Flatpak exists, and it stays until you remove "
+            "it.",
+        ))
+        group.add(Adw.ActionRow(
+            title="Nothing here needs a terminal",
+            subtitle="Floatblue Appearance and the Control Centre run the same "
+            "commands, so a GUI action and a command line one are identical.",
+        ))
+        page.add(group)
+        return page
+
+    def _apps_page(self) -> Gtk.Widget:
+        page = Adw.PreferencesPage()
+
+        group = Adw.PreferencesGroup(
+            title=_("The Flatpak selection"),
+            description=_(
+                "These apps arrive as Flatpaks. If the first login is already "
+                "fetching them, this page follows along; if not, install them "
+                "here and watch the progress."
+            ),
+        )
+
+        self.flatpak_icons: dict[str, Gtk.Image] = {}
+        for app_id, name, subtitle in FLATPAKS:
+            row = Adw.ActionRow(title=name, subtitle=subtitle)
+            icon = Gtk.Image(icon_name="folder-download-symbolic")
+            row.add_prefix(icon)
+            status = Gtk.Label(label=_("Not installed"))
+            status.add_css_class("dim-label")
+            status.set_valign(Gtk.Align.CENTER)
+            row.add_suffix(status)
+            group.add(row)
+            self.flatpak_rows[app_id] = row
+            self.flatpak_icons[app_id] = icon
+            self.flatpak_status[app_id] = status
+
+        self.flatpak_busy_row = Adw.ActionRow(
+            title=_("Another install is running"),
+            subtitle=_("The list updates on its own"),
+        )
+        self.flatpak_spinner = Adw.Spinner()
+        self.flatpak_spinner.set_size_request(16, 16)
+        self.flatpak_busy_row.add_prefix(self.flatpak_spinner)
+        self.flatpak_busy_row.set_visible(False)
+        group.add(self.flatpak_busy_row)
+
+        self.flatpak_progress = Gtk.ProgressBar()
+        self.flatpak_progress.set_margin_top(6)
+        self.flatpak_progress.set_margin_bottom(6)
+        self.flatpak_progress.set_margin_start(12)
+        self.flatpak_progress.set_margin_end(12)
+        self.flatpak_progress.set_visible(False)
+        group.add(self.flatpak_progress)
+        page.add(group)
+
+        actions = Adw.PreferencesGroup()
+        self.flatpak_install_row = Adw.ButtonRow(
+            title=_("Install the missing ones")
+        )
+        self.flatpak_install_row.add_css_class("suggested-action")
+        self.flatpak_install_row.connect("activated", self._on_install_flatpaks)
+        actions.add(self.flatpak_install_row)
+
+        check = Adw.ButtonRow(title=_("Check again"))
+        check.connect("activated", lambda _row: self._sync_flatpaks(notify=True))
+        actions.add(check)
+        page.add(actions)
+
+        self._sync_flatpaks()
+        return page
+
+    def _colours_page(self) -> Gtk.Widget:
+        page = Adw.PreferencesPage()
+        group = Adw.PreferencesGroup(
+            title=_("Colours"),
+            description="Material You derives a palette from one wallpaper. "
+            "GTK apps change straight away; the panel finishes at your next "
+            "login.",
+        )
+
+        self.mode_row = Adw.ComboRow(title="Mode", model=Gtk.StringList.new(MODES))
+        self.mode_row.connect("notify::selected", self._on_mode_changed)
+        group.add(self.mode_row)
+
+        from_wallpaper = Adw.ButtonRow(title="Take the colours from my wallpaper")
+        from_wallpaper.add_css_class("suggested-action")
+        from_wallpaper.connect("activated", self._on_wallpaper_colours)
+        group.add(from_wallpaper)
+
+        self.preset_row = Adw.ComboRow(
+            title="Or a shipped palette",
+            subtitle="Ready-made palettes that need no matugen",
+            model=Gtk.StringList.new(self.preset_values or ["No presets found"]),
+        )
+        self.preset_row.set_sensitive(bool(self.preset_values))
+        group.add(self.preset_row)
+
+        apply_preset = Adw.ButtonRow(title="Apply this palette")
+        apply_preset.connect("activated", self._on_apply_preset)
+        group.add(apply_preset)
+
+        page.add(group)
+        return page
+
+    def _layout_page(self) -> Gtk.Widget:
+        """Pick the shape once, here, instead of hunting for it later.
+
+        Each shape is an extension switch plus a few settings, so the tour calls
+        the same `floatblue appearance layout` the terminal and Appearance use.
+        """
+        page = Adw.PreferencesPage()
+        group = Adw.PreferencesGroup(
+            title=_("Desktop layout"),
+            description="Pick the shape you already know. The dock changes now. "
+            "Dash to Panel and Tiling Assistant ship turned off, and only the "
+            "shape that needs one switches it on.",
+        )
+
+        self.layout_buttons: dict[str, Gtk.Button] = {}
+        current = state_get("desktop_layout")
+        for name, title, subtitle in LAYOUTS:
+            row = Adw.ActionRow(title=title, subtitle=subtitle)
+            button = Gtk.Button(
+                label=_("In use") if name == current else _("Apply"),
+                valign=Gtk.Align.CENTER,
+            )
+            button.add_css_class("flat")
+            button.set_sensitive(name != current)
+            button.connect("clicked", self._on_apply_layout, name)
+            row.add_suffix(button)
+            row.set_activatable_widget(button)
+            group.add(row)
+            self.layout_buttons[name] = button
+
+        page.add(group)
+        return page
+
+    def _on_apply_layout(self, _button: Gtk.Button, name: str) -> None:
+        ok, output = run("appearance", "layout", name)
+        if not ok:
+            self.notify(output.splitlines()[-1] if output else "the layout did not apply")
+            return
+        self.notify(_("Desktop layout: {value}").format(value=name))
+        for other, button in self.layout_buttons.items():
+            button.set_label(_("In use") if other == name else _("Apply"))
+            button.set_sensitive(other != name)
+
+    def _speed_page(self) -> Gtk.Widget:
+        page = Adw.PreferencesPage()
+        group = Adw.PreferencesGroup(
+            title=_("Speed"),
+            description="Animations are the first thing to go on older hardware.",
+        )
+
+        total = memory_gb()
+        subtitle = "Disables GNOME and dock animations"
+        if total and total < 4.5:
+            subtitle = (
+                f"This machine reports {total:.1f} GB of memory, so turning "
+                "this on is worth it"
+            )
+        self.performance_row = Adw.SwitchRow(title="Performance mode", subtitle=subtitle)
+        self.performance_row.connect("notify::active", self._on_performance_toggled)
+        group.add(self.performance_row)
+
+        group.add(Adw.ActionRow(
+            title="You can change this later",
+            subtitle="Appearance and the Control Centre both have the switch, "
+            "and `floatblue performance off` undoes it.",
+        ))
+
+        page.add(group)
+        return page
+
+    def _extensions_page(self) -> Gtk.Widget:
+        page = Adw.PreferencesPage()
+        group = Adw.PreferencesGroup(
+            title=_("Extensions"),
+            description="These are what make Floatblue look and behave like "
+            "Floatblue. Turn off anything you do not want.",
+        )
+
+        installed = shutil.which("gnome-extensions") is not None
+        for short, label, subtitle in EXTENSIONS:
+            row = Adw.SwitchRow(title=label, subtitle=subtitle)
+            if not installed:
+                row.set_sensitive(False)
+                row.set_subtitle("gnome-extensions is missing on this system")
+            row.connect("notify::active", self._on_extension_toggled, short)
+            group.add(row)
+            self.extension_rows[short] = row
+
+        page.add(group)
+        return page
+
+    def _finish_page(self) -> Gtk.Widget:
+        page = Adw.PreferencesPage()
+        group = Adw.PreferencesGroup(
+            title=_("That is the setup"),
+            description="Everything you chose is applied. Nothing here is "
+            "permanent.",
+        )
+        group.add(Adw.ActionRow(
+            title="Where to go next",
+            subtitle="The Control Centre has updates, rollback, the firewall, "
+            "Android apps and the offline guide.",
+        ))
+        open_centre = Adw.ButtonRow(title="Open the Floatblue Control Centre")
+        open_centre.add_css_class("suggested-action")
+        open_centre.connect("activated", self._on_open_centre)
+        group.add(open_centre)
+
+        open_appearance = Adw.ButtonRow(title="Open Floatblue Appearance")
+        open_appearance.connect("activated", self._on_open_appearance)
+        group.add(open_appearance)
+
+        page.add(group)
+        return page
+
+    def _navigation(self) -> Gtk.Widget:
+        bar = Gtk.Box(
+            orientation=Gtk.Orientation.HORIZONTAL,
+            spacing=12,
+            margin_top=12,
+            margin_bottom=12,
+            margin_start=18,
+            margin_end=18,
+        )
+        self.step_label = Gtk.Label(xalign=0)
+        self.step_label.add_css_class("dim-label")
+        bar.append(self.step_label)
+
+        spacer = Gtk.Box(hexpand=True)
+        bar.append(spacer)
+
+        self.back_button = Gtk.Button(label=_("Back"))
+        self.back_button.connect("clicked", self._on_back)
+        bar.append(self.back_button)
+
+        self.next_button = Gtk.Button(label=_("Continue"))
+        self.next_button.add_css_class("suggested-action")
+        self.next_button.connect("clicked", self._on_next)
+        bar.append(self.next_button)
+
+        return bar
+
+    # State
+
+    def _presets(self) -> list[str]:
+        for directory in (
+            Path.home() / ".themes" / "Material-Gnome" / "themes",
+            Path("/usr/share/themes/Material-Gnome/themes"),
+        ):
+            if directory.is_dir():
+                return sorted(item.stem for item in directory.glob("*.json"))
+        return []
+
+    def _sync_colours(self) -> None:
+        scheme = gsettings_get("org.gnome.desktop.interface", "color-scheme")
+        self.mode_row.handler_block_by_func(self._on_mode_changed)
+        self.mode_row.set_selected({"prefer-dark": 1, "prefer-light": 2}.get(scheme, 0))
+        self.mode_row.handler_unblock_by_func(self._on_mode_changed)
+
+    def _sync_performance(self) -> None:
+        animations = gsettings_get("org.gnome.desktop.interface", "enable-animations")
+        self.performance_row.handler_block_by_func(self._on_performance_toggled)
+        self.performance_row.set_active(animations == "false")
+        self.performance_row.handler_unblock_by_func(self._on_performance_toggled)
+
+    def _sync_extensions(self) -> None:
+        enabled = enabled_extensions()
+        for short, row in self.extension_rows.items():
+            row.handler_block_by_func(self._on_extension_toggled)
+            row.set_active(self._is_enabled(short, enabled))
+            row.handler_unblock_by_func(self._on_extension_toggled)
+
+    @staticmethod
+    def _is_enabled(short: str, enabled: set[str]) -> bool:
+        fragments = {
+            "user-theme": "user-theme@",
+            "dash-to-dock": "dash-to-dock@",
+            "appindicator": "appindicatorsupport@",
+            "caffeine": "caffeine@",
+            "just-perfection": "just-perfection",
+        }
+        fragment = fragments.get(short, short)
+        return any(fragment in uuid for uuid in enabled)
+
+    def _sync_pending(self) -> None:
+        """Show the logout banner while a shell change is waiting."""
+        reason = state_get("pending_restart")
+        if not reason:
+            self.banner.set_revealed(False)
+            return
+        self.banner.set_title(f"Log out once to finish: {reason}")
+        self.banner.set_revealed(True)
+
+    def _sync_flatpaks(self, *, notify: bool = False) -> None:
+        installed = flatpak_installed()
+        busy = flatpak_busy() or self.install_process is not None
+        missing = 0
+        for app_id, _name, _subtitle in FLATPAKS:
+            status = self.flatpak_status[app_id]
+            icon = self.flatpak_icons[app_id]
+            if app_id in installed:
+                status.set_text(_("Installed"))
+                status.remove_css_class("dim-label")
+                status.add_css_class("success")
+                icon.set_from_icon_name("object-select-symbolic")
+            else:
+                missing += 1
+                status.set_text(_("Installing…") if busy else _("Not installed"))
+                status.add_css_class("dim-label")
+                status.remove_css_class("success")
+                icon.set_from_icon_name("folder-download-symbolic")
+
+        self.flatpak_busy_row.set_visible(busy and self.install_process is None)
+        self.flatpak_progress.set_visible(busy)
+        if busy:
+            self.flatpak_progress.pulse()
+        self.flatpak_install_row.set_sensitive(bool(missing) and not busy)
+        if notify:
+            self.notify(
+                _("Done — everything is installed")
+                if not missing
+                else f"{missing} · " + _("Not installed")
+            )
+
+    def _on_install_flatpaks(self, _row: Adw.ButtonRow) -> None:
+        if shutil.which("flatpak") is None:
+            self.notify(_("Could not start the installation"))
+            return
+        installed = flatpak_installed()
+        missing = [app_id for app_id, _name, _subtitle in FLATPAKS if app_id not in installed]
+        if not missing:
+            self.notify(_("Done — everything is installed"))
+            return
+        try:
+            self.install_process = subprocess.Popen(
+                ["flatpak", "install", "--noninteractive", "-y", "flathub", *missing],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.STDOUT,
+                start_new_session=True,
+            )
+        except OSError:
+            self.install_process = None
+            self.notify(_("Could not start the installation"))
+            return
+        self.notify(_("Installation in progress"))
+        self._sync_flatpaks()
+        self._start_flatpak_poll()
+
+    def _start_flatpak_poll(self) -> None:
+        if not self.flatpak_timer:
+            self.flatpak_timer = GLib.timeout_add_seconds(2, self._poll_flatpaks)
+
+    def _poll_flatpaks(self) -> bool:
+        finished = False
+        if self.install_process is not None and self.install_process.poll() is not None:
+            code = self.install_process.returncode
+            self.install_process = None
+            finished = True
+            self.notify(
+                _("Done — everything is installed")
+                if code == 0
+                else _("Could not start the installation")
+            )
+        self._sync_flatpaks()
+        if self.install_process is None and not flatpak_busy():
+            if self.stack.get_visible_child_name() != "apps":
+                self.flatpak_timer = 0
+                return False
+        return True
+
+    def _write_marker(self) -> None:
+        try:
+            CONFIG_DIR.mkdir(parents=True, exist_ok=True)
+            MARKER.write_text(
+                time.strftime("%Y-%m-%dT%H:%M:%SZ\n", time.gmtime()),
+                encoding="utf-8",
+            )
+        except OSError:
+            pass
+
+    # Navigation
+
+    def _show(self, index: int) -> None:
+        last = len(self.layout_steps) - 1
+        self.index = max(0, min(index, last))
+        name, _page = self.layout_steps[self.index]
+        self.stack.set_visible_child_name(name)
+        self.step_label.set_text(
+            _("Step {current} of {total}").format(current=self.index + 1, total=last + 1)
+        )
+        self.back_button.set_sensitive(self.index > 0)
+        self.next_button.set_label(_("Finish") if self.index == last else _("Continue"))
+        if name == "apps":
+            self._sync_flatpaks()
+            self._start_flatpak_poll()
+
+    def _on_back(self, _button: Gtk.Button) -> None:
+        self._show(self.index - 1)
+
+    def _on_next(self, _button: Gtk.Button) -> None:
+        if self.index >= len(self.layout_steps) - 1:
+            self._finish()
+            return
+        self._show(self.index + 1)
+
+    def _on_skip(self, _button: Gtk.Button) -> None:
+        # Marking it done keeps the tour from opening on every login. The
+        # settings are untouched, so nothing the person did not choose changes.
+        self._write_marker()
+        self.close()
+
+    def _finish(self) -> None:
+        self._write_marker()
+        self.close()
+
+    # Actions
+
+    def notify(self, message: str) -> None:
+        self.toast_overlay.add_toast(Adw.Toast(title=message, timeout=4))
+
+    def report(self, ok: bool, output: str, success: str) -> None:
+        if ok:
+            self.notify(success)
+            self._sync_pending()
+            return
+        last_line = output.splitlines()[-1] if output else "the command failed"
+        self.notify(last_line)
+
+    def _on_mode_changed(self, _row: Adw.ComboRow, _params: object) -> None:
+        mode = MODE_VALUES.get(self.mode_row.get_selected(), "auto")
+        ok, output = run("theme", "mode", mode)
+        if not ok:
+            self.report(ok, output, "")
+            return
+        # The palette is generated per mode, so the stylesheet has to be
+        # rendered again for the choice to show up in the shell files.
+        ok, output = run("theme", "apply")
+        self.report(ok, output, f"Mode: {mode}")
+
+    def _on_wallpaper_colours(self, _row: Adw.ButtonRow) -> None:
+        self.notify("Generating colours…")
+        ok, output = run("theme", "apply")
+        self.report(ok, output, "Colours generated from the wallpaper")
+
+    def _on_apply_preset(self, _row: Adw.ButtonRow) -> None:
+        index = self.preset_row.get_selected()
+        if not self.preset_values or index == Gtk.INVALID_LIST_POSITION:
+            self.notify("No palette selected")
+            return
+        if index >= len(self.preset_values):
+            return
+        name = self.preset_values[index]
+        ok, output = run("theme", "preset", name)
+        self.report(ok, output, f"Palette {name} applied")
+
+    def _on_performance_toggled(self, row: Adw.SwitchRow, _params: object) -> None:
+        ok, output = run("performance", "on" if row.get_active() else "off")
+        if ok:
+            self.notify("Performance mode on" if row.get_active() else "Animations on")
+        else:
+            self.notify(output.splitlines()[-1] if output else "That did not work")
+
+    def _on_extension_toggled(
+        self, row: Adw.SwitchRow, _params: object, short: str
+    ) -> None:
+        verb = "enable" if row.get_active() else "disable"
+        ok, output = run("extensions", verb, short)
+        if not ok:
+            row.handler_block_by_func(self._on_extension_toggled)
+            row.set_active(not row.get_active())
+            row.handler_unblock_by_func(self._on_extension_toggled)
+            self.notify(output.splitlines()[-1] if output else "That did not work")
+
+    def _on_logout(self, _banner: Adw.Banner) -> None:
+        dialog = Adw.MessageDialog(
+            transient_for=self,
+            heading="Log out now?",
+            body="Save your work first. The new colours and layout appear when "
+            "you sign back in.",
+        )
+        dialog.add_response("cancel", "Cancel")
+        dialog.add_response("logout", "Log out")
+        dialog.set_response_appearance("logout", Adw.ResponseAppearance.DESTRUCTIVE)
+
+        def on_response(dialog: Adw.MessageDialog, response: str) -> None:
+            if response == "logout":
+                self._finish()
+                launch([FLOATBLUE, "session", "logout"])
+            dialog.destroy()
+
+        dialog.connect("response", on_response)
+        dialog.present()
+
+    def _on_open_centre(self, _row: Adw.ButtonRow) -> None:
+        centre = shutil.which("floatblue-control-centre")
+        launch([centre] if centre else [FLOATBLUE, "centre"])
+
+    def _on_open_appearance(self, _row: Adw.ButtonRow) -> None:
+        appearance = shutil.which("floatblue-material")
+        launch([appearance] if appearance else [FLOATBLUE, "material"])
+
+
+class Application(Adw.Application):
+    def __init__(self) -> None:
+        super().__init__(application_id=APP_ID, flags=Gio.ApplicationFlags.DEFAULT_FLAGS)
+
+    def do_activate(self) -> None:
+        window = self.get_active_window()
+        if window is None:
+            window = Window(self)
+        window.present()
+
+
+def main() -> int:
+    os.environ.setdefault("GDK_BACKEND", "wayland,x11")
+    if "--reset" in sys.argv[1:]:
+        try:
+            MARKER.unlink()
+        except OSError:
+            pass
+        print("floatblue: the welcome tour will open again at the next login")
+        return 0
+    return Application().run(None)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

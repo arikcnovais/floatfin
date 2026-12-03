@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Cerasus stays small on purpose: one recipe set, one desktop, changes that
+        Floatblue stays small on purpose: one recipe set, one desktop, changes that
         can be read in a sitting. The strongest proposals say what can be removed
         if this goes in, or why nothing needs to be.
   - type: textarea
@@ -31,7 +31,7 @@ body:
       options:
         - A recipe under recipes/features/
         - A file under files/system/
-        - The cherry command
+        - The floatblue command
         - Documentation
         - Not sure
   - type: textarea

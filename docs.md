@@ -1,9 +1,9 @@
-# Cerasus user guide
+# Floatblue user guide
 
-Cerasus is an immutable Fedora GNOME desktop built with
+Floatblue is an immutable Fedora GNOME desktop built with
 [BlueBuild](https://blue-build.org) on
 [Universal Blue](https://universal-blue.org)'s Silverblue main. The desktop
-comes set up: eight Arc colours with a matching shell, the apps a normal day
+comes set up: eight Flat Remix colours with a matching shell, the apps a normal day
 needs, a gaming and retrogaming stack, and small tools for a system you cannot
 edit by hand.
 
@@ -14,14 +14,17 @@ This is a personal project, not an official Fedora or Universal Blue image.
 - [Install](#install)
 - [First login](#first-login)
 - [The welcome tour](#the-welcome-tour)
+- [The boot splash](#the-boot-splash)
 - [The desktop](#the-desktop)
 - [Colours and theming](#colours-and-theming)
-- [The Cerasus Appearance app](#the-cerasus-appearance-app)
+- [Wallpapers](#wallpapers)
+- [Security tools](#security-tools)
+- [The Floatblue Appearance app](#the-floatblue-appearance-app)
 - [Desktop layouts](#desktop-layouts)
-- [The Cerasus apps](#the-cerasus-apps)
+- [The Floatblue apps](#the-floatblue-apps)
 - [Web apps](#web-apps)
 - [The Control Centre, news and the offline guide](#the-control-centre-news-and-the-offline-guide)
-- [The cherry command](#the-cherry-command)
+- [The floatblue command](#the-floatblue-command)
 - [Applications](#applications)
 - [Gaming and retrogaming](#gaming-and-retrogaming)
 - [Android apps (Waydroid)](#android-apps-waydroid)
@@ -42,7 +45,7 @@ This is a personal project, not an official Fedora or Universal Blue image.
 ### From Fedora Atomic, bootc or Universal Blue
 
 ```bash
-sudo bootc switch ghcr.io/floatingskies/cerasus:stable
+sudo bootc switch ghcr.io/floatingskies/floatblue:stable
 systemctl reboot
 ```
 
@@ -53,18 +56,19 @@ not touched. The previous deployment stays in the boot menu.
 If you are on a non-bootc rpm-ostree system (an older Fedora Silverblue):
 
 ```bash
-sudo rpm-ostree rebase ostree-image-signed:docker://ghcr.io/floatingskies/cerasus:stable
+sudo rpm-ostree rebase ostree-image-signed:docker://ghcr.io/floatingskies/floatblue:stable
 systemctl reboot
 ```
 
 ### Live ISO
 
-Download `cerasus-stable-live-amd64.iso` from the **Build Live ISOs** workflow
-artifact, verify it, and write it to a USB stick:
+Download `floatblue-stable-live-amd64.iso` from the **Build Live ISOs** workflow
+artifact (swap `stable` for `gts` or `latest`), verify it, and write it to a USB
+stick:
 
 ```bash
-sha256sum -c cerasus-stable-live-amd64.iso-CHECKSUM
-sudo dd if=cerasus-stable-live-amd64.iso of=/dev/sdX bs=4M status=progress oflag=sync
+sha256sum -c floatblue-stable-live-amd64.iso-CHECKSUM
+sudo dd if=floatblue-stable-live-amd64.iso of=/dev/sdX bs=4M status=progress oflag=sync
 ```
 
 The live session is a normal GNOME desktop with Anaconda. Install with the
@@ -74,7 +78,7 @@ installer and reboot into the installed system.
 
 You do not need the image to try the look. On Fedora Workstation or Silverblue,
 run the helper in this repository; it installs the themes, the icons and the
-`cherry` tools for the current user:
+`floatblue` tools for the current user:
 
 ```bash
 ./apply-to-fedora-gnome.sh
@@ -91,7 +95,7 @@ modules built against the shipped kernel, plus the module loading and power
 settings those machines want:
 
 ```bash
-sudo bootc switch ghcr.io/floatingskies/cerasus:macbook
+sudo bootc switch ghcr.io/floatingskies/floatblue:macbook
 systemctl reboot
 ```
 
@@ -117,7 +121,7 @@ kernel changes, so expect the image to follow the base a little behind `latest`.
 Everything is already in place; three things happen once, per user, so that the
 look belongs to the account rather than the read-only image:
 
-1. The Arc themes are used in place, and the GTK4
+1. The Flat Remix themes are used in place, and the GTK4
    stylesheets are linked into `~/.config/gtk-4.0`.
 2. The User Themes extension is pointed at the theme, and the desktop
    extensions (Dash to Dock, AppIndicator, Caffeine, Just Perfection) are
@@ -126,16 +130,16 @@ look belongs to the account rather than the read-only image:
    directories, so they follow the same theme instead of falling back to
    Adwaita.
 
-The system ones run as `cerasus-theme-setup.service` in your user session and
-write `~/.config/cerasus/theme-setup.done` when done. Re-run by hand with
-`/usr/libexec/cerasus/theme-setup --force`.
+The system ones run as `floatblue-theme-setup.service` in your user session and
+write `~/.config/floatblue/theme-setup.done` when done. Re-run by hand with
+`/usr/libexec/floatblue/theme-setup --force`.
 
 The shell stylesheet is loaded at login. If the panel does not follow the
 chosen colour on the very first boot, log out and back in once.
 
 ## The welcome tour
 
-The first login opens **Cerasus Setup**, a six-step wizard that changes
+The first login opens **Floatblue Setup**, a six-step wizard that changes
 things rather than only describing them. In about two minutes:
 
 1. **How updates work** — the system is one image, an update replaces it, the
@@ -153,13 +157,13 @@ things rather than only describing them. In about two minutes:
 6. **Extensions** — User Themes, Dash to Dock, AppIndicator, Caffeine and Just
    Perfection, each with a switch.
 
-It writes `~/.config/cerasus/tour.done` when it finishes or is skipped, so it
+It writes `~/.config/floatblue/tour.done` when it finishes or is skipped, so it
 opens once. To see it again, use **Launch the tour again** in the Control
 Centre, or:
 
 ```bash
-cherry tour            # open it now
-cherry-tour --reset    # open it at the next login too
+floatblue tour            # open it now
+floatblue-tour --reset    # open it at the next login too
 ```
 
 The wizard needs no password: it only changes your own settings, through the
@@ -168,60 +172,31 @@ asks for authorisation through the normal polkit dialog when it installs.
 
 ## The boot splash
 
-The boot screen is a PS1-style film: 220 frames drawn over a black screen, from
-[MrE8065/PSLinux](https://github.com/MrE8065/PSLinux). It runs on Plymouth's
-`script` plugin instead of `two-step`, so the image installs
-`plymouth-plugin-script` (on Ubuntu the same plugin ships inside
-`plymouth-themes`). It is set in `/etc/plymouth/plymouthd.conf`, which means the
-same film runs in the initramfs and on the shutdown screen.
-
-Two things about that film matter at boot. Its frames are full-screen pictures,
-so upstream's script preloads all 220 of them and scales each to the screen:
-about 0.9 GiB of texture at 1366x768 and 1.7 GiB at 1080p, allocated before the
-root filesystem exists. Cerasus loads the frame that is due and keeps one, which
-is the same film in a few megabytes. The password and question prompts were
-rebuilt as well: upstream assigns through an empty array and leaves backspaced
-bullets on screen, which can take the script down in the middle of a LUKS
-prompt. The pictures themselves are unmodified.
-
-### Licences
-
-The film is GPL-3.0-or-later and Cerasus is Apache-2.0. The two can ship in one
-image, but Apache-2.0 cannot absorb GPL-3.0 files, so the 73 MB of frames are not
-committed here. `files/scripts/install-ps1-theme.sh` downloads the pinned
-upstream commit at build time, the small adapted script ships in
-`cerasus-ps1/` with its `COPYING` and `NOTICE`, and the image installs the
-licence under `/usr/share/licenses/cerasus-ps1`. The `NOTICE` lists every local
-change, so the GPL source for the script is the file itself.
-
-### The other splash
-
-The two-step splash is still installed as `cerasus`: the braille cherry as a
-white mark in a near-black circle, a spinner of blue, cyan and periwinkle dots,
-and a ring that fills during updates and system upgrades. The mark is the same
-art the terminal card prints, drawn into the PNG the splash loads; its prompts
-are set in Inter, with JetBrains Mono for status lines, the same faces the
-desktop uses, which is why the fonts have to be installed before the initramfs
-module runs. Because that plugin drops any theme it cannot fully load
-(the grey screen with three dots), it ships Fedora's whole asset set in our own
-art — `throbber-*.png`, `lock.png`, `entry.png`, `bullet.png` — and `spinner`
-keeps a copy of it, so selecting either is a working screen rather than a black
-one.
-
-To change what boots, select a theme and rebuild the initramfs:
+The boot screen is Fedora's own **spinner**, exactly as the distribution ships
+it: the material spinner in `plymouth-theme-spinner`, drawn by Plymouth's
+`two-step` plugin, with Fedora's frames and watermark. Floatblue does not
+restyle the splash. The image installs the theme and the plugin and selects the
+theme in `/etc/plymouth/plymouthd.conf`, which is what the initramfs and the
+shutdown screen both read.
 
 ```bash
-plymouth-set-default-theme -R cerasus-ps1   # the film (default)
-plymouth-set-default-theme -R cerasus       # the cherry splash
+plymouth-set-default-theme -R spinner   # the spinner (the default)
+plymouth-set-default-theme -l          # every theme on this machine
 ```
+
+`files/scripts/verify-splash-initramfs.sh` opens the rebuilt image after the
+dracut module and fails the build when the theme, the `two-step` plugin or the
+`Theme=` line is missing; a silent fallback to the text splash is otherwise
+only visible at the next boot. The boot screen belongs to Fedora on purpose:
+one fewer thing of our own to keep alive.
 
 ## Languages
 
-All eight Cerasus apps — Appearance, Control Centre, News, the setup tour,
+All eight Floatblue apps — Appearance, Control Centre, News, the setup tour,
 Calculator, Clocks, Notes and Web apps — follow the session language in
 Portuguese (Brazil), Spanish, Japanese, Russian and Ukrainian: 188 strings per
 language, plus the app names in the grid. Anything a future version adds falls
-back to English. The catalogue is `/usr/share/cerasus/i18n.py`, a plain dict, so
+back to English. The catalogue is `/usr/share/floatblue/i18n.py`, a plain dict, so
 adding a language is one more block and no build step; the `.desktop` entries
 localise the app names on their own. Everything else — Files, Ptyxis, GNOME
 Settings — is translated by the distribution as usual.
@@ -229,14 +204,14 @@ Settings — is translated by the distribution as usual.
 To try a language without logging out:
 
 ```bash
-LANG=pt_BR.UTF-8 cherry-calculator
-LANG=ja_JP.UTF-8 cherry-notes
+LANG=pt_BR.UTF-8 floatblue-calculator
+LANG=ja_JP.UTF-8 floatblue-notes
 ```
 
 ## The desktop
 
 GNOME on Wayland, with GDM as the login screen. Fedora's GNOME defaults are
-untouched; Cerasus changes appearance, the dock and a few sensible settings:
+untouched; Floatblue changes appearance, the dock and a few sensible settings:
 
 - **Dash to Dock** at the bottom, auto-hiding, with the favourites a normal day
   starts with.
@@ -253,7 +228,7 @@ Everything is a normal GNOME setting: **Settings**, **Refine** and
 
 ### Light, dark and auto
 
-`cherry appearance mode dark`, `light` or `toggle` switches the colour scheme.
+`floatblue appearance mode dark`, `light` or `toggle` switches the colour scheme.
 `auto` follows whatever the system reports. The theme is designed dark-first,
 but includes full light stylesheets.
 
@@ -262,7 +237,7 @@ but includes full light stylesheets.
 The terminal is black and white on purpose. The Starship prompt uses three greys
 (white for the working directory and the branch, grey for the project versions,
 dim for the rest), `eza` lists files in the same ramp, and fastfetch prints the
-Cerasus cherry as text next to the machine's details. Nothing in the prompt
+Floatblue floatblue as text next to the machine's details. Nothing in the prompt
 competes with the program you are running: a compiler warning or a failing test
 is the only thing that stands out, which is what you want in a terminal.
 
@@ -275,102 +250,144 @@ the command, so they are easy to remember and cannot collide with a package:
 
 | Function | What it does |
 | :--- | :--- |
-| `cherry_cd` | pick a directory with fzf and go there |
-| `cherry_edit` | pick a file with fzf and open it in `$EDITOR` |
-| `cherry_mkcd` | create a directory and enter it |
-| `cherry_extract` | unpack tar, zip, 7z, rar, zst or gz |
+| `floatblue_cd` | pick a directory with fzf and go there |
+| `floatblue_edit` | pick a file with fzf and open it in `$EDITOR` |
+| `floatblue_mkcd` | create a directory and enter it |
+| `floatblue_extract` | unpack tar, zip, 7z, rar, zst or gz |
 
 ### Keybindings
 
-`/usr/share/cerasus/keybinds.txt` lists the shortcuts worth knowing, including
-the cherry commands, the daily shell helpers and the gaming launch options.
+`/usr/share/floatblue/keybinds.txt` lists the shortcuts worth knowing, including
+the floatblue commands, the daily shell helpers and the gaming launch options.
 GNOME's own shortcuts are unchanged.
 
 ## Colours and theming
 
-Three pieces make the look:
+Four pieces make the look:
 
 | Layer | Installed at | What it styles |
 | :--- | :--- | :--- |
-| Arc | `/usr/share/themes/Arc-*` | GTK3, GTK4/libadwaita, GNOME Shell |
-| Slate | `/usr/share/themes/Cerasus-Slate*` | an alternative GNOME Shell theme |
-| Surpa | `/usr/share/icons/Surpa` | application and folder icons |
+| Flat Remix GTK | `/usr/share/themes/Flat-Remix-GTK-<Colour>-<Mode>` | GTK3, GTK4 and libadwaita |
+| Flat Remix shell | `/usr/share/themes/Flat-Remix-Dark` and `-Light` | the GNOME Shell |
+| Flat Remix icons | `/usr/share/icons/Flat-Remix-Blue-Dark` and `-Light` | apps and folders |
 
-The themes are the kiro-arc build of Arc: eight colours, each with a dark, a
-light, a darker and a lighter variant. Cerasus ships the dark and the light one
-per colour, and generates the matching GNOME Shell stylesheet from Arc's own,
-because the packaged themes have no `gnome-shell/` directory. The result is one
-accent colour in the panel, the menus and the GTK apps at once.
+The theme is [Flat Remix](https://github.com/daniruiz/flat-remix-gtk): eight
+accents, each with a dark and a light GTK sheet. The GNOME Shell half is Flat
+Remix's own sheet, which follows light and dark rather than the accent, and the
+icons are Flat Remix's blue set. All three repositories are pinned by commit
+and fetched at build time by `files/scripts/install-flat-remix-themes.sh`, so
+nothing of the look is downloaded on first boot and Papirus stays installed as
+the package fallback.
+
+Flat Remix also ships the sheet libadwaita apps read, as
+`libadwaita/gtk.css` with its assets beside it. That is the file `theme-setup`
+and `floatblue theme flatpak` link into `~/.config/gtk-4.0`, the only place
+libadwaita looks; `gtk-4.0/gtk.css` is used only for a theme that has no
+libadwaita folder.
 
 ### Choose a colour
 
 ```bash
-cherry theme color                # list the eight colours
-cherry theme color emerald        # apply one
+floatblue theme color                # list the eight colours
+floatblue theme color teal           # apply one
 ```
 
-Aqua, blue-sky, emerald, tangerine, crimson, pink, purpley and casablanca. GTK
-apps change immediately; the panel is completed at the next login, because
-GNOME on Wayland reads its stylesheet once per session.
+Blue, Cyan, Green, Orange, Red, Teal, Violet and Yellow, each a
+`Flat-Remix-GTK-<Colour>-Dark` and `-Light` pair. GTK apps change immediately;
+the panel is completed at the next login, because GNOME on Wayland reads its
+stylesheet once per session.
 
 ### Light or dark
 
 ```bash
-cherry theme mode dark            # dark, light or auto
+floatblue theme mode dark            # dark, light or auto
 ```
 
-Every colour is two themes, `Arc-<Colour>` and `Arc-<Colour>-Dark`, so the mode
-switches GTK and the shell together. `auto` follows the system's day/night
-switch; a shell theme picked by name (Slate) survives the switch.
+The mode picks the dark or the light sheet of the same colour, and the shell
+follows it through `Flat-Remix-Dark`/`Flat-Remix-Light`. `auto` follows the
+system's day/night switch; `floatblue theme shell auto` is the default, so the
+shell and the apps always agree.
 
 ### Apply it again
 
 ```bash
-cherry theme apply
+floatblue theme apply
 ```
 
 Useful after changing GTK defaults by hand: it reads the colour and the mode
-from `~/.config/cerasus/settings.conf` and writes both themes again.
+from `~/.config/floatblue/settings.conf` and writes both themes again.
 
-### The Slate shell theme
+### The shell theme
 
-The Arc colour is not the only shell. **Slate** is a cold grey theme, with no
-accent colour at all: the bar, the dash, the menus, notifications, dialogs and
-the overview are one cool grey ramp, and white marks only the thing you are
-looking at (the focused row, today's date, the selected window). It is the shell
-half of the black and white terminal.
+GNOME's User Themes extension loads one stylesheet per session, so the panel
+cannot follow light and dark on its own the way GTK apps do. Floatblue ships
+Flat Remix's sheet in both variants, and `floatblue theme mode` switches them:
 
 ```bash
-cherry theme shell                     # list the installed shell themes
-cherry theme shell Cerasus-Slate       # cold grey, dark
-cherry theme shell Cerasus-Slate-Light # cold grey, light
-cherry theme shell Arc-Aqua-Dark       # back to the Arc colour
-cherry theme shell default             # the shell's own stylesheet
+floatblue theme shell                       # list the installed shell themes
+floatblue theme shell Flat-Remix-Dark       # the dark sheet
+floatblue theme shell Flat-Remix-Light      # the light sheet
+floatblue theme shell auto                  # follow the app mode
+floatblue theme shell default               # the shell's own stylesheet
 ```
 
-The two Slate variants are separate names because GNOME's User Themes extension
-loads one stylesheet per session; it has no light/dark switch of its own. The
-theme is an overlay: it styles the surfaces Cerasus wants to differ and leaves
-everything else to GNOME, so it keeps working as the shell changes. Like any
-shell theme, it applies at the next login. Picking an Arc colour with
-`cherry theme color` puts the shell back on that colour.
+One stylesheet per session also means a named sheet holds until you change it;
+`auto` puts the panel back on following the mode.
+
+### Wallpapers
+
+The image ships 26 wallpapers in `/usr/share/backgrounds/floatblue`: twenty
+photographs and six pieces of Kali's own art, listed for the Background picker by
+`/usr/share/gnome-background-properties/floatblue.xml`:
+
+- ten places in four countries, each with a day and a night or dusk picture:
+  the Amazon, Iguazu Falls and the Lencois Maranhenses in Brazil; Sequoia, a
+  pine forest and the redwoods in the United States; a birch grove and a bamboo
+  grove in China; an Australian coast and the Bungle Bungles.
+- six of Kali's own wallpapers, cropped so the Kali mark never shows.
+
+The photographs come from Wikimedia Commons under their own licences, which are
+listed with the photographer and the file page in [Credits](#credits). The
+default is `brazil-lencois-maranhenses-day.jpg`; change it with
+`floatblue wallpaper set`, `next` or `random`, in Settings, or in **Floatblue
+Appearance**.
 
 ### Icons
 
-Surpa is the icon theme, set for GTK and for flatpak apps. Its `index.theme`
-inherits Paper, Surfn, breeze and Adwaita, so a missing icon falls back instead
-of going blank. The theme is CC-BY-NC-SA, which is why Cerasus unpacks it from
-`files/art/surpa-26.11.04.tar.xz` at build time rather than committing the 50k
-files, and installs its `LICENSES/` next to it.
+`Flat-Remix-Blue-Dark` and `Flat-Remix-Blue-Light` are the icon themes, set for
+GTK and for Flatpak apps; both inherit from Papirus and Adwaita, so a missing
+icon falls back instead of going blank. Shipping all eight colours would add
+about 120 MB for an icon set nobody switches.
 
-The apps that do not ship an icon of their own get one drawn in the same hand:
-full-bleed objects on a 512 grid, Paper's slate and greys, one or two flat
-accents, and a tight low-opacity shadow under the silhouette instead of
-gradients. `render-cerasus-icons.py`
-in `hicolor/scalable/apps` holds the drawings and writes every PNG size; run it
-after changing an icon and commit the PNGs with it. The cherry mark stays black
-and white and comes from `render-cerasus-art.py`, so a logo never gets mixed up
-with an app icon.
+The apps that need an icon of their own get one drawn in Flat Remix's hand:
+full-bleed objects on a 512 grid with one flat accent. `render-floatblue-icons.py`
+in `hicolor/scalable/apps` holds the drawings and writes every PNG size. The
+distribution mark is different: it is `floatblue-logo.png` itself, copied to the
+pixmaps, the launcher icon, the website and the terminal card by
+`render-floatblue-art.py`, so the branding is never redrawn.
+
+## Security tools
+
+`features/security.yml` installs the toolset, and every package in it exists in
+both Fedora 44 and Fedora 45, so the GTS and latest channels get the same list:
+
+- **Blue team**: AIDE, auditd, rkhunter, chkrootkit, Lynis, ClamAV, YARA,
+  Suricata, OpenSCAP with the Fedora compliance profiles, setools, firejail,
+  fail2ban, ssdeep, Sleuth Kit, Foremost, Binwalk, ngrep, tcpdump, tcpflow,
+  Wireshark and tshark.
+- **Red team**: nmap, masscan, arp-scan, netcat, socat, hping3, dig and whois,
+  dnsperf, aircrack-ng, Kismet, hostapd, macchanger, gobuster, ffuf, Hydra, John
+  the Ripper, Hashcat, radare2, rizin with iaito, proxychains-ng, Tor and
+  torsocks, plus impacket, Scapy and pwntools for Python.
+- **Purple team**: strace, ltrace, gdb, valgrind, perf, cracklib, the Python
+  cryptography module, OpenSSL, GnuPG, age, easy-rsa, OpenVPN, WireGuard,
+  strongSwan, KeePassXC, Seahorse and Requests.
+- **A lab**: libvirt, QEMU/KVM, virt-manager and podman-tui for throwaway guests.
+
+Tools that are not in Fedora -- sqlmap, nikto, Metasploit, Burp, ZAP, Ghidra,
+bettercap, SecLists -- are deliberately absent rather than pulled from a
+third-party repository that would break on an immutable base; run them in a
+container or a Boxes guest.
 
 ## Desktop layouts
 
@@ -379,9 +396,9 @@ window buttons together, for people who would rather the desktop looked like
 what they came from.
 
 ```bash
-cherry appearance layout              # list them and say what is in use
-cherry appearance layout macos        # apply one
-cherry appearance layout reset        # back to the image default
+floatblue appearance layout              # list them and say what is in use
+floatblue appearance layout macos        # apply one
+floatblue appearance layout reset        # back to the image default
 ```
 
 | Layout | Dock | Window buttons |
@@ -408,29 +425,29 @@ stop at 50, so they are not offered).
 
 ### The top bar
 
-The panel keeps Arc's bar. `check-gnome-config.sh` asserts that each of the
+The panel keeps Flat Remix's bar. `check-gnome-config.sh` asserts that each of the
 eight shell stylesheets starts with the theme's `^#panel` rule, so a shell
 stylesheet that fell back to the shell's own would fail the build instead of
 shipping a panel that does not match.
 
-## The Cerasus apps
+## The Floatblue apps
 
 Four GTK4/libadwaita apps are maintained with the image instead of borrowed:
 
-- **Notes** (`cherry-notes`) — a Markdown notebook. Every note is a `.md`
-  file in `~/Documents/Cerasus Notes`, with a sidebar, search, a live preview
+- **Notes** (`floatblue-notes`) — a Markdown notebook. Every note is a `.md`
+  file in `~/Documents/Floatblue Notes`, with a sidebar, search, a live preview
   and autosave. It also opens `.txt` files handed to it by the desktop.
-- **Calculator** (`cherry-calculator`) — a keypad with a scientific strip,
+- **Calculator** (`floatblue-calculator`) — a keypad with a scientific strip,
   history kept between sessions (click an entry to reuse its result), and unit
   conversion for length, mass, data, time, speed and temperature. Expressions
   are parsed with a whitelist; nothing is `eval`-ed blindly.
-- **Clocks** (`cherry-clocks`) — world clocks for a list of cities, a
+- **Clocks** (`floatblue-clocks`) — world clocks for a list of cities, a
   countdown timer that notifies when it ends, and a stopwatch with laps.
-- **Web Apps** (`cherry-webapps`) — see below.
+- **Web Apps** (`floatblue-webapps`) — see below.
 
-They exist because the GNOME versions are no longer installed: Cerasus Text
+They exist because the GNOME versions are no longer installed: Floatblue Text
 Editor, Calculator and Clocks are removed from the image, so the app grid has
-one text editor, one calculator and one clock, all following the Arc theme.
+one text editor, one calculator and one clock, all following the Flat Remix theme.
 
 ## Web apps
 
@@ -439,7 +456,7 @@ address and optionally an icon name or image URL; it writes a desktop entry and
 a small config file, and the entry behaves like any other app.
 
 ```bash
-cherry webapps        # the manager
+floatblue webapps        # the manager
 ```
 
 Where it opens depends on the browser: GNOME Web (`epiphany --application-mode`)
@@ -454,8 +471,8 @@ touched.
 ### Change the top bar
 
 ```bash
-cherry appearance layout              # list the layouts
-cherry appearance layout unified-pill
+floatblue appearance layout              # list the layouts
+floatblue appearance layout unified-pill
 ```
 
 The chosen layout is copied over `active-layout.css`, which the shell
@@ -468,30 +485,30 @@ GTK4 stylesheets and writes the GTK, icon and shell theme names from the colour
 and mode in your state file:
 
 ```bash
-/usr/libexec/cerasus/theme-setup --force
+/usr/libexec/floatblue/theme-setup --force
 ```
 
 ### Why the shell needs a logout
 
 GNOME Shell on Wayland cannot be restarted like a normal process. The User
-Themes extension reloads when its theme name changes, which Cerasus triggers,
+Themes extension reloads when its theme name changes, which Floatblue triggers,
 and it also unloads the extension when dconf is unavailable, but the visible
 panel needs a new session to be reliable. GTK apps never need a logout.
 
 Because that split is confusing, every command that touches the shell says so:
 
-- `cherry` prints *Log out once to finish: …* after the change, and exits 0.
-- **Cerasus Appearance** shows the same sentence in a banner with a **Log out**
+- `floatblue` prints *Log out once to finish: …* after the change, and exits 0.
+- **Floatblue Appearance** shows the same sentence in a banner with a **Log out**
   button, and the Control Centre shows it too.
-- `cherry session status` reports whether anything is waiting, and
-  `cherry session reload` asks the shell to re-read the stylesheet in place.
-- The mark lives in `~/.config/cerasus/settings.conf` and
-  `cerasus-session-refresh` clears it at the next login, so the banner never
+- `floatblue session status` reports whether anything is waiting, and
+  `floatblue session reload` asks the shell to re-read the stylesheet in place.
+- The mark lives in `~/.config/floatblue/settings.conf` and
+  `floatblue-session-refresh` clears it at the next login, so the banner never
   nags about something already applied.
 
 ### Flatpaks
 
-Flatpak apps cannot see `~/.themes` unless the sandbox is allowed to. Cerasus
+Flatpak apps cannot see `~/.themes` unless the sandbox is allowed to. Floatblue
 grants read-only access once per user:
 
 ```bash
@@ -501,32 +518,32 @@ flatpak override --user --filesystem=xdg-config/gtk-4.0:ro \
 ```
 
 That is not enough on its own: a sandbox has the theme directories of its
-runtime, never the host's, so `Arc-Aqua-Dark` (which the settings portal does
+runtime, never the host's, so `Flat-Remix-GTK-Blue-Dark` (which the settings portal does
 pass through) resolves to nothing and GTK falls back to Adwaita. `/usr` is a
-reserved path, so it cannot be shared either. `cherry` therefore copies the
+reserved path, so it cannot be shared either. `floatblue` therefore copies the
 theme in use to `~/.local/share/themes`, which `xdg-data/themes` does expose,
 and points the `~/.config/gtk-4.0` links at that copy — a link to `/usr/share`
 would dangle in the sandbox. Icons need no copy: Flatpak already shows the
 host's `/usr/share/icons` at `/run/host/share/icons`.
 
-`cherry theme flatpak` re-does the copy and the links by hand, and every colour
-or mode change repeats it automatically. `cherry gdm` and the image defaults
+`floatblue theme flatpak` re-does the copy and the links by hand, and every colour
+or mode change repeats it automatically. `floatblue gdm` and the image defaults
 are unaffected; only Flatpak needed the home copy.
 
 There is deliberately no `GTK_THEME` environment override: it breaks apps that
 ignore it and freezes the theme for the rest.
 
-## The Cerasus Appearance app
+## The Floatblue Appearance app
 
-**Cerasus Appearance** (`cherry-material`) is a GTK4/libadwaita window over
+**Floatblue Appearance** (`floatblue-material`) is a GTK4/libadwaita window over
 the same commands, with a category sidebar rather than one long scroll:
 
 - **Wallpaper & colours** — one section, because they are one decision. The
   page opens with a preview of the wallpaper actually in use, read from GNOME,
   so a picture set elsewhere shows up here; then the shipped wallpapers or any
-  image; then the colours: the eight Arc colours, light or dark or follow the
-  system, apply it again, and a row that switches the shell to Slate without
-  touching the GTK theme.
+  image; then the colours: the eight Flat Remix colours, light or dark or follow the
+  system, apply it again, and a row that holds the panel on the light or the
+  dark Flat Remix sheet without touching the GTK theme.
 - **Desktop** — the five desktop layouts with a description each, the GNOME
   Shell top-bar style, performance mode and night light with a temperature.
 - **Fonts** — the four slots GNOME Settings edits (interface, documents,
@@ -540,7 +557,7 @@ touches the immutable system.
 
 ## The Control Centre, news and the offline guide
 
-**Cerasus Control Centre** (`cherry-control-centre`) covers the system side
+**Floatblue Control Centre** (`floatblue-control-centre`) covers the system side
 that usually needs a terminal on an immutable desktop. It has the same category
 sidebar as the other apps: Welcome, System, Maintenance, Startup and Tools.
 
@@ -560,12 +577,12 @@ sidebar as the other apps: Welcome, System, Maintenance, Startup and Tools.
 Every system change shows a confirmation dialog first, then asks for the
 password through polkit. The app never builds a command from typed text.
 
-**Cerasus News** (`cherry-news`) opens the release notes bundled in the
-image. The `cherry-news.service` user unit shows one notification per image
+**Floatblue News** (`floatblue-news`) opens the release notes bundled in the
+image. The `floatblue-news.service` user unit shows one notification per image
 version at login, and the notification opens the window. The news file is
-`/usr/share/cerasus/news.json`.
+`/usr/share/floatblue/news.json`.
 
-The offline guide is also on disk at `/usr/share/cerasus/help/guide.md`, and
+The offline guide is also on disk at `/usr/share/floatblue/help/guide.md`, and
 `docs.md` in the repository is the long version.
 
 ### Login screen wallpaper
@@ -575,21 +592,21 @@ read, and from the system dconf database `/etc/dconf/db/gdm` — not from your
 session. To put your wallpaper on the login screen:
 
 ```bash
-cherry gdm apply     # asks for your password once
-cherry gdm status    # what the login screen uses
-cherry gdm reset     # back to the image default
+floatblue gdm apply     # asks for your password once
+floatblue gdm status    # what the login screen uses
+floatblue gdm reset     # back to the image default
 ```
 
 The helper copies the picture into `/var/lib/gdm/.local/share/backgrounds/`,
 fixes its owner and SELinux label, writes
-`/etc/dconf/db/gdm.d/99-cerasus-wallpaper` and recompiles the database with
+`/etc/dconf/db/gdm.d/99-floatblue-wallpaper` and recompiles the database with
 `dconf update`. That path needs no gdm session bus, which is why it works from
-a normal session. `cherry gdm apply` reads the wallpaper from
+a normal session. `floatblue gdm apply` reads the wallpaper from
 `org.gnome.desktop.background picture-uri`, so it always matches what GNOME is
 showing now. The Control Centre has the same two buttons.
 
-The image also ships `/etc/dconf/db/gdm.d/01-cerasus-login`, so the greeter's
-GTK theme, icons and background colour are Cerasus's before any user applies
+The image also ships `/etc/dconf/db/gdm.d/01-floatblue-login`, so the greeter's
+GTK theme, icons and background colour are Floatblue's before any user applies
 their own. That default is a separate database: it never overrides your choice.
 
 #### The login screen theme
@@ -601,17 +618,17 @@ has to: the shell stylesheet is compiled into
 `/usr/share/gnome-shell/gnome-shell-theme.gresource`, and the distribution ships
 one with its own theme and wallpaper inside.
 
-Cerasus's image rebuilds that bundle from Arc-Aqua-Dark and a darkened copy of
-`minimal-lake-vector-art.jpg` (55% brightness, so the password field stays
+Floatblue's image rebuilds that bundle from Flat Remix's shell and a darkened copy of
+`brazil-lencois-maranhenses-day.jpg` (55% brightness, so the password field stays
 readable over it), so the login screen matches the desktop before anyone signs
-in. The greeter's own widgets use Arc too: `/etc/dconf/profile/gdm` loads
-`/etc/dconf/db/gdm.d`, which sets `gtk-theme='Arc-Aqua-Dark'`, Surpa icons and
+in. The greeter's own widgets use Flat Remix too: `/etc/dconf/profile/gdm` loads
+`/etc/dconf/db/gdm.d`, which sets `gtk-theme='Flat-Remix-GTK-Blue-Dark'`, Flat Remix icons and
 Inter. On a running system:
 
 ```bash
-cherry gdm theme           # apply Arc-Aqua-Dark and the default wallpaper
-cherry gdm theme status    # what the greeter is using
-cherry gdm theme reset     # the shell's own theme back
+floatblue gdm theme           # apply the theme and the default wallpaper
+floatblue gdm theme status    # what the greeter is using
+floatblue gdm theme reset     # the shell's own theme back
 ```
 
 The installer unpacks the bundle the installed shell shipped with, replaces its
@@ -620,7 +637,7 @@ newer shells), adds a `#lockDialogGroup` rule that points at the wallpaper
 bundled as a resource, and packs it again. It installs the result only after
 checking that every resource the original had is still present, so a mismatch
 leaves the login screen alone instead of breaking it. The original stays as
-`gnome-shell-theme.gresource.cerasus-orig`.
+`gnome-shell-theme.gresource.floatblue-orig`.
 
 All of this happens in the image build, so the login screen is already themed
 on first boot. Nothing has to be installed on the running system: the image
@@ -628,7 +645,7 @@ carries the GLib tools the command uses, and it only rebuilds a file from
 content that is already there. On an immutable system, that is the whole point
 — there is no `dnf install` and no RPM Fusion step involved.
 
-A GNOME Shell update replaces the bundle, so re-run `cherry gdm theme` after a
+A GNOME Shell update replaces the bundle, so re-run `floatblue gdm theme` after a
 major shell upgrade; it rebuilds from the theme and wallpaper already in the
 image.
 
@@ -637,86 +654,86 @@ The helper finds the account itself, so it works on Fedora (`gdm`,
 directly if you prefer:
 
 ```bash
-sudo /usr/libexec/cerasus/gdm-wallpaper
-sudo /usr/libexec/cerasus/gdm-wallpaper --status
-sudo /usr/libexec/cerasus/gdm-wallpaper --uri file:///home/you/Pictures/wall.png
-sudo /usr/libexec/cerasus/gdm-wallpaper --dry-run
+sudo /usr/libexec/floatblue/gdm-wallpaper
+sudo /usr/libexec/floatblue/gdm-wallpaper --status
+sudo /usr/libexec/floatblue/gdm-wallpaper --uri file:///home/you/Pictures/wall.png
+sudo /usr/libexec/floatblue/gdm-wallpaper --dry-run
 ```
 
 It does not run on every wallpaper change: that would ask for a password each
 time. Apply it when you are happy with the wallpaper.
 
-## The cherry command
+## The floatblue command
 
 ```text
-cherry wallpaper list|current|set|next|random|default
-cherry theme color [name]
-cherry theme mode dark|light|auto
-cherry theme apply
-cherry theme shell [name]
-cherry appearance show|mode|theme|icons|reset
-cherry night on|off|toggle|set|show
-cherry keyboard show|list|set|reset
-cherry performance on|off|status
-cherry appearance layout [gnome|macos|windows|tiling|android|reset]
-cherry appearance fonts show|list|set <slot> <family> [size]|scale <factor>
-cherry appearance accent show|apply|set <name|#RRGGBB>
-cherry theme ensure
-cherry notes
-cherry calculator
-cherry clocks
-cherry webapps
-cherry session status|reload|logout
-cherry extensions list|enable|disable|toggle <name>
-cherry waydroid status|setup|start|stop|ui|diagnose
-cherry tour
-cherry doctor
-cherry diag [--stdout] [--output FILE]
-cherry shortcuts [--search] [word]
-cherry material
-cherry centre
-cherry news
-cherry gdm apply
+floatblue wallpaper list|current|set|next|random|default
+floatblue theme color [name]
+floatblue theme mode dark|light|auto
+floatblue theme apply
+floatblue theme shell [name]
+floatblue appearance show|mode|theme|icons|reset
+floatblue night on|off|toggle|set|show
+floatblue keyboard show|list|set|reset
+floatblue performance on|off|status
+floatblue appearance layout [gnome|macos|windows|tiling|android|reset]
+floatblue appearance fonts show|list|set <slot> <family> [size]|scale <factor>
+floatblue appearance accent show|apply|set <name|#RRGGBB>
+floatblue theme ensure
+floatblue notes
+floatblue calculator
+floatblue clocks
+floatblue webapps
+floatblue session status|reload|logout
+floatblue extensions list|enable|disable|toggle <name>
+floatblue waydroid status|setup|start|stop|ui|diagnose
+floatblue tour
+floatblue doctor
+floatblue diag [--stdout] [--output FILE]
+floatblue shortcuts [--search] [word]
+floatblue material
+floatblue centre
+floatblue news
+floatblue gdm apply
 ```
 
-Wallpapers live in `/usr/share/backgrounds/cerasus`; `wallpaper set` accepts
+Wallpapers live in `/usr/share/backgrounds/floatblue`; `wallpaper set` accepts
 any path. Add `--recolour` to change the picture and take its palette in one
 step, so the accent is never a leftover from the previous wallpaper:
 
 ```bash
-cherry wallpaper set wallhaven-0q7jgl.jpg --recolour
+floatblue wallpaper set wallhaven-0q7jgl.jpg --recolour
 ```
 
-The Arc colour is a choice of its own, so the wallpaper never changes it; a
-recolour with `cherry wallpaper set --recolour` only makes sure the desktop
+The colour is a choice of its own, so the wallpaper never changes it; a
+recolour with `floatblue wallpaper set --recolour` only makes sure the desktop
 matches the colour already chosen. The default is
-`minimal-lake-vector-art.jpg`: the desktop, the lock screen and the login screen
+`brazil-lencois-maranhenses-day.jpg`: the desktop, the lock screen and the login
 all start there, and `wallpaper default` returns to it after you have picked
 something else. `wallpaper set` and `wallpaper next`
 change the desktop and the lock screen; the greeter follows only when you run
-`cherry gdm apply`, and `cherry gdm reset` puts it back on the lake. Nothing
+`floatblue gdm apply`, and `floatblue gdm reset` puts it back on the lake. Nothing
 is locked, so **Settings → Appearance** works exactly the same way. Night light
 is GNOME's own setting, so it also appears in **Settings → Displays**. Keyboard layouts use `gsettings` on
 `org.gnome.desktop.input-sources`, which is what GNOME Settings edits.
 
-`cherry doctor` checks the GTK theme, its shell stylesheet, the colour, the
+`floatblue doctor` checks the GTK theme, its shell stylesheet, the colour, the
 GTK4 links, the shell, the extension count and the login-screen reminder, and
 exits non-zero if something is missing.
 
-`cherry diag` is the read-only half of support: it writes a plain-text report
+`floatblue diag` is the read-only half of support: it writes a plain-text report
 with the image and kernel, bootc or rpm-ostree status, the desktop settings,
 the login screen, memory and disks, the graphics driver, failed services, the
-last critical journal lines, Flatpak and the `cherry doctor` output. Nothing
-is changed, and the file lands in `~/cerasus-diag-<date>.txt` unless you pass
+last critical journal lines, Flatpak and the `floatblue doctor` output. Nothing
+is changed, and the file lands in `~/floatblue-diag-<date>.txt` unless you pass
 `--output`. `--stdout` prints the report instead, for pasting it into a
 question or piping it to `less`. It does contain your host name and wallpaper
 path, so skim it before posting it publicly.
 
-`cherry shortcuts` pages `/usr/share/cerasus/keybinds.txt`, GNOME's own
-shortcuts plus the Cerasus ones; `cherry shortcuts lock` prints only the
+`floatblue shortcuts` pages `/usr/share/floatblue/keybinds.txt`, GNOME's own
+shortcuts plus the Floatblue ones; `floatblue shortcuts lock` prints only the
 lines that mention a word, and `--search` is the same thing.
 
-Settings live in `~/.config/cerasus/` (`settings.conf`, plus
+Settings live in `~/.config/floatblue/` (`settings.conf`, plus
 `theme-setup.done`).
 
 ## Applications
@@ -728,14 +745,22 @@ language is easier to use than a pile of toolkits:
   Calculator, Characters, Clocks, Weather, Maps, Connections, Disks, Bazaar,
   Disk Usage, Firmware, Seahorse, File Roller, Simple Scan, GParted, Firefox,
   Clapper, MPV, Transmission.
-- **Productivity**: LibreOffice, Thunderbird, GIMP, Inkscape, OBS Studio,
-  Snapshot.
+- **Productivity**: LibreOffice, Thunderbird, CherryTree (notes), VSCodium
+  (code), GIMP, Inkscape, OBS Studio, Snapshot.
 - **Immutable-system tools**: Refine, Extension Manager, Flatseal, Warehouse,
   Mission Center, Cockpit (browser at `https://localhost:9090`).
 - **Terminal**: fish as the login shell, Starship, fastfetch, eza, bat, ripgrep,
   fd, fzf, zoxide, atuin, btop, helix, distrobox, podman.
 
-For the system itself, **Cerasus Control Centre** handles updates, rollbacks,
+The set also covers what Kali Linux puts in front of a new install: CherryTree
+for notes, VSCodium for code, and the command-line security tools -- `nmap`,
+`masscan`, `aircrack-ng`, `hydra`, `john`, `hashcat`, `radare2`, `impacket`,
+`scapy`, Wireshark and `tcpdump`, the full list in `features/security.yml`.
+Tools that only live outside Fedora -- Metasploit, sqlmap, Burp, ZAP -- are not
+installed: they need a third-party repository, so Bazaar can install them from
+Flathub or a Distrobox image can run them without touching the base.
+
+For the system itself, **Floatblue Control Centre** handles updates, rollbacks,
 the firewall, Flatpak maintenance, startup and the offline guide.
 
 Install more apps with **Bazaar** (Flatpak, the store the image ships) or
@@ -771,7 +796,7 @@ GameMode, MangoHud and Gamescope are native packages, so they match the kernel
 and Mesa in the image. The launchers are Flatpaks, so a new Proton or emulator
 release does not wait for an image build.
 
-`cherry doctor` reports which of the gaming tools and launchers are present,
+`floatblue doctor` reports which of the gaming tools and launchers are present,
 so a missing MangoHud is a line in a report rather than a launch option that
 silently does nothing.
 
@@ -782,10 +807,10 @@ the fiddly parts are the binder device, the container service and firewalld, and
 all three are handled for you.
 
 ```bash
-cherry waydroid status    # container, binder, firewall and images
-cherry waydroid setup     # the guided setup
-cherry waydroid start     # start the session
-cherry waydroid ui        # open the Android window
+floatblue waydroid status    # container, binder, firewall and images
+floatblue waydroid setup     # the guided setup
+floatblue waydroid start     # start the session
+floatblue waydroid ui        # open the Android window
 ```
 
 `setup` checks the parts that usually fail silently before it downloads
@@ -804,7 +829,7 @@ If Android starts but has no network, firewalld is the usual cause:
 
 ```bash
 sudo systemctl enable --now firewalld
-cherry waydroid setup
+floatblue waydroid setup
 ```
 
 If the binder check fails, the kernel does not provide `binder_linux`; no
@@ -822,7 +847,7 @@ GNOME is comfortable on 4 GB with three additions, all in the image:
 - **Performance mode** turns off GNOME animations and Dash to Dock animations:
 
 ```bash
-cherry performance on
+floatblue performance on
 ```
 
 The power profile switch in quick settings comes from Fedora's
@@ -859,7 +884,7 @@ systemctl reboot
 The previous deployments are kept. Layered packages and `/etc` changes survive
 an update; `/usr` is replaced wholesale.
 
-After a big update, `/usr/libexec/cerasus/theme-setup --force` rewrites the
+After a big update, `/usr/libexec/floatblue/theme-setup --force` rewrites the
 GTK4 links and the theme names if the image changed them.
 
 ## Home, Flatpaks and Homebrew
@@ -867,29 +892,29 @@ GTK4 links and the theme names if the image changed them.
 `/home` is never part of the image. Homebrew is available through Universal
 Blue's `ublue-brew`: the first user to log in gets it in `/home/linuxbrew`, and
 formulae are managed with `brew`. A starter Brewfile ships in
-`/usr/share/cerasus/homebrew/cherry-cli.Brewfile`.
+`/usr/share/floatblue/homebrew/floatblue-cli.Brewfile`.
 
 Flatpaks installed system-wide come from Flathub and are listed in Software.
 
 ## Boxes: Gentoo and Arch
 
 An immutable image cannot compile anything, which is exactly what Gentoo and
-Arch are for. Cerasus gives both a container through Distrobox instead of
+Arch are for. Floatblue gives both a container through Distrobox instead of
 putting them in the image:
 
 ```bash
-cherry box            # what exists, and how to make one
-cherry box arch       # pacman, paru and yay for the AUR
-cherry box gentoo     # emerge and portage
-cherry box funtoo     # a Gentoo tree with Funtoo's ego and epro
-cherry box enter arch # a shell in it
-cherry box remove arch
+floatblue box            # what exists, and how to make one
+floatblue box arch       # pacman, paru and yay for the AUR
+floatblue box gentoo     # emerge and portage
+floatblue box funtoo     # a Gentoo tree with Funtoo's ego and epro
+floatblue box enter arch # a shell in it
+floatblue box remove arch
 ```
 
 A box shares your home directory, the display, the audio socket and the bus, so
 what you build inside it runs like any other program, and the image itself is
 untouched by the result. Arch arrives with `base-devel`, `paru` and `yay`; the
-first `cherry box arch` downloads a few hundred megabytes. Gentoo's tree is not
+first `floatblue box arch` downloads a few hundred megabytes. Gentoo's tree is not
 synced when the box is created, so run `sudo emerge --sync` inside it once.
 
 Funtoo gets a box as well, but it is a Gentoo tree wearing Funtoo's tooling
@@ -901,13 +926,13 @@ section is what that means.
 Funtoo ended in 2025, and two of its ideas are in this image anyway.
 
 **Kits.** Funtoo split the tree into kits that could be pinned separately, so
-you could say exactly what your system was made of. Cerasus is built the same
+you could say exactly what your system was made of. Floatblue is built the same
 way, one module at a time, and the list ships with it:
 
 ```bash
-cherry kits            # the modules, in build order, with what each adds
-cherry kits gaming     # the recipe behind one of them, and its source
-cat /usr/share/cerasus/kits.tsv
+floatblue kits            # the modules, in build order, with what each adds
+floatblue kits gaming     # the recipe behind one of them, and its source
+cat /usr/share/floatblue/kits.tsv
 ```
 
 **ego.** Funtoo's personality tool replaced a pile of `eselect` modules with one
@@ -915,7 +940,7 @@ command, and kept `epro` as the shortcut people typed most. Both names work
 here, aimed at the Gentoo tree in the Funtoo box:
 
 ```bash
-cherry box funtoo      # Gentoo stage3, synced, with gentoolkit
+floatblue box funtoo      # Gentoo stage3, synced, with gentoolkit
  ego                    # the modules
  ego sync               # emerge --sync, inside the box
  ego profile list       # eselect profile, inside the box
@@ -926,28 +951,28 @@ epro show              # the same as ego profile show
 
 `ego sync`, `profile` and `query` need the box and will say so if it is
 missing; `ego kit` and `ego doc` work on their own. The box is labelled
-honestly where it matters (it is Gentoo, not Funtoo), and `cherry funtoo`
+honestly where it matters (it is Gentoo, not Funtoo), and `floatblue funtoo`
 prints the story with the dates for anyone who wants that instead of the
 software.
 
 ## systemd tuning
 
-Cerasus ships two drop-ins rather than a patched systemd:
+Floatblue ships two drop-ins rather than a patched systemd:
 
-- `/etc/systemd/journald.conf.d/90-cerasus.conf` caps the journal at 128 MB on
+- `/etc/systemd/journald.conf.d/90-floatblue.conf` caps the journal at 128 MB on
 disk and 64 MB in RAM, in 32 MB files, so a large-RAM desktop cannot watch the
 journal grow without bound.
-- `/usr/lib/systemd/system.conf.d/50-cerasus.conf` stops waiting 90 seconds for
+- `/usr/lib/systemd/system.conf.d/50-floatblue.conf` stops waiting 90 seconds for
 a unit that has hung on stop; 30 seconds is enough for a desktop, and a unit
 that genuinely needs longer can say so itself.
 
-Neither is locked: an `/etc` file with a later name still wins, and `cherry
+Neither is locked: an `/etc` file with a later name still wins, and `floatblue
 tune` reports what is in effect and which file decided it.
 
 ```bash
-cherry tune              # journal cap, timeouts, boot time, failed units
-cherry tune slow         # the ten slowest units and the critical chain
-sudo cherry tune reset   # remove the journal cap
+floatblue tune              # journal cap, timeouts, boot time, failed units
+floatblue tune slow         # the ten slowest units and the critical chain
+sudo floatblue tune reset   # remove the journal cap
 ```
 
 There are no systemd patches in the image, so nothing here fights an update and
@@ -955,13 +980,13 @@ nothing is hidden from `dnf`/`bootc` verification.
 
 ## Get involved
 
-Cerasus is small on purpose: one recipe set, one desktop, and changes that can
+Floatblue is small on purpose: one recipe set, one desktop, and changes that can
 be read in a sitting. That only works with people testing it on hardware the
 maintainer does not have.
 
 - Read [CONTRIBUTING.md](CONTRIBUTING.md) for the build, the checks and the
   conventions.
-- Report a bug with `.github/ISSUE_TEMPLATE/bug_report.yml`; `cherry diag
+- Report a bug with `.github/ISSUE_TEMPLATE/bug_report.yml`; `floatblue diag
   --stdout` produces the report it asks for, with paths and settings, and no
   files from your home.
 - Propose a change as a recipe edit under `recipes/features/` rather than a new
@@ -984,42 +1009,43 @@ the User Themes extension must be enabled:
 ```bash
 gnome-extensions list --enabled
 gnome-extensions enable user-theme@gnome-shell-extensions.gcampax.github.com
-gsettings get org.gnome.shell.extensions.user-theme name   # 'Arc-Aqua-Dark'
+gsettings get org.gnome.shell.extensions.user-theme name   # 'Flat-Remix-Dark'
 ```
 
-If the name is empty, the shell is using its own stylesheet: `cherry theme
-color aqua` writes it again. To check what Slate looks like without changing the
-GTK theme, `cherry theme shell Cerasus-Slate` is enough.
+If the name is empty, the shell is using its own stylesheet: `floatblue theme
+color teal` writes it again. To hold the panel on the other variant without
+changing the GTK theme, `floatblue theme shell Flat-Remix-Light` is enough.
 
 ### A GTK app looks like Adwaita
 
-Modern libadwaita apps read `~/.config/gtk-4.0`, not `~/.themes`. Check the
-links and recreate them:
+Modern libadwaita apps read `~/.config/gtk-4.0`, not `~/.themes`. The file they
+find there should be Flat Remix's own `libadwaita/gtk.css`; check the links and
+recreate them:
 
 ```bash
 ls -l ~/.config/gtk-4.0
-/usr/libexec/cerasus/theme-setup --force
+/usr/libexec/floatblue/theme-setup --force
 ```
 
 A Flatpak also needs the read-only grants; re-run
-`/usr/libexec/cerasus/theme-setup --force`.
+`/usr/libexec/floatblue/theme-setup --force`.
 
 ### The colours did not change
 
-The Arc themes may be missing, or the shell theme name may be empty:
+The Flat Remix themes may be missing, or the shell theme name may be empty:
 
 ```bash
-cherry doctor
-cherry theme color           # the current colour, and the eight to choose from
+floatblue doctor
+floatblue theme color           # the current colour, and the eight to choose from
 ```
 
 If `doctor` says the GTK theme is not installed, the image is incomplete; the
-themes come from `files/scripts/install-arc-themes.sh` at build time.
+themes come from `files/scripts/install-flat-remix-themes.sh` at build time.
 
 ### Secondary text is hard to read
 
-Every Arc variant is a fixed palette, so this is a theme rather than a palette
-problem: try another colour, or Arc's lighter variants with `cherry theme mode
+Every Flat Remix colour is a fixed palette, so this is a theme rather than a
+palette problem: try another colour, or the light sheet with `floatblue theme mode
 light`.
 
 ### Night light does nothing
@@ -1027,7 +1053,7 @@ light`.
 It is GNOME's own setting. Check it in **Settings → Displays → Night Light**, or:
 
 ```bash
-cherry night show
+floatblue night show
 ```
 
 ### No dock
@@ -1041,11 +1067,11 @@ gnome-extensions enable dash-to-dock@micxgx.gmail.com
 ### Reset an appearance setting
 
 ```bash
-cherry appearance reset
+floatblue appearance reset
 gsettings reset-recursively org.gnome.desktop.interface
 ```
 
-Or delete `~/.config/gtk-4.0` and re-run `/usr/libexec/cerasus/theme-setup
+Or delete `~/.config/gtk-4.0` and re-run `/usr/libexec/floatblue/theme-setup
 --force`, then log in again.
 
 ### The firewall is blocking something
@@ -1058,7 +1084,7 @@ systemctl status firewalld
 sudo firewall-cmd --add-service=mdns --permanent
 ```
 
-Cerasus Control Centre shows the state and can enable the firewall if it was
+Floatblue Control Centre shows the state and can enable the firewall if it was
 turned off.
 
 ### Android has no network
@@ -1067,19 +1093,19 @@ Waydroid needs `waydroid0` in the trusted zone, and firewalld has to be running
 when the container starts:
 
 ```bash
-cherry waydroid status
+floatblue waydroid status
 sudo firewall-cmd --zone=trusted --query-interface=waydroid0
-cherry waydroid setup     # re-applies the zone, masquerade and forwarding
+floatblue waydroid setup     # re-applies the zone, masquerade and forwarding
 ```
 
 ### A web app does not open
 
-The entry runs `/usr/libexec/cerasus/webapp-launch`, which picks the browser.
+The entry runs `/usr/libexec/floatblue/webapp-launch`, which picks the browser.
 Check that the config exists and that a browser is installed:
 
 ```bash
-ls ~/.config/cerasus/webapps/
-/usr/libexec/cerasus/webapp-launch <slug>
+ls ~/.config/floatblue/webapps/
+/usr/libexec/floatblue/webapp-launch <slug>
 ```
 
 GNOME Web or Chromium gives a window without tabs; Firefox opens a normal
@@ -1099,9 +1125,9 @@ flatpak install flathub io.github.kolunmi.Bazaar
 The autostart entry only runs it once. Check the marker and the entry:
 
 ```bash
-ls ~/.config/cerasus/tour.done
-ls /etc/xdg/autostart/io.github.cerasus.Tour.desktop
-cherry-tour --reset
+ls ~/.config/floatblue/tour.done
+ls /etc/xdg/autostart/io.github.floatblue.Tour.desktop
+floatblue-tour --reset
 ```
 
 ### The machine froze under memory pressure
@@ -1116,14 +1142,14 @@ journalctl -u earlyoom -b
 
 ```bash
 journalctl -b -p err            # this boot's errors
-journalctl --user -u cerasus-theme-setup -b
-cherry diag                  # a support report to attach to a question
+journalctl --user -u floatblue-theme-setup -b
+floatblue diag                  # a support report to attach to a question
 ```
 
 ## Building the image
 
 ```bash
-./build-image.sh recipes/cerasus-stable.yml
+./build-image.sh recipes/floatblue-stable.yml
 ```
 
 Requires Podman and the `bluebuild` CLI (`cargo install bluebuild`, or use the
@@ -1133,7 +1159,7 @@ GitHub Actions workflows). `BUILD_DRIVER=docker` switches the driver,
 `--unsigned` builds with `--no-sign`, for trying a change on your own machine:
 
 ```bash
-./build-image.sh --unsigned recipes/cerasus-stable.yml
+./build-image.sh --unsigned recipes/floatblue-stable.yml
 ```
 
 That image boots and runs, but nothing proves where it came from, so the script
@@ -1141,19 +1167,20 @@ refuses to push one and CI never builds that way. Published images are signed,
 and the verification on your machine stays exactly as it was.
 
 Build-time checks fail the image rather than ship a broken desktop: the GTK3
-and GTK4 stylesheets, the eight Arc shell stylesheets, the Surpa icons, the
-dconf defaults, `cherry` syntax and the GTK4 app compilation are all verified by
+and GTK4 stylesheets, the Flat Remix shell sheets, the Flat Remix icons, the
+dconf defaults, `floatblue` syntax and the GTK4 app compilation are all verified by
 `check-gnome-config.sh`.
 
 ## Project layout
 
 ```text
 recipes/
-  cerasus-stable.yml / cerasus-latest.yml   channel definitions
+  floatblue-gts.yml                             the GTS channel (slowest base)
+  floatblue-stable.yml / floatblue-latest.yml   the Fedora 44 and newest channels
   features/
-    cerasus.yml          the module list every channel shares
+    floatblue.yml          the module list every channel shares
     gnome-desktop.yml     GNOME session tools, extensions, first-party apps
-    arc-theme.yml         Arc themes, Surpa icons, GTK4 dependencies
+    flat-remix.yml        Flat Remix GTK, shell and icons, plus the GTK4 dependencies
     desktop-apps.yml      everyday and productivity apps
     gaming.yml            Steam, launchers, RetroArch
     low-end.yml           zram, earlyoom, power profiles
@@ -1163,17 +1190,17 @@ recipes/
 files/
   scripts/                build-time installers and checks
   system/                 everything copied into the image:
-    etc/dconf             Arc theme, Surpa icons, dock and extension defaults
+    etc/dconf             Flat Remix theme and icons, dock and extension defaults
     etc/systemd           zram
-    usr/bin/cherry                 the command
+    usr/bin/floatblue                 the command
     etc/xdg/autostart      the one-time welcome tour
-    usr/bin/cherry-material        the GTK4 appearance app
-    usr/bin/cherry-control-centre  system, updates, firewall, help
-    usr/bin/cherry-news            release notes and the login notice
-    usr/bin/cherry-tour            the first-run setup wizard
-    usr/libexec/cerasus  first-login setup, session refresh, Waydroid helper
-    usr/share/cerasus              ascii art, shortcuts, Brewfile, news, help
-    usr/share/themes/Cerasus-Slate the cold grey shell theme (light and dark)
+    usr/bin/floatblue-material        the GTK4 appearance app
+    usr/bin/floatblue-control-centre  system, updates, firewall, help
+    usr/bin/floatblue-news            release notes and the login notice
+    usr/bin/floatblue-tour            the first-run setup wizard
+    usr/libexec/floatblue  first-login setup, session refresh, Waydroid helper
+    usr/share/floatblue              ascii art, shortcuts, Brewfile, news, help
+    usr/share/themes/Flat-Remix-Dark the shell sheet, fetched at build time (and -Light)
 installer/                live ISO payload
 .github/workflows/        daily builds, ISO builds, validation
 ```
@@ -1181,15 +1208,51 @@ installer/                live ISO payload
 ## Credits
 
 Fedora Project, Universal Blue, GNOME, BlueBuild.
-[Arc](https://github.com/erikdubois/nemesis_repo/tree/main/x86_64) as packaged
-by Erik Dubois for Nemesis (GPL-3.0), [Surpa](https://github.com/) icons
-(CC-BY-NC-SA, see `/usr/share/icons/Surpa/LICENSES`), [Inter](https://rsms.me/inter/)
-by Rasmus Andersson (OFL-1.1) and [JetBrains Mono](https://www.jetbrains.com/lp/mono/)
-(Apache-2.0).
-The Cerasus mark is a braille cherry: the art in
-`/usr/share/cerasus/ascii.txt` is the original, and the PNGs (launcher, splash,
-website) are rendered from it. Wallpapers from Pexels and Wallhaven, plus the
-shipped vector lake.
 
-Cerasus is an unofficial personal project and is not affiliated with the
+[Flat Remix GTK](https://github.com/daniruiz/flat-remix-gtk),
+[Flat Remix GNOME](https://github.com/daniruiz/flat-remix-gnome) and
+[Flat Remix icons](https://github.com/daniruiz/flat-remix) by Daniel Ruiz de
+Toledo, GPL-3.0 and CC-BY-SA/CC-BY-NC-SA as each repository states, with the
+licences installed next to the themes. [Inter](https://rsms.me/inter/) by Rasmus
+Andersson (OFL-1.1) and [JetBrains Mono](https://www.jetbrains.com/lp/mono/)
+(Apache-2.0).
+
+The Floatblue mark is `files/art/floatblue-logo.png`, the blue roundel with the
+twin mark: the same file is the pixmap set, the launcher icon, the website logo
+and the terminal card, so the branding is never redrawn. The six Kali wallpapers
+are Kali's own art, cropped to 16:9 so the Kali badge or dragon is out of frame.
+
+The remaining wallpapers are photographs from Wikimedia Commons, each under the
+licence named below, with the file page as the source:
+
+| Wallpaper | Name | Photographer | Licence | Source |
+| --- | --- | --- | --- | --- |
+| `australia-beach-day.jpg` | Australian coast, day | Dietmar Rabich | CC BY-SA 4.0 | [Princetown (AU), Port Campbell National Park, Twelve Apostle](https://commons.wikimedia.org/wiki/File:Princetown_(AU),_Port_Campbell_National_Park,_Twelve_Apostles_--_2019_--_0930.jpg) |
+| `australia-beach-night.jpg` | Australian coast, night | Migo Santos | CC BY 3.0 | [Twelve apostles, Victoria, Australia (146405121).jpg](https://commons.wikimedia.org/wiki/File:Twelve_apostles,_Victoria,_Australia_(146405121).jpg) |
+| `australia-canyon-badlands-day.jpg` | Bungle Bungles, day | BriMiDra | CC BY-SA 4.0 | [183. Beehives of the Bungle bungles.jpg](https://commons.wikimedia.org/wiki/File:183._Beehives_of_the_Bungle_bungles.jpg) |
+| `australia-canyon-badlands-night.jpg` | Bungle Bungles, night | Dietmar Rabich | CC BY-SA 4.0 | [Petermann Ranges (AU), Uluru-Kata Tjuta National Park, Uluru](https://commons.wikimedia.org/wiki/File:Petermann_Ranges_(AU),_Uluru-Kata_Tjuta_National_Park,_Uluru_--_2019_--_3701.jpg) |
+| `brazil-amazonia-day.jpg` | Amazonia, day | lubasi | CC BY-SA 2.0 | [Aerial view of the Amazon Rainforest.jpg](https://commons.wikimedia.org/wiki/File:Aerial_view_of_the_Amazon_Rainforest.jpg) |
+| `brazil-amazonia-night.jpg` | Amazonia, night | flowcomm | CC BY 4.0 | [Sunset at Amazon rainforest, Brazil - 2026.jpg](https://commons.wikimedia.org/wiki/File:Sunset_at_Amazon_rainforest,_Brazil_-_2026.jpg) |
+| `brazil-iguacu-falls-day.jpg` | Iguazu Falls, day | Acediscovery | CC BY 4.0 | [Iguazu-Falls-January-2013.jpg](https://commons.wikimedia.org/wiki/File:Iguazu-Falls-January-2013.jpg) |
+| `brazil-iguacu-falls-night.jpg` | Iguazu Falls, night | Silvia do valle | CC BY-SA 3.0 | [Arco-íris de lua cheia em Foz do Iguaçu.JPG](https://commons.wikimedia.org/wiki/File:Arco-%C3%ADris_de_lua_cheia_em_Foz_do_Igua%C3%A7u.JPG) |
+| `brazil-lencois-maranhenses-day.jpg` | Lencois Maranhenses, day | Jardelsliumba | CC BY-SA 3.0 | [Lençóis de Areia.JPG](https://commons.wikimedia.org/wiki/File:Len%C3%A7%C3%B3is_de_Areia.JPG) |
+| `brazil-lencois-maranhenses-night.jpg` | Lencois Maranhenses, night | andresumida | CC BY 2.0 | [-Maranhão-19-06-25-19.jpg](https://commons.wikimedia.org/wiki/File:-Maranh%C3%A3o-19-06-25-19.jpg) |
+| `china-bamboo-day.jpg` | Bamboo grove, day | Naokijp | CC BY-SA 4.0 | [2021 Sagano Bamboo forest in Arashiyama, Kyoto, Japan.jpg](https://commons.wikimedia.org/wiki/File:2021_Sagano_Bamboo_forest_in_Arashiyama,_Kyoto,_Japan.jpg) |
+| `china-bamboo-night.jpg` | Bamboo grove, night | Choi2451 | CC BY-SA 3.0 | [Taehwa River Bamboo Grove(Seepri), Ulsan.jpg](https://commons.wikimedia.org/wiki/File:Taehwa_River_Bamboo_Grove(Seepri),_Ulsan.jpg) |
+| `china-birch-day.jpg` | Birch grove, day | Valery Kraynov | CC BY 3.0 | [Autumn Birch Forest (129068501).jpeg](https://commons.wikimedia.org/wiki/File:Autumn_Birch_Forest_(129068501).jpeg) |
+| `china-birch-night.jpg` | Birch grove, sunset | R J Higginson | CC BY 3.0 | [New Forest sunset birch 02](https://commons.wikimedia.org/wiki/File:New_Forest_sunset_birch_02.jpg) |
+| `kali-actiniaria.png` | Kali actiniaria | Kali | Kali's own wallpaper art | [kali.org](https://www.kali.org/docs/policy/) |
+| `kali-aqua.jpg` | Kali aqua | Kali | Kali's own wallpaper art | [kali.org](https://www.kali.org/docs/policy/) |
+| `kali-blur.png` | Kali blur | Kali | Kali's own wallpaper art | [kali.org](https://www.kali.org/docs/policy/) |
+| `kali-cubes.jpg` | Kali cubes | Kali | Kali's own wallpaper art | [kali.org](https://www.kali.org/docs/policy/) |
+| `kali-grid.png` | Kali grid | Kali | Kali's own wallpaper art | [kali.org](https://www.kali.org/docs/policy/) |
+| `kali-laminaria.png` | Kali laminaria | Kali | Kali's own wallpaper art | [kali.org](https://www.kali.org/docs/policy/) |
+| `usa-pine-day.jpg` | Pine forest, day | Vyacheslav Argenberg | CC BY 4.0 | [Ergaki, Artists' Lake and pine forest, Sayan Mountains, Russ](https://commons.wikimedia.org/wiki/File:Ergaki,_Artists%27_Lake_and_pine_forest,_Sayan_Mountains,_Russia.jpg) |
+| `usa-pine-night.jpg` | Pine forest, night | mypubliclands | Public domain | [-mypubliclandsroadtrip 2016- Search for Solitude, Pine Fores](https://commons.wikimedia.org/wiki/File:-mypubliclandsroadtrip_2016-_Search_for_Solitude,_Pine_Forest_Range_Wilderness_(29174235536).jpg) |
+| `usa-redwood-day.jpg` | Redwood, day | National Park Service Digital Image Archives | Public domain | [Redwood National Park REDW9356.jpg](https://commons.wikimedia.org/wiki/File:Redwood_National_Park_REDW9356.jpg) |
+| `usa-redwood-night.jpg` | Redwood, fog | Michael Schweppe | CC BY-SA 2.0 | [Redwood National Park, fog in the forest](https://commons.wikimedia.org/wiki/File:Redwood_National_Park,_fog_in_the_forest.jpg) |
+| `usa-sequoia-day.jpg` | Sequoia, day | Dietmar Rabich | CC BY-SA 4.0 | [Yosemite National Park (California, USA), Mariposa Grove of ](https://commons.wikimedia.org/wiki/File:Yosemite_National_Park_(California,_USA),_Mariposa_Grove_of_Giant_Sequoias_--_2012_--_4595.jpg) |
+| `usa-sequoia-night.jpg` | Sequoia, sunset | H Matthew Howarth | CC BY-SA 2.0 | [Beetle Rock Sunset, Sequoia National Park](https://commons.wikimedia.org/wiki/File:Beetle_Rock_Sunset,_Sequoia_National_Park.jpg) |
+
+Floatblue is an unofficial personal project and is not affiliated with the
 Fedora Project or Universal Blue.

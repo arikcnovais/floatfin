@@ -1,4 +1,4 @@
-# /etc/shells: valid login shells on Cerasus.
+# /etc/shells: valid login shells on Floatblue.
 #
 # Fedora's base image only lists sh and bash. zsh and fish are installed by
 # recipes/features/terminal.yml, and chsh refuses a shell that is not listed

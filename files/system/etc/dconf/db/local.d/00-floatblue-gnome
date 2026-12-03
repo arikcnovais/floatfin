@@ -1,0 +1,79 @@
+# Floatblue GNOME defaults, read by every account through dconf.
+#
+# These are defaults, not locks: anything set with gsettings, Refine,
+# GNOME Settings or floatblue-material wins for the user. set-default-theme.sh
+# rewrites the theme and icon lines at build time with whatever actually
+# installed, so this file and /etc/gtk-*\/settings.ini never disagree.
+#
+# The theme is Flat Remix's blue GTK sheet with the blue icon set; both are
+# installed by features/flat-remix.yml. Dark mode is the default the theme is
+# designed for, and
+# `floatblue appearance mode light` or the GTK4 app switch it per user.
+[org/gnome/desktop/interface]
+gtk-theme='Flat-Remix-GTK-Blue-Dark'
+icon-theme='Flat-Remix-Blue-Dark'
+color-scheme='prefer-dark'
+font-name='Inter 11'
+document-font-name='Inter 11'
+monospace-font-name='JetBrains Mono 11'
+cursor-theme='Adwaita'
+cursor-size=24
+clock-show-weekday=true
+show-battery-percentage=true
+enable-hot-corners=false
+
+[org/gnome/desktop/background]
+picture-uri='file:///usr/share/backgrounds/floatblue/brazil-lencois-maranhenses-day.jpg'
+picture-uri-dark='file:///usr/share/backgrounds/floatblue/brazil-lencois-maranhenses-day.jpg'
+primary-color='#0f1416'
+
+[org/gnome/desktop/screensaver]
+picture-uri='file:///usr/share/backgrounds/floatblue/brazil-lencois-maranhenses-day.jpg'
+primary-color='#0f1416'
+
+[org/gnome/desktop/wm/preferences]
+button-layout='appmenu:minimize,maximize,close'
+titlebar-font='Inter Bold 11'
+
+[org/gnome/desktop/peripherals/touchpad]
+tap-to-click=true
+two-finger-scrolling-enabled=true
+
+[org/gnome/desktop/peripherals/mouse]
+natural-scroll=false
+
+[org/gnome/desktop/session]
+idle-delay=uint32 300
+
+[org/gnome/settings-daemon/plugins/power]
+sleep-inactive-ac-timeout=900
+sleep-inactive-ac-type='suspend'
+sleep-inactive-battery-timeout=300
+
+[org/gnome/settings-daemon/plugins/color]
+night-light-enabled=false
+night-light-temperature=uint32 4000
+night-light-schedule-automatic=true
+
+[org/gnome/mutter]
+edge-tiling=true
+dynamic-workspaces=true
+
+[org/gnome/nautilus/preferences]
+default-folder-viewer='list-view'
+
+# The dock: Dash to Dock, installed by features/gnome-desktop.yml. It is the
+# only always-visible dock; the overview keeps its own.
+[org/gnome/shell/extensions/dash-to-dock]
+dock-position='BOTTOM'
+extend-height=false
+fixed-center=true
+height-fraction=0.9
+show-trash=true
+show-mounts=true
+dock-fixed=false
+autohide=true
+intellihide=true
+
+[org/gnome/desktop/notifications]
+show-in-lock-screen=false

@@ -1,7 +1,11 @@
-# Cerasus distribution default. /etc/plymouth/plymouthd.conf overrides this,
-# and `plymouth-set-default-theme cerasus` writes that file at runtime.
+# Floatblue distribution default.
+#
+# The splash is Fedora's own spinner theme, unmodified: `Theme=spinner` names
+# the theme package that ships with the distribution. /etc/plymouth/
+# plymouthd.conf overrides this file, and `plymouth-set-default-theme` rewrites
+# that one at runtime.
 [Daemon]
-Theme=cerasus-ps1
+Theme=spinner
 ShowDelay=0
 DeviceTimeout=8
 UseSimpledrmNoLuks=1

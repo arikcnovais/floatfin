@@ -5,11 +5,11 @@
 #
 #   IMAGE_TAG   stable (default) or latest
 #
-# Generates a live installer ISO locally from an already published Cerasus
+# Generates a live installer ISO locally from an already published Floatblue
 # image. This uses the archived build-container-installer image, which is still
 # convenient for a quick local ISO; the GitHub Actions workflow in
 # .github/workflows/build-iso.yml is the supported way to produce release ISOs
-# (it uses titanoboa and the real Cerasus payload).
+# (it uses titanoboa and the real Floatblue payload).
 
 set -euo pipefail
 
@@ -44,7 +44,7 @@ if ! command -v podman >/dev/null 2>&1; then
     exit 1
 fi
 
-IMAGE_NAME=cerasus
+IMAGE_NAME=floatblue
 IMAGE_TAG=${1:-stable}
 OUTPUT_DIR=${OUTPUT_DIR:-./output}
 VARIANT=${VARIANT:-Silverblue}
@@ -68,7 +68,7 @@ if [[ -z ${IMAGE_REPO:-} ]]; then
     fi
 fi
 
-echo "Creating a Cerasus ISO for ${IMAGE_REPO}/${IMAGE_NAME}:${IMAGE_TAG}"
+echo "Creating a Floatblue ISO for ${IMAGE_REPO}/${IMAGE_NAME}:${IMAGE_TAG}"
 mkdir -p "$OUTPUT_DIR"
 OUTPUT_ABS=$(realpath "$OUTPUT_DIR")
 rm -f "$OUTPUT_DIR/deploy.iso" "$OUTPUT_DIR/deploy.iso-CHECKSUM"

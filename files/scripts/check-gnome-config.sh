@@ -10,37 +10,37 @@ set -euo pipefail
 # Overridable for testing: THEME_DIR, ICONS_DIR, DCONF_DIR, GTK3_FILE, GTK4_FILE,
 # APP, CLI, LIBEXEC_DIR, UNIT_DIR.
 
-THEME_DIR="${THEME_DIR:-/usr/share/themes/Arc-Aqua-Dark}"
+THEME_DIR="${THEME_DIR:-/usr/share/themes/Flat-Remix-GTK-Blue-Dark}"
 ICONS_DIR="${ICONS_DIR:-/usr/share/icons}"
 DCONF_DIR="${DCONF_DIR:-/etc/dconf/db/local.d}"
 GTK3_FILE="${GTK3_FILE:-/etc/gtk-3.0/settings.ini}"
 GTK4_FILE="${GTK4_FILE:-/etc/gtk-4.0/settings.ini}"
-GDM_HELPER="${GDM_HELPER:-/usr/libexec/cerasus/gdm-wallpaper}"
-GDM_THEME="${GDM_THEME:-/usr/libexec/cerasus/gdm-theme}"
-GDM_DCONF="${GDM_DCONF:-/etc/dconf/db/gdm.d/01-cerasus-login}"
+GDM_HELPER="${GDM_HELPER:-/usr/libexec/floatblue/gdm-wallpaper}"
+GDM_THEME="${GDM_THEME:-/usr/libexec/floatblue/gdm-theme}"
+GDM_DCONF="${GDM_DCONF:-/etc/dconf/db/gdm.d/01-floatblue-login}"
 GDM_PROFILE="${GDM_PROFILE:-/etc/dconf/profile/gdm}"
 GRESOURCE_FILE="${GRESOURCE_FILE:-/usr/share/gnome-shell/gnome-shell-theme.gresource}"
-WALLPAPER_FILE="${WALLPAPER_FILE:-/usr/share/backgrounds/cerasus/minimal-lake-vector-art.jpg}"
-WALLPAPER_DIR="${WALLPAPER_DIR:-/usr/share/backgrounds/cerasus}"
-BACKGROUNDS_XML="${BACKGROUNDS_XML:-/usr/share/gnome-background-properties/cerasus.xml}"
-PIXMAP="${PIXMAP:-/usr/share/pixmaps/cerasus.png}"
-ASCII_ART="${ASCII_ART:-/usr/share/cerasus/ascii.txt}"
-KEYBINDS_FILE="${KEYBINDS_FILE:-/usr/share/cerasus/keybinds.txt}"
-APP="${APP:-/usr/bin/cherry-material}"
-CENTRE="${CENTRE:-/usr/bin/cherry-control-centre}"
-NEWS="${NEWS:-/usr/bin/cherry-news}"
-TOUR="${TOUR:-/usr/bin/cherry-tour}"
-CALCULATOR="${CALCULATOR:-/usr/bin/cherry-calculator}"
-CLOCKS="${CLOCKS:-/usr/bin/cherry-clocks}"
-NOTES="${NOTES:-/usr/bin/cherry-notes}"
-WEBAPPS="${WEBAPPS:-/usr/bin/cherry-webapps}"
-WEBAPP_LAUNCH="${WEBAPP_LAUNCH:-/usr/libexec/cerasus/webapp-launch}"
-CLI="${CLI:-/usr/bin/cherry}"
+WALLPAPER_FILE="${WALLPAPER_FILE:-/usr/share/backgrounds/floatblue/floatblue-default.jpg}"
+WALLPAPER_DIR="${WALLPAPER_DIR:-/usr/share/backgrounds/floatblue}"
+BACKGROUNDS_XML="${BACKGROUNDS_XML:-/usr/share/gnome-background-properties/floatblue.xml}"
+PIXMAP="${PIXMAP:-/usr/share/pixmaps/floatblue.png}"
+ASCII_ART="${ASCII_ART:-/usr/share/floatblue/ascii.txt}"
+KEYBINDS_FILE="${KEYBINDS_FILE:-/usr/share/floatblue/keybinds.txt}"
+APP="${APP:-/usr/bin/floatblue-material}"
+CENTRE="${CENTRE:-/usr/bin/floatblue-control-centre}"
+NEWS="${NEWS:-/usr/bin/floatblue-news}"
+TOUR="${TOUR:-/usr/bin/floatblue-tour}"
+CALCULATOR="${CALCULATOR:-/usr/bin/floatblue-calculator}"
+CLOCKS="${CLOCKS:-/usr/bin/floatblue-clocks}"
+NOTES="${NOTES:-/usr/bin/floatblue-notes}"
+WEBAPPS="${WEBAPPS:-/usr/bin/floatblue-webapps}"
+WEBAPP_LAUNCH="${WEBAPP_LAUNCH:-/usr/libexec/floatblue/webapp-launch}"
+CLI="${CLI:-/usr/bin/floatblue}"
 EGO="${EGO:-/usr/bin/ego}"
 EPRO="${EPRO:-/usr/bin/epro}"
-KITS="${KITS:-/usr/share/cerasus/kits.tsv}"
-TOUR_AUTOSTART="${TOUR_AUTOSTART:-/etc/xdg/autostart/io.github.cerasus.Tour.desktop}"
-LIBEXEC_DIR="${LIBEXEC_DIR:-/usr/libexec/cerasus}"
+KITS="${KITS:-/usr/share/floatblue/kits.tsv}"
+TOUR_AUTOSTART="${TOUR_AUTOSTART:-/etc/xdg/autostart/io.github.floatblue.Tour.desktop}"
+LIBEXEC_DIR="${LIBEXEC_DIR:-/usr/libexec/floatblue}"
 UNIT_DIR="${UNIT_DIR:-/usr/lib/systemd/user}"
 DESKTOP_DIR="${DESKTOP_DIR:-/usr/share/applications}"
 THEMES_DIR="${THEMES_DIR:-/usr/share/themes}"
@@ -60,43 +60,30 @@ warn() {
 
 # Theme
 #
-# Arc is the GTK theme, and each installed colour also carries the shell
-# stylesheet this repository generates for it, because the packages do not
-# ship one.
-for file in gtk-3.0/gtk.css gtk-4.0/gtk.css index.theme gnome-shell/gnome-shell.css; do
+# Flat Remix GTK is the theme, and each installed accent has the light and the
+# dark sheet the colour picker writes into gsettings. The sheet libadwaita apps
+# read lives in libadwaita/, which is what theme-setup links.
+for file in gtk-3.0/gtk.css gtk-4.0/gtk.css libadwaita/gtk.css index.theme; do
     [[ -r "$THEME_DIR/$file" ]] || fail "$THEME_DIR/$file is missing"
 done
 
-if [[ -r "$THEME_DIR/gnome-shell/gnome-shell.css" ]]; then
-    grep -q '^#panel' "$THEME_DIR/gnome-shell/gnome-shell.css" \
-        || fail "$THEME_DIR/gnome-shell/gnome-shell.css has no top bar rules"
-fi
-
 # Every colour Appearance offers is a name written straight into gsettings, so
 # a missing directory is a dead button.
-for colour in Arc-Aqua Arc-Blue-sky Arc-Casablanca Arc-Crimson Arc-Emerald \
-    Arc-Pink Arc-Purpley Arc-Tangerine; do
-    [[ -d "$THEMES_DIR/$colour-Dark" ]] \
-        || fail "$THEMES_DIR/$colour-Dark is missing; the colour picker would break"
+for colour in Blue Cyan Green Orange Red Teal Violet Yellow; do
+    [[ -d "$THEMES_DIR/Flat-Remix-GTK-$colour-Dark" ]] \
+        || fail "$THEMES_DIR/Flat-Remix-GTK-$colour-Dark is missing; the colour picker would break"
 done
-
-# Slate is shipped by us rather than downloaded, so a missing file is a typo in
-# the repository, not a failed fetch. Both variants are selectable names in
-# `cherry theme shell`; the light one is a separate file because the User
-# Themes extension loads one stylesheet per session.
-for slate in Cerasus-Slate Cerasus-Slate-Light; do
-    slate_css="$THEMES_DIR/$slate/gnome-shell/gnome-shell.css"
-    [[ -r "$slate_css" ]] || fail "$slate_css is missing; cherry theme shell cannot select it"
-    if [[ -r "$slate_css" ]]; then
-        grep -q '^#panel' "$slate_css" \
-            || fail "$slate_css has no top bar rules; the theme would look unstyled"
-    fi
+# Flat Remix keeps the shell sheet separate from the GTK accent, so both modes
+# are checked: floatblue theme mode switches between them.
+for shell in Flat-Remix-Dark Flat-Remix-Light; do
+    [[ -r "$THEMES_DIR/$shell/gnome-shell/gnome-shell.css" ]] \
+        || fail "$THEMES_DIR/$shell/gnome-shell/gnome-shell.css is missing; the shell would fall back"
 done
 
 # Icons
 
-[[ -s "$ICONS_DIR/Surpa/index.theme" ]] \
-    || warn "Surpa is not installed; Papirus and then Adwaita are the fallback"
+[[ -s "$ICONS_DIR/Flat-Remix-Blue-Dark/index.theme" ]] \
+    || warn "the Flat Remix icons are not installed; Papirus and then Adwaita are the fallback"
 [[ -d "$ICONS_DIR/Papirus-Dark" || -d "$ICONS_DIR/Papirus" ]] \
     || warn "Papirus is not installed either; icons fall back to Adwaita"
 
@@ -123,7 +110,7 @@ done
 
 # dconf defaults
 
-for file in "$DCONF_DIR"/00-cerasus-gnome "$DCONF_DIR"/01-cerasus-extensions; do
+for file in "$DCONF_DIR"/00-floatblue-gnome "$DCONF_DIR"/01-floatblue-extensions; do
     [[ -r "$file" ]] || fail "$file is missing"
 done
 
@@ -152,15 +139,15 @@ fi
 # falls back to whatever GDM was built with.
 [[ -r "$GDM_DCONF" ]] || fail "$GDM_DCONF is missing"
 # A system database only reaches the greeter when GDM has its own profile, so
-# both the profile and the Arc theme name have to be there or the login screen
+# both the profile and the Flat Remix theme name have to be there or the login
 # falls back to Adwaita.
 [[ -r "$GDM_PROFILE" ]] || fail "$GDM_PROFILE is missing"
 grep -q 'system-db:gdm' "$GDM_PROFILE" \
     || fail "$GDM_PROFILE does not load the gdm system database"
-grep -q "gtk-theme='Arc-" "$GDM_DCONF" \
-    || fail "$GDM_DCONF does not set an Arc GTK theme"
-grep -q "icon-theme='Surpa'" "$GDM_DCONF" \
-    || fail "$GDM_DCONF does not set the Surpa icon theme"
+grep -q "gtk-theme='Flat-Remix-GTK-" "$GDM_DCONF" \
+    || fail "$GDM_DCONF does not set a Flat Remix GTK theme"
+grep -q "icon-theme='Flat-Remix-" "$GDM_DCONF" \
+    || fail "$GDM_DCONF does not set the Flat Remix icon theme"
 # The greeter's picture and its shell styling are compiled into the shell
 # theme, not read from dconf: GNOME 51 draws #lockDialogGroup with a colour.
 # The bundle is only healthy if it still carries the wallpaper and every
@@ -172,10 +159,10 @@ if [[ -r "$GRESOURCE_FILE" ]]; then
     # which would leave the login screen unthemed without anyone noticing.
     command -v gresource >/dev/null 2>&1 \
         || fail "gresource is missing; the login theme was never built (glib2-devel is skipped)"
-    gresource list "$GRESOURCE_FILE" | grep -q '/cerasus-login\.jpg$' \
+    gresource list "$GRESOURCE_FILE" | grep -q '/floatblue-login\.jpg$' \
         || fail "the login theme is not applied: $GRESOURCE_FILE has no login wallpaper"
-    [[ -r "$GRESOURCE_FILE.cerasus-orig" ]] \
-        || warn "no $GRESOURCE_FILE.cerasus-orig; the login theme cannot be reverted"
+    [[ -r "$GRESOURCE_FILE.floatblue-orig" ]] \
+        || warn "no $GRESOURCE_FILE.floatblue-orig; the login theme cannot be reverted"
 else
     warn "$GRESOURCE_FILE is missing; the login screen keeps the shell default"
 fi
@@ -183,8 +170,8 @@ fi
 # Branding: a dconf default that points at a file nobody installed is a black
 # desktop, and an empty fastfetch logo is a blank card.
 [[ -r "$WALLPAPER_FILE" ]] || fail "$WALLPAPER_FILE is missing"
-grep -Fq "file://$WALLPAPER_FILE" "$DCONF_DIR/00-cerasus-gnome" \
-    || fail "$DCONF_DIR/00-cerasus-gnome does not use $WALLPAPER_FILE"
+grep -Fq "file://$WALLPAPER_FILE" "$DCONF_DIR/00-floatblue-gnome" \
+    || fail "$DCONF_DIR/00-floatblue-gnome does not use $WALLPAPER_FILE"
 
 # GNOME Settings reads the wallpaper picker from this XML. Every entry has to
 # point at a file that exists, or the picker shows a blank tile.
@@ -225,82 +212,42 @@ fi
 if [[ -s "$ASCII_ART" ]] && ! grep -q . "$ASCII_ART"; then
     fail "$ASCII_ART has no art in it"
 fi
-# `cherry shortcuts` pages this file; an empty one is a blank help screen.
+# `floatblue shortcuts` pages this file; an empty one is a blank help screen.
 if [[ ! -s "$KEYBINDS_FILE" ]]; then
     fail "$KEYBINDS_FILE is missing or empty"
 elif ! grep -q 'Super' "$KEYBINDS_FILE"; then
     fail "$KEYBINDS_FILE has no shortcuts in it"
 fi
-# Each Cerasus app, plus the Flatpak apps Cerasus draws its own Surpa-style
-# icons for, needs a 48x48 PNG: the icon name in the desktop entry has to
-# resolve, or the dock shows a generic placeholder next to the others.
-for icon in io.github.cerasus.ControlCentre io.github.cerasus.Material \
-    io.github.cerasus.News io.github.cerasus.Tour \
-    io.github.cerasus.Notes io.github.cerasus.Calculator \
-    io.github.cerasus.Clocks io.github.cerasus.WebApps \
-    io.github.kolunmi.Bazaar bazaar cerasus \
-    org.mozilla.Thunderbird thunderbird \
-    page.tesk.Refine io.github.benjamimgois.goverlay net.lutris.Lutris; do
+# Each Floatblue app needs a 48x48 PNG: the icon name in the desktop entry has
+# to resolve, or the dock shows a generic placeholder next to the others. The
+# suite is Floatblue's own, the mark plus the app's object; third-party apps
+# keep the icons they ship.
+for icon in floatblue io.github.floatblue.ControlCentre io.github.floatblue.Material \
+    io.github.floatblue.News io.github.floatblue.Tour \
+    io.github.floatblue.Notes io.github.floatblue.Calculator \
+    io.github.floatblue.Clocks io.github.floatblue.WebApps; do
     [[ -s "$ICONS_DIR/hicolor/48x48/apps/$icon.png" ]] \
         || fail "the $icon icon is missing"
 done
-# The splash is a theme of its own now: a missing theme file or frame list
-# leaves the machine on a text console for the whole boot.
+# The boot screen is Fedora's own spinner theme, exactly as it ships: Floatblue
+# does not restyle the splash, so the only way it can break is a missing theme,
+# a missing plugin or a plymouthd.conf that names something else.
 PLYMOUTH="${PLYMOUTH_DIR:-/usr/share/plymouth/themes}"
-
-# The boot screen is the PS1 film, a script-plugin theme. Its frames are GPL-3.0
-# art fetched at build time, so the install step is checked here too: a build
-# that skipped it would ship a descriptor and no pictures.
-PS1="$PLYMOUTH/cerasus-ps1"
-[[ -r "$PS1/cerasus-ps1.plymouth" ]] || fail "the PS1 boot theme is missing"
-[[ -r "$PS1/cerasus-ps1.script" ]] || fail "the PS1 boot script is missing"
-[[ -r "$PS1/COPYING" ]] || fail "the PS1 boot theme has no GPL text next to it"
-[[ -s "$PS1/frames/progress-0.png" && -s "$PS1/frames/progress-219.png" ]] \
-    || fail "the PS1 boot frames are missing (install-ps1-theme.sh did not run)"
-[[ -r "${LICENCE_DIR:-/usr/share/licenses}/cerasus-ps1/LICENSE" ]] \
-    || fail "the PS1 boot theme licence is not installed under /usr/share/licenses"
-GLIB_PLUGINS="${PLYMOUTH_PLUGIN_DIR:-/usr/lib64/plymouth}"
-PLUGIN=""
-for candidate in "$GLIB_PLUGINS/script.so" /usr/lib64/plymouth/script.so \
-    /usr/lib/plymouth/script.so /usr/lib/*-linux-gnu*/plymouth/script.so; do
-    [[ -e "$candidate" ]] && PLUGIN="$candidate" && break
+SPINNER="$PLYMOUTH/spinner"
+[[ -r "$SPINNER/spinner.plymouth" ]] \
+    || fail "Fedora's spinner theme is missing (install plymouth-theme-spinner)"
+[[ -s "$SPINNER/watermark.png" ]] || fail "the spinner theme has no watermark"
+[[ -s "$SPINNER/animation-0001.png" ]] || fail "the spinner theme has no frames"
+PLYMOUTH_PLUGIN=""
+for candidate in "${PLYMOUTH_PLUGIN_DIR:-/usr/lib64/plymouth}/two-step.so" \
+    /usr/lib64/plymouth/two-step.so /usr/lib/plymouth/two-step.so \
+    /usr/lib/*-linux-gnu*/plymouth/two-step.so; do
+    [[ -e "$candidate" ]] && PLYMOUTH_PLUGIN="$candidate" && break
 done
-[[ -n "$PLUGIN" ]] \
-    || fail "the plymouth script plugin is not installed; the PS1 splash cannot load"
-
-# The two-step splash stays installed as the fallback: selecting it with
-# plymouth-set-default-theme has to give a working screen, not a black one.
-SPLASH="$PLYMOUTH/cerasus"
-[[ -r "$SPLASH/cerasus.plymouth" ]] || fail "the Cerasus splash theme is missing"
-[[ -s "$SPLASH/watermark.png" ]] || fail "the splash watermark is missing"
-for frame in 0001 0024 0048; do
-    [[ -s "$SPLASH/animation-$frame.png" ]] \
-        || fail "the splash spinner is missing frame $frame"
-done
-[[ -s "$SPLASH/progress-0060.png" ]] || fail "the splash progress ring is missing"
-# The loader stops at the first missing frame, so a hole in the middle freezes
-# the spinner instead of failing loudly.
-for ((frame = 1; frame <= 48; frame++)); do
-    [[ -s "$SPLASH/animation-$(printf '%04d' "$frame").png" ]] \
-        || fail "the splash spinner has a hole at frame $frame"
-done
-for ((frame = 1; frame <= 60; frame++)); do
-    [[ -s "$SPLASH/progress-$(printf '%04d' "$frame").png" ]] \
-        || fail "the splash progress ring has a hole at frame $frame"
-done
-# plymouth-populate-initrd reads the theme name and requires <name>/<name>.plymouth
-[[ -r "$PLYMOUTH/cerasus/cerasus.plymouth" ]] \
-    || fail "the splash descriptor is not named after its directory"
-[[ -r "${PLYMOUTHD_DEFAULTS:-/usr/share/plymouth/plymouthd.defaults}" ]] \
-    && grep -q '^Theme=cerasus-ps1' "${PLYMOUTHD_DEFAULTS:-/usr/share/plymouth/plymouthd.defaults}" \
-    || fail "plymouthd.defaults does not select the Cerasus PS1 splash"
-# The spinner theme carries a copy of the same art: it is the fallback anyone
-# can select with plymouth-set-default-theme without losing the boot screen.
-[[ -r "$PLYMOUTH/spinner/spinner.plymouth" ]] || fail "the spinner backup theme is missing"
-[[ -s "$PLYMOUTH/spinner/animation-0001.png" ]] \
-    || fail "the spinner backup has no spinner frames"
-[[ -r "${I18N_FILE:-/usr/share/cerasus/i18n.py}" ]] \
-    || fail "the translation catalogue is missing"
+[[ -n "$PLYMOUTH_PLUGIN" ]] \
+    || fail "the plymouth two-step plugin is missing (plymouth-plugin-two-step)"
+grep -q '^Theme=spinner' "${PLYMOUTHD_CONF:-/etc/plymouth/plymouthd.conf}" \
+    || fail "/etc/plymouth/plymouthd.conf does not select the spinner theme"
 
 # These entries are installed for their commands, not for the app grid.
 for entry in qt6ct.desktop Helix.desktop; do
@@ -318,10 +265,10 @@ for family in Inter "JetBrains Mono"; do
 done
 
 for file in "$APP" "$CENTRE" "$NEWS" "$TOUR" "$CALCULATOR" "$CLOCKS" \
-    "$NOTES" "$WEBAPPS" "${I18N_FILE:-/usr/share/cerasus/i18n.py}" \
-    /usr/share/cerasus/i18n_extra.py /usr/share/cerasus/i18n_extra_ru_uk.py \
-    /usr/share/cerasus/i18n_extra_dialogs.py \
-    /usr/share/cerasus/i18n_extra_dialogs_ru_uk.py; do
+    "$NOTES" "$WEBAPPS" "${I18N_FILE:-/usr/share/floatblue/i18n.py}" \
+    /usr/share/floatblue/i18n_extra.py /usr/share/floatblue/i18n_extra_ru_uk.py \
+    /usr/share/floatblue/i18n_extra_dialogs.py \
+    /usr/share/floatblue/i18n_extra_dialogs_ru_uk.py; do
     [[ -x "$file" ]] || continue
     python3 -m py_compile "$file" || fail "$file does not compile"
 done
@@ -330,7 +277,7 @@ for file in "$CLI" "$EGO" "$EPRO"; do
     bash -n "$file" || fail "$file does not parse"
 done
 
-# The kit list is what `cherry kits` reads, and a line that is not three
+# The kit list is what `floatblue kits` reads, and a line that is not three
 # columns would quietly disappear from it.
 if [[ -r "$KITS" ]]; then
     awk -F'\t' '!/^#/ && NF && NF != 3 { exit 1 }' "$KITS" \
@@ -338,14 +285,14 @@ if [[ -r "$KITS" ]]; then
 else
     fail "$KITS is missing"
 fi
-for unit in cerasus-theme-setup.service cerasus-news.service \
-    cerasus-session-refresh.service; do
+for unit in floatblue-theme-setup.service floatblue-news.service \
+    floatblue-session-refresh.service; do
     [[ -r "$UNIT_DIR/$unit" ]] || fail "$UNIT_DIR/$unit is missing"
 done
 
 # Release notes and the offline guide are read by the GTK4 apps; a broken file
 # there is a blank window on first login.
-python3 - "${NEWS_FILE:-/usr/share/cerasus/news.json}" <<'PY' || fail "news.json is not valid"
+python3 - "${NEWS_FILE:-/usr/share/floatblue/news.json}" <<'PY' || fail "news.json is not valid"
 import json
 import sys
 
@@ -358,12 +305,12 @@ for release in releases:
     if not release.get("version") or not isinstance(release.get("items"), list):
         raise SystemExit(f"{sys.argv[1]}: a release is missing version or items")
 PY
-[[ -r "${GUIDE_FILE:-/usr/share/cerasus/help/guide.md}" ]] \
+[[ -r "${GUIDE_FILE:-/usr/share/floatblue/help/guide.md}" ]] \
     || fail "the offline guide is missing"
-for file in io.github.cerasus.Material.desktop io.github.cerasus.ControlCentre.desktop \
-    io.github.cerasus.News.desktop io.github.cerasus.Tour.desktop \
-    io.github.cerasus.Notes.desktop io.github.cerasus.Calculator.desktop \
-    io.github.cerasus.Clocks.desktop io.github.cerasus.WebApps.desktop; do
+for file in io.github.floatblue.Material.desktop io.github.floatblue.ControlCentre.desktop \
+    io.github.floatblue.News.desktop io.github.floatblue.Tour.desktop \
+    io.github.floatblue.Notes.desktop io.github.floatblue.Calculator.desktop \
+    io.github.floatblue.Clocks.desktop io.github.floatblue.WebApps.desktop; do
     [[ -r "$DESKTOP_DIR/$file" ]] || fail "$DESKTOP_DIR/$file is missing"
 done
 
@@ -372,4 +319,4 @@ if (( failures > 0 )); then
     exit 1
 fi
 
-printf 'GNOME desktop, Arc theme and Cerasus tools verified (%d warning(s)).\n' "$warnings"
+printf 'GNOME desktop, Flat Remix theme and Floatblue tools verified (%d warning(s)).\n' "$warnings"

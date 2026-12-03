@@ -29,11 +29,13 @@ jobs:
       fail-fast: false # stop GH from cancelling all matrix builds if one fails
       matrix:
         recipe:
-          # stable and latest both track Fedora 44 and move daily; the MacBook
-          # variant is the latest channel plus the Broadcom and camera drivers.
-          - cerasus-stable.yml
-          - cerasus-latest.yml
-          - cerasus-macbook.yml
+          # gts rides Universal Blue's slowest tag, stable tracks Fedora 44 and
+          # latest the newest build; the MacBook variant is latest plus the
+          # Broadcom and camera drivers.
+          - floatblue-gts.yml
+          - floatblue-stable.yml
+          - floatblue-latest.yml
+          - floatblue-macbook.yml
     steps:
       # the build is fully handled by the reusable github action
       - name: Build Custom Image

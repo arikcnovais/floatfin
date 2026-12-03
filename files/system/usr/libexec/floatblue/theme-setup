@@ -1,0 +1,134 @@
+#!/usr/bin/bash
+# One-time per-user appearance setup for Flat Remix.
+#
+# GTK3 reads /usr/share/themes directly, but libadwaita only honours a custom
+# stylesheet through ~/.config/gtk-4.0, and GNOME Shell only loads a theme
+# through the User Themes extension. So this links the GTK4 files, points the
+# extension at the shell theme and enables the extensions Floatblue expects.
+#
+# It runs once (the unit has a marker condition). Everything is re-runnable by
+# hand: /usr/libexec/floatblue/theme-setup --force
+set -euo pipefail
+
+HOME="${HOME:?HOME is not set}"
+THEME="${FLOATBLUE_THEME:-Flat-Remix-GTK-Blue-Dark}"
+SHELL_THEME="${FLOATBLUE_SHELL_THEME:-Flat-Remix-Dark}"
+ICONS="${FLOATBLUE_ICONS:-Flat-Remix-Blue-Dark}"
+STATE_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/floatblue"
+CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}"
+MARKER="$STATE_DIR/theme-setup.done"
+FORCE=0
+
+[[ "${1:-}" == "--force" ]] && FORCE=1
+
+say() {
+    printf 'floatblue: %s\n' "$*"
+}
+
+if [[ $FORCE -eq 0 && -f "$MARKER" ]]; then
+    exit 0
+fi
+
+# The theme is installed system-wide, so there is nothing to copy: the name in
+# gsettings is the directory name, and a user copy in ~/.themes still wins if
+# one exists.
+theme_dir="/usr/share/themes/$THEME"
+[[ -d "$HOME/.themes/$THEME" ]] && theme_dir="$HOME/.themes/$THEME"
+
+# GTK4 links
+#
+# Libadwaita reads ~/.config/gtk-4.0/gtk.css instead of looking in the theme
+# directory, and Flat Remix keeps the sheet libadwaita apps expect in
+# libadwaita/gtk.css with its assets beside it. That is the file linked here;
+# the gtk-4.0/ sheet is the plain GTK4 one and stays as the fallback. Existing
+# regular files are left alone: a user who edited them meant it.
+if [[ -d "$theme_dir" ]]; then
+    mkdir -p "$CONFIG_DIR/gtk-4.0"
+    for name in gtk.css gtk-dark.css; do
+        source_file=""
+        for candidate in "$theme_dir/libadwaita/$name" "$theme_dir/gtk-4.0/$name"; do
+            [[ -f "$candidate" ]] && source_file="$candidate" && break
+        done
+        [[ -n "$source_file" ]] || continue
+        target="$CONFIG_DIR/gtk-4.0/$name"
+        if [[ -L "$target" ]]; then
+            ln -sfn "$source_file" "$target"
+        elif [[ -e "$target" ]]; then
+            say "keeping the existing $target"
+        else
+            ln -s "$source_file" "$target"
+        fi
+    done
+    for assets in "$theme_dir/libadwaita/assets" "$theme_dir/gtk-4.0/assets"; do
+        [[ -d "$assets" ]] || continue
+        if [[ ! -e "$CONFIG_DIR/gtk-4.0/assets" ]]; then
+            ln -s "$assets" "$CONFIG_DIR/gtk-4.0/assets"
+        fi
+        break
+    done
+else
+    say "$THEME is not installed system-wide; the GTK4 link is skipped"
+fi
+
+# Appearance settings
+#
+# Only applied while the account still looks like a fresh one, so a later
+# choice is never quietly overwritten.
+if command -v gsettings >/dev/null 2>&1; then
+    current_gtk="$(gsettings get org.gnome.desktop.interface gtk-theme 2>/dev/null | tr -d "'" || true)"
+    if [[ -d "$theme_dir/gtk-3.0" && ( -z "$current_gtk" || "$current_gtk" == "Adwaita" || "$current_gtk" == "adw-gtk3" || "$current_gtk" == "adw-gtk3-dark" ) ]]; then
+        gsettings set org.gnome.desktop.interface gtk-theme "$THEME" || true
+    fi
+    if [[ -d "/usr/share/icons/$ICONS" ]]; then
+        current_icons="$(gsettings get org.gnome.desktop.interface icon-theme 2>/dev/null | tr -d "'" || true)"
+        if [[ -z "$current_icons" || "$current_icons" == "Adwaita" || "$current_icons" == "Papirus-Dark" ]]; then
+            gsettings set org.gnome.desktop.interface icon-theme "$ICONS" || true
+        fi
+    fi
+    # The shell sheet is its own theme in Flat Remix: Flat-Remix-Dark or
+    # Flat-Remix-Light, not a colour of the GTK theme.
+    gsettings set org.gnome.shell.extensions.user-theme name "$SHELL_THEME" 2>/dev/null \
+        || say "User Themes is not available; the shell keeps the default stylesheet"
+fi
+
+# Extensions
+#
+# `gnome-extensions enable` adds the UUID to enabled-extensions itself, so the
+# list stays valid even when a package was skipped by skip-unavailable.
+if command -v gnome-extensions >/dev/null 2>&1; then
+    for uuid in \
+        user-theme@gnome-shell-extensions.gcampax.github.com \
+        appindicatorsupport@rgcjonas.gmail.com \
+        dash-to-dock@micxgx.gmail.com \
+        caffeine@patapon.info \
+        just-perfection-desktop@just-perfection; do
+        if gnome-extensions list 2>/dev/null | grep -qx "$uuid"; then
+            gnome-extensions enable "$uuid" >/dev/null 2>&1 || true
+        fi
+    done
+fi
+
+# Flatpak
+#
+# Flatpak apps resolve themes themselves when the sandbox can read the config
+# and theme directories. This is the theme's own recommended approach: no
+# GTK_THEME override, which would break every app that ignores it.
+if command -v flatpak >/dev/null 2>&1; then
+    flatpak override --user --unset-env=GTK_THEME >/dev/null 2>&1 || true
+    flatpak override --user \
+        --filesystem=xdg-config/gtk-4.0:ro \
+        --filesystem=xdg-config/gtk-3.0:ro \
+        --filesystem=xdg-data/themes:ro \
+        --filesystem="$HOME/.themes:ro" >/dev/null 2>&1 \
+        || say "Flatpak theme access could not be granted yet"
+    # The sandbox cannot see /usr/share/themes, so the theme is also copied to
+    # ~/.local/share/themes (xdg-data/themes above) and the GTK4 links are
+    # pointed at that copy. floatblue owns both, so a colour change keeps them right.
+    if command -v floatblue >/dev/null 2>&1; then
+        floatblue theme flatpak >/dev/null 2>&1 || true
+    fi
+fi
+
+mkdir -p "$STATE_DIR"
+date -u +%Y-%m-%dT%H:%M:%SZ >"$MARKER"
+say "appearance setup complete"

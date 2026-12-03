@@ -1,19 +1,19 @@
 # yaml-language-server: $schema=https://schema.blue-build.org/module-stage-list-v1.json
 # Terminal comfort layer shared by bash, zsh and fish: modern replacements for
-# the usual Unix tools, one Starship prompt, history search and the Cerasus
+# the usual Unix tools, one Starship prompt, history search and the Floatblue
 # greeting. fish is the login shell the image ships.
 #
 # The shell files ship through system-files.yml and all three shells source the
 # same pieces:
 #
-#   /etc/profile.d/cerasus-env.sh       environment (bash + zsh)
-#   /etc/profile.d/cerasus-shell.sh     aliases, history, functions, prompt
-#   /etc/profile.d/cerasus-greeting.sh  the one-time fastfetch card
-#   /etc/zsh/cerasus.zsh                zsh options, completion and plugins
-#   /etc/fish/conf.d/cerasus.fish       the fish equivalent
-#   /etc/starship.toml                   the prompt itself, in the Cerasus palette
+#   /etc/profile.d/floatblue-env.sh       environment (bash + zsh)
+#   /etc/profile.d/floatblue-shell.sh     aliases, history, functions, prompt
+#   /etc/profile.d/floatblue-greeting.sh  the one-time fastfetch card
+#   /etc/zsh/floatblue.zsh                zsh options, completion and plugins
+#   /etc/fish/conf.d/floatblue.fish       the fish equivalent
+#   /etc/starship.toml                   the prompt itself, in the Floatblue palette
 #   /etc/fastfetch/config.jsonc          default card for plain `fastfetch`
-#   /usr/libexec/cerasus/set-default-shell  first boot: switch users to fish
+#   /usr/libexec/floatblue/set-default-shell  first boot: switch users to fish
 modules:
   # Starship is not in Fedora's repositories; upstream recommends this COPR for
   # Fedora, so it is the only repository module here beyond RPM Fusion and the
@@ -76,14 +76,14 @@ modules:
       - |
         set -euo pipefail
         if [ -f /etc/zshrc ]; then
-            if ! grep -q 'cerasus.zsh' /etc/zshrc; then
+            if ! grep -q 'floatblue.zsh' /etc/zshrc; then
                 {
-                    printf '\n# Cerasus zsh integration (native options, outside the profile.d loop)\n'
-                    printf 'if [ -r /etc/zsh/cerasus.zsh ]; then\n'
-                    printf '    . /etc/zsh/cerasus.zsh\n'
+                    printf '\n# Floatblue zsh integration (native options, outside the profile.d loop)\n'
+                    printf 'if [ -r /etc/zsh/floatblue.zsh ]; then\n'
+                    printf '    . /etc/zsh/floatblue.zsh\n'
                     printf 'fi\n'
                 } >> /etc/zshrc
-                echo 'Added Cerasus zsh init to /etc/zshrc'
+                echo 'Added Floatblue zsh init to /etc/zshrc'
             fi
         else
             echo 'warning: /etc/zshrc is missing; zsh interactive init not wired' >&2
@@ -91,7 +91,7 @@ modules:
 
   # Fish is the login shell. useradd and Anaconda read /etc/default/useradd, so
   # new accounts start with fish without anybody running chsh; accounts that
-  # already exist are switched on first boot by cerasus-set-shell.service.
+  # already exist are switched on first boot by floatblue-set-shell.service.
   - type: script
     snippets:
       - |
@@ -111,8 +111,8 @@ modules:
             printf 'SHELL=/usr/bin/fish\n' > /etc/default/useradd
         fi
 
-        if [ ! -x /usr/libexec/cerasus/set-default-shell ]; then
-            echo 'error: /usr/libexec/cerasus/set-default-shell is missing; users would stay on bash' >&2
+        if [ ! -x /usr/libexec/floatblue/set-default-shell ]; then
+            echo 'error: /usr/libexec/floatblue/set-default-shell is missing; users would stay on bash' >&2
             exit 1
         fi
 

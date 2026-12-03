@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build a Cerasus image locally with BlueBuild + Podman.
+# Build a Floatblue image locally with BlueBuild + Podman.
 #
 # Usage:
 #   ./build-image.sh [--unsigned] [recipe.yml]
@@ -16,13 +16,13 @@ usage() {
     cat <<'EOF'
 Usage: ./build-image.sh [--unsigned] [recipe.yml]
 
-  recipe.yml   BlueBuild recipe to build (default: recipes/cerasus-stable.yml)
+  recipe.yml   BlueBuild recipe to build (default: recipes/floatblue-stable.yml)
   --unsigned   Build without signing, for a local test only; pushing is refused
 
 Examples:
   ./build-image.sh
-  ./build-image.sh recipes/cerasus-latest.yml
-  ./build-image.sh --unsigned recipes/cerasus-stable.yml
+  ./build-image.sh recipes/floatblue-latest.yml
+  ./build-image.sh --unsigned recipes/floatblue-stable.yml
   BUILD_DRIVER=docker ./build-image.sh
 
 Environment:
@@ -58,7 +58,7 @@ for argument in "$@"; do
     esac
 done
 
-recipe="${recipe:-recipes/cerasus-stable.yml}"
+recipe="${recipe:-recipes/floatblue-stable.yml}"
 
 if [[ ! -f "$recipe" ]]; then
     echo "error: recipe not found: $recipe" >&2

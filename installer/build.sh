@@ -1,5 +1,5 @@
 #!/usr/bin/bash
-# Build the Cerasus live ISO inside a bootc payload container.
+# Build the Floatblue live ISO inside a bootc payload container.
 # Adapted from https://github.com/ondrejbudai/bootc-isos
 
 set -exo pipefail
@@ -9,7 +9,7 @@ set -exo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BASE_IMAGE=${BASE_IMAGE:?}
 INSTALL_IMAGE_PAYLOAD=${INSTALL_IMAGE_PAYLOAD:?}
-ISO_LABEL=${ISO_LABEL:-Cerasus-Live}
+ISO_LABEL=${ISO_LABEL:-Floatblue-Live}
 
 # Create the directory that /root is symlinked to
 mkdir -p "$(realpath /root)"
@@ -56,7 +56,7 @@ for f in "/usr/lib/modules/${kernel}/vmlinuz" "/usr/lib/modules/${kernel}/initra
     [[ -f "$f" ]] || { echo "error: required kernel file missing: $f" >&2; exit 1; }
 done
 
-# Install livesys-scripts and run the live session as GNOME. Cerasus only ships
+# Install livesys-scripts and run the live session as GNOME. Floatblue only ships
 # one desktop, but keep the detection so a future rename cannot silently pick
 # the wrong livesys configuration.
 dnf install -y livesys-scripts
@@ -146,10 +146,10 @@ label: "$ISO_LABEL"
 grub2:
   timeout: 3
   entries:
-    - name: "Launch Cerasus Installer"
+    - name: "Launch Floatblue Installer"
       linux: "/images/pxeboot/vmlinuz quiet rhgb root=live:CDLABEL=$ISO_LABEL enforcing=0 rd.live.image"
       initrd: "/images/pxeboot/initrd.img"
-    - name: "Launch Cerasus Installer (Basic Graphics Mode)"
+    - name: "Launch Floatblue Installer (Basic Graphics Mode)"
       linux: "/images/pxeboot/vmlinuz quiet rhgb root=live:CDLABEL=$ISO_LABEL enforcing=0 rd.live.image nomodeset"
       initrd: "/images/pxeboot/initrd.img"
 EOF

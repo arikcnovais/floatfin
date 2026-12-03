@@ -1,0 +1,158 @@
+#!/usr/bin/bash
+# System side of the Floatblue Waydroid guided setup.
+#
+# Waydroid needs three things that belong to the system rather than the user:
+# the container service, a usable Android binder device, and a firewalld
+# trusted zone for the waydroid0 interface. The user-facing session commands
+# stay in `floatblue waydroid`, so this helper only does the parts that need
+# root and is always called through pkexec.
+#
+#   waydroid-setup status      report without changing anything
+#   waydroid-setup configure   enable the service, binder and firewall
+#   waydroid-setup init        configure, then download the Android images
+#   waydroid-setup init --force re-download the images
+set -euo pipefail
+
+ACTION="${1:-status}"
+FORCE="${2:-}"
+WAYDROID="${WAYDROID_BIN:-$(command -v waydroid 2>/dev/null || true)}"
+MODULE_CONF="${WAYDROID_MODULES_CONF:-/etc/modules-load.d/waydroid.conf}"
+
+say() {
+    printf 'floatblue: %s\n' "$*"
+}
+
+warn() {
+    printf 'warning: %s\n' "$*" >&2
+}
+
+die() {
+    printf 'floatblue: %s\n' "$*" >&2
+    exit 1
+}
+
+need_root() {
+    [[ ${EUID:-0} -eq 0 ]] || die "run through pkexec (or as root)"
+}
+
+binder_state() {
+    if [[ -e /dev/binder || -e /dev/binderfs/binder ]]; then
+        printf 'ready\n'
+        return 0
+    fi
+    if lsmod 2>/dev/null | grep -q '^binder_linux'; then
+        printf 'ready (module loaded)\n'
+        return 0
+    fi
+    if modprobe -n binder_linux >/dev/null 2>&1; then
+        printf 'module available, not loaded\n'
+        return 0
+    fi
+    printf 'missing (kernel has no binder_linux)\n'
+    return 1
+}
+
+configure_binder() {
+    if [[ -e /dev/binder || -e /dev/binderfs/binder ]]; then
+        say "Android binder is ready"
+        return 0
+    fi
+    if modprobe binder_linux >/dev/null 2>&1 && [[ -e /dev/binder || -e /dev/binderfs/binder ]]; then
+        say "loaded binder_linux"
+    elif modprobe -n binder_linux >/dev/null 2>&1; then
+        warn "binder_linux is available but not loaded yet; a reboot usually fixes that"
+    else
+        warn "this kernel does not provide binder_linux; Waydroid cannot start"
+        return 0
+    fi
+    install -d -m 755 "$(dirname "$MODULE_CONF")"
+    printf 'binder_linux\n' >"$MODULE_CONF"
+    say "binder_linux will load at boot"
+}
+
+configure_firewall() {
+    if ! command -v firewall-cmd >/dev/null 2>&1; then
+        warn "firewall-cmd is missing; Waydroid networking is unmanaged"
+        return 0
+    fi
+    if ! systemctl is-active --quiet firewalld 2>/dev/null; then
+        warn "firewalld is not running; start it before using Waydroid networking"
+        return 0
+    fi
+    # The interface only exists once the container starts, so use --permanent
+    # and reload. The trusted zone is what Waydroid's own documentation uses;
+    # masquerade lets Android reach the network, forwarding lets it use DNS.
+    firewall-cmd --permanent --zone=trusted --add-interface=waydroid0 >/dev/null 2>&1 || true
+    firewall-cmd --permanent --zone=trusted --add-masquerade >/dev/null 2>&1 || true
+    firewall-cmd --permanent --zone=trusted --add-forward >/dev/null 2>&1 || true
+    firewall-cmd --reload >/dev/null 2>&1 || warn "firewalld did not reload the new rules"
+    say "firewalld trusts waydroid0 and forwards its traffic"
+}
+
+configure() {
+    need_root
+    [[ -n "$WAYDROID" ]] || die "waydroid is not installed in this image"
+    systemctl enable --now waydroid-container.service \
+        || die "could not enable waydroid-container.service"
+    configure_binder
+    configure_firewall
+    say "Waydroid container configured"
+}
+
+init_images() {
+    need_root
+    [[ -n "$WAYDROID" ]] || die "waydroid is not installed in this image"
+    configure
+    if [[ -f /var/lib/waydroid/waydroid.cfg && "$FORCE" != "--force" ]]; then
+        say "Android images are already initialised; nothing downloaded"
+        return 0
+    fi
+    if [[ "$FORCE" == "--force" ]]; then
+        say "re-downloading the Android images"
+        "$WAYDROID" init -f
+    else
+        say "downloading the Android images (this can take a while)"
+        "$WAYDROID" init
+    fi
+    say "Waydroid images are ready"
+}
+
+status() {
+    printf 'Waydroid system check\n'
+    if [[ -n "$WAYDROID" ]]; then
+        printf '  ok    waydroid: %s\n' "$WAYDROID"
+    else
+        printf '  note  waydroid is not installed in this image\n'
+        return 0
+    fi
+    printf '  note  container: %s / %s\n' \
+        "$(systemctl is-enabled waydroid-container.service 2>/dev/null || echo unknown)" \
+        "$(systemctl is-active waydroid-container.service 2>/dev/null || echo unknown)"
+    if binder="$(binder_state)"; then
+        printf '  ok    binder: %s\n' "$binder"
+    else
+        printf '  FAIL  binder: %s\n' "$binder"
+    fi
+    if command -v firewall-cmd >/dev/null 2>&1 \
+        && systemctl is-active --quiet firewalld 2>/dev/null; then
+        if firewall-cmd --zone=trusted --query-interface=waydroid0 >/dev/null 2>&1; then
+            printf '  ok    firewall: waydroid0 is trusted\n'
+        else
+            printf '  note  firewall: waydroid0 is not configured yet\n'
+        fi
+    else
+        printf '  note  firewall: firewalld is not active\n'
+    fi
+    if [[ -f /var/lib/waydroid/waydroid.cfg ]]; then
+        printf '  ok    images: initialised\n'
+    else
+        printf '  note  images: not downloaded yet (run: floatblue waydroid setup)\n'
+    fi
+}
+
+case "$ACTION" in
+    status | show | check) status ;;
+    configure | config) configure ;;
+    init | install | setup) init_images ;;
+    *) die "usage: waydroid-setup status|configure|init [--force]" ;;
+esac

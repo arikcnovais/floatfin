@@ -1,11 +1,11 @@
 blank_issues_enabled: false
 contact_links:
-  - name: The Cerasus guide
-    url: https://github.com/floatingskies/cerasus/blob/main/docs.md
+  - name: The Floatblue guide
+    url: https://github.com/floatingskies/floatblue/blob/main/docs.md
     about: Install, colours, boxes, systemd tuning and troubleshooting
   - name: Building and testing a change
-    url: https://github.com/floatingskies/cerasus/blob/main/CONTRIBUTING.md
+    url: https://github.com/floatingskies/floatblue/blob/main/CONTRIBUTING.md
     about: How to build an unsigned image locally and run the same checks CI runs
   - name: Code of conduct
-    url: https://github.com/floatingskies/cerasus/blob/main/CODE_OF_CONDUCT.md
+    url: https://github.com/floatingskies/floatblue/blob/main/CODE_OF_CONDUCT.md
     about: How we treat each other in this project

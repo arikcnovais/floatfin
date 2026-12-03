@@ -6,16 +6,16 @@ body:
   - type: markdown
     attributes:
       value: |
-        Cerasus is a small project, so a report that includes
-        `cherry diag --stdout` is usually fixable on the first reply. Read that
+        Floatblue is a small project, so a report that includes
+        `floatblue diag --stdout` is usually fixable on the first reply. Read that
         output before posting it: it lists paths, settings and services, not the
         contents of your home directory.
   - type: input
     id: version
     attributes:
       label: Build
-      description: Output of `cherry version`, and the channel (stable, latest or macbook).
-      placeholder: cerasus 45.20261203.1, stable
+      description: Output of `floatblue version`, and the channel (stable, latest or macbook).
+      placeholder: floatblue 45.20261203.1, stable
     validations:
       required: true
   - type: input
@@ -38,14 +38,14 @@ body:
     attributes:
       label: Steps to reproduce
       placeholder: |
-        1. cherry theme color tangerine
+        1. floatblue theme color orange
         2. log out and back in
-        3. the panel is still aqua
+        3. the panel is still blue
   - type: textarea
     id: report
     attributes:
       label: Support report
-      description: Paste `cherry diag --stdout` here. If it is long, attach the file instead.
+      description: Paste `floatblue diag --stdout` here. If it is long, attach the file instead.
       render: text
   - type: checkboxes
     id: checks
@@ -53,5 +53,5 @@ body:
       label: Before posting
       options:
         - label: I read the troubleshooting section of `docs.md`
-        - label: I am on the newest build of my channel (`cherry centre`)
+        - label: I am on the newest build of my channel (`floatblue centre`)
         - label: I removed anything personal from the report

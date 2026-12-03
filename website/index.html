@@ -3,16 +3,17 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Cerasus: a GNOME image with the desktop set up and themed</title>
-  <meta name="description" content="A ready-to-use GNOME image built on Universal Blue Silverblue main: eight Arc colours with a matching GNOME Shell, Surpa icons, gaming and retrogaming apps, simpler GTK4 apps, and a GTK4 appearance app. Two channels, bootc updates.">
+  <title>Floatblue: a GNOME image with the desktop set up and themed</title>
+  <meta name="description" content="A ready-to-use GNOME image built on Universal Blue Silverblue main: eight Flat Remix colours, Flat Remix icons, a security toolset, gaming apps, simpler GTK4 apps and a GTK4 appearance app. Three channels, bootc updates.">
   <meta name="color-scheme" content="light dark">
   <link rel="icon" type="image/png" href="assets/img/favicon.png">
-  <meta property="og:title" content="Cerasus: a GNOME image with the desktop set up and themed">
-  <meta property="og:description" content="GNOME on Universal Blue Silverblue main, with eight Arc colours, gaming apps and simpler GTK4 apps already in the image.">
-  <meta property="og:image" content="https://raw.githubusercontent.com/floatingskies/cerasus/main/website/assets/img/og.jpg">
+  <meta property="og:title" content="Floatblue: a GNOME image with the desktop set up and themed">
+  <meta property="og:description" content="GNOME on Universal Blue Silverblue main, with eight Flat Remix colours, a security toolset, gaming apps and simpler GTK4 apps already in the image.">
+  <meta property="og:image" content="https://raw.githubusercontent.com/floatingskies/floatblue/main/website/assets/img/og.jpg">
   <meta property="og:type" content="website">
   <meta name="twitter:card" content="summary_large_image">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'">
+  <link rel="stylesheet" href="assets/flat-remix.css">
   <link rel="stylesheet" href="assets/styles.css">
   <script defer src="assets/app.js"></script>
 </head>
@@ -22,8 +23,8 @@
   <header class="masthead">
     <div class="shell masthead-inner">
       <a class="logo" href="#top">
-        <img src="assets/img/cerasus.png" alt="" width="38" height="38">
-        <span>Cerasus</span>
+        <img src="assets/img/floatblue.png" alt="" width="38" height="38">
+        <span>Floatblue</span>
       </a>
       <nav class="nav" aria-label="Primary">
         <a href="#features">Features</a>
@@ -33,8 +34,8 @@
         <a href="#channels">Channels</a>
         <a href="#download">Download</a>
         <a href="#changes">Changes</a>
-        <a href="https://github.com/floatingskies/cerasus" target="_blank" rel="noopener noreferrer">GitHub</a>
-        <div class="seeds" role="group" aria-label="Arc colour">
+        <a href="https://github.com/floatingskies/floatblue" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <div class="seeds" role="group" aria-label="Flat Remix colour">
           <button type="button" data-seed="teal" aria-label="Teal palette" aria-pressed="true"></button>
           <button type="button" data-seed="indigo" aria-label="Indigo palette" aria-pressed="false"></button>
           <button type="button" data-seed="rose" aria-label="Rose palette" aria-pressed="false"></button>
@@ -51,18 +52,19 @@
       <div class="intro-title">
         <h1>A GNOME image with the desktop already set up and themed.</h1>
         <dl class="facts">
+          <div><dt>gts</dt><dd>slowest base</dd></div>
           <div><dt>stable</dt><dd>Fedora 44, daily</dd></div>
           <div><dt>latest</dt><dd>Fedora 44, daily</dd></div>
         </dl>
       </div>
       <div class="intro-body">
         <p>
-          Cerasus is a personal image built on Universal Blue's Silverblue main, so the
+          Floatblue is a personal image built on Universal Blue's Silverblue main, so the
           GNOME session, the codecs, RPM Fusion, the controller rules and the automatic
           updates are already underneath. The image adds the work after an install: a
-          Arc desktop with eight colours and a panel that matches them, Surpa icons, a
+          Flat Remix desktop with eight colours and a panel that matches them, Flat Remix icons, a
           dock, the apps a normal day needs, a gaming and retrogaming stack, and simpler GTK4 tools
-          for a system you cannot edit by hand. It opens on a quiet vector lake, and changes
+          for a system you cannot edit by hand. It opens on a photograph of the Lencois Maranhenses, and changes
           it in one command when you would rather have something else.
         </p>
         <p>
@@ -79,11 +81,11 @@
     </section>
 
     <figure class="shot">
-      <img src="assets/img/wall-minimal-lake.jpg" alt="A pale vector lake with mountains and pine trees, the default Cerasus wallpaper" width="1000" height="563">
+      <img src="assets/img/wall-brazil-lencois-maranhenses-day.jpg" alt="White dunes and blue lagoons at Lencois Maranhenses, the default Floatblue wallpaper" width="1000" height="563">
       <figcaption class="shell">
         The desktop default:
-        <code>minimal-lake-vector-art.jpg</code>. Keep it, or change it in Settings or with
-        <code>cherry wallpaper</code>; the rest of the collection is further down.
+        <code>brazil-lencois-maranhenses-day.jpg</code>. Keep it, or change it in Settings or with
+        <code>floatblue wallpaper</code>; the rest of the collection is further down.
       </figcaption>
     </figure>
 
@@ -119,25 +121,25 @@
             undone.
           </p>
           <ul class="feature-list">
-            <li><code>cherry appearance mode light</code></li>
-            <li><code>cherry night on</code></li>
-            <li><code>cherry performance on</code></li>
-            <li><code>cherry doctor</code> when something looks off</li>
+            <li><code>floatblue appearance mode light</code></li>
+            <li><code>floatblue night on</code></li>
+            <li><code>floatblue performance on</code></li>
+            <li><code>floatblue doctor</code> when something looks off</li>
           </ul>
         </article>
-        <article id="cli">
+        <article class="paper with-shadow" id="cli">
           <h3>A shell that does the typing for you</h3>
           <p>
             fish is the login shell, and bash and zsh get the same tools. Starship,
             fastfetch, eza, bat, ripgrep, fzf, zoxide, atuin, btop, helix, uv and ruff
-            are all there. Ptyxis opens on it, and <code>cherry help</code>
+            are all there. Ptyxis opens on it, and <code>floatblue help</code>
             lists the project's own commands.
           </p>
           <ul class="feature-list">
-            <li><code>cherry wallpaper next</code></li>
-            <li><code>cherry theme apply</code></li>
-            <li><code>cherry centre</code> for updates and Flatpaks</li>
-            <li><code>cherry-material</code> if you hate typing</li>
+            <li><code>floatblue wallpaper next</code></li>
+            <li><code>floatblue theme apply</code></li>
+            <li><code>floatblue centre</code> for updates and Flatpaks</li>
+            <li><code>floatblue-material</code> if you hate typing</li>
           </ul>
         </article>
       </div>
@@ -146,7 +148,7 @@
     <section class="shell band" id="inside">
       <h2>What is inside</h2>
       <div class="two-col">
-        <article>
+        <article class="paper with-shadow">
           <h3>GNOME defaults, not patches</h3>
           <p>
             GNOME reads the image defaults from <code>/etc/dconf/db/local.d/</code>, and
@@ -155,7 +157,7 @@
             leaves the desktop's choices alone.
           </p>
         </article>
-        <article>
+        <article class="paper with-shadow">
           <h3>A dock that belongs to the desktop</h3>
           <p>
             Dash to Dock sits on the bottom edge, auto-hiding, with the favourites a normal
@@ -165,25 +167,26 @@
             Manager.
           </p>
         </article>
-        <article>
+        <article class="paper with-shadow">
           <h3>Eight colours, one panel</h3>
           <p>
-            The theme is the kiro-arc build of Arc: aqua, blue-sky, emerald, tangerine,
-            crimson, pink, purpley and casablanca, each light and dark. Cerasus generates
-            the GNOME Shell stylesheet for every one of them, so the panel, the menus and
-            the GTK apps share one accent instead of drifting apart.
+            The theme is Flat Remix: blue, cyan, green, orange, red, teal, violet and
+            yellow, each with a light and a dark GTK sheet. Flat Remix's own GNOME Shell
+            sheet follows day and night, and for libadwaita apps the linked sheet is Flat
+            Remix's libadwaita/gtk.css, so GTK4 windows follow the theme instead of
+            falling back to Adwaita.
           </p>
         </article>
-        <article>
+        <article class="paper with-shadow">
           <h3>An app for the look</h3>
           <p>
-            <strong>Cerasus Appearance</strong> is a GTK4/libadwaita window over the same
-            commands, with a sidebar: the eight Arc colours, light or dark, wallpaper, desktop
+            <strong>Floatblue Appearance</strong> is a GTK4/libadwaita window over the same
+            commands, with a sidebar: the eight Flat Remix colours, light or dark, wallpaper, desktop
             layout, night light and performance mode. One-click access to Refine,
             Flatseal, Extension Manager and Disks; user settings only, never a password.
           </p>
         </article>
-        <article>
+        <article class="paper with-shadow">
           <h3>The applications</h3>
           <p>
             Files, Ptyxis, Notes, Papers, Loupe, Calculator, Clocks, Weather, Maps, Disks,
@@ -194,7 +197,7 @@
             fill a menu.
           </p>
         </article>
-        <article>
+        <article class="paper with-shadow">
           <h3>Four desktops in one</h3>
           <p>
             <strong>Appearance &rarr; Layouts</strong> moves the dock, the icon size and the
@@ -203,7 +206,7 @@
             <code>gsettings</code> key that Refine can change afterwards.
           </p>
         </article>
-        <article>
+        <article class="paper with-shadow">
           <h3>Bazaar, not a package list</h3>
           <p>
             Bazaar is the store: a libadwaita Flathub browser with screenshots, categories
@@ -211,7 +214,7 @@
             schedule, and sits where Software used to in the dock.
           </p>
         </article>
-        <article>
+        <article class="paper with-shadow">
           <h3>Codecs and hardware decode</h3>
           <p>
             RPM Fusion supplies H.264 and H.265 decode, AAC and MP3 in GStreamer, VA-API and
@@ -219,17 +222,17 @@
             disappears from the repositories.
           </p>
         </article>
-        <article>
+        <article class="paper with-shadow">
           <h3>A terminal and a shell</h3>
           <p>
             fish is the login shell on a new account and is switched on at first boot for
             accounts that still use bash or zsh. The shell tools and the
-            <code>cherry</code> commands get their own section
-            <a href="#cli">above</a>; fastfetch prints the Cerasus card once per boot
+            <code>floatblue</code> commands get their own section
+            <a href="#cli">above</a>; fastfetch prints the Floatblue card once per boot
             instead of Fedora's.
           </p>
         </article>
-        <article>
+        <article class="paper with-shadow">
           <h3>Administration and containers</h3>
           <p>
             Cockpit on port 9090, socket-activated SSH, Podman, Buildah, Skopeo, Distrobox
@@ -237,21 +240,21 @@
             <a href="#gaming">above</a>.
           </p>
         </article>
-        <article>
+        <article class="paper with-shadow">
           <h3>A control centre for the system</h3>
           <p>
-            <strong>Cerasus Control Centre</strong> shows the edition, kernel and current
+            <strong>Floatblue Control Centre</strong> shows the edition, kernel and current
             deployment, stages updates and rolls back, enables the firewall, updates
             Flatpaks, removes unused runtimes, and lists autostart entries and user
             services. System changes ask for confirmation and then for your password;
             nothing runs as root silently.
           </p>
         </article>
-        <article>
+        <article class="paper with-shadow">
           <h3>News and an offline guide</h3>
           <p>
             Each new image announces itself once with a notification that opens
-            <strong>Cerasus News</strong>. The Control Centre also carries the whole
+            <strong>Floatblue News</strong>. The Control Centre also carries the whole
             manual, searchable, with no browser and no network. firewalld is on by
             default, there is no telemetry, and rollbacks are one reboot away.
           </p>
@@ -260,13 +263,13 @@
     </section>
 
     <section class="shell band" id="trois">
-      <h2>Cerasus Trois</h2>
+      <h2>Floatblue Trois</h2>
       <p class="lead">
         The December 2026 release. Four new apps, a store that is not GNOME Software, and a
         desktop that can look like the one you came from.
       </p>
       <div class="two-col">
-        <article>
+        <article class="paper with-shadow">
           <h3>New apps, one shape</h3>
           <p>
             <strong>Notes</strong> writes Markdown files with a live preview, <strong>Calculator</strong>
@@ -276,25 +279,25 @@
             sidebar as Appearance, the Control Centre and News.
           </p>
         </article>
-        <article>
+        <article class="paper with-shadow">
           <h3>Say goodbye to the duplicates</h3>
           <p>
-            GNOME Text Editor, Calculator and Clocks are removed from the image; the Cerasus
+            GNOME Text Editor, Calculator and Clocks are removed from the image; the Floatblue
             versions replace them and inherit the theme. Bazaar replaces GNOME
             Software as the store, and the dock is re-ordered around the apps a day starts with.
           </p>
         </article>
-        <article>
+        <article class="paper with-shadow">
           <h3>Layouts and a readable desktop</h3>
           <p>
             GNOME, macOS, Windows and Android layouts move the dock, the icon size and the
-            window buttons together. <code>cherry theme color</code> switches the eight Arc
-            colours, <code>cherry theme mode</code> moves between their light and dark themes,
-            and <code>cherry doctor</code> checks that the theme, its shell stylesheet and the
+            window buttons together. <code>floatblue theme color</code> switches the eight Flat Remix
+            colours, <code>floatblue theme mode</code> moves between their light and dark sheets,
+            and <code>floatblue doctor</code> checks that the theme, its shell stylesheet and the
             GTK4 links are all in place.
           </p>
         </article>
-        <article>
+        <article class="paper with-shadow">
           <h3>Setup that explains itself</h3>
           <p>
             The welcome tour is a real wizard: picks the mode and palette, suggests performance
@@ -309,8 +312,8 @@
     <section class="shell band" id="keys">
       <h2>Keys</h2>
       <p class="lead">
-        GNOME keeps its own shortcuts, and Cerasus leaves them alone. The full list is at
-        <code>/usr/share/cerasus/keybinds.txt</code>, next to <code>cherry help</code>.
+        GNOME keeps its own shortcuts, and Floatblue leaves them alone. The full list is at
+        <code>/usr/share/floatblue/keybinds.txt</code>, next to <code>floatblue help</code>.
       </p>
       <div class="key-grid">
         <div>
@@ -345,11 +348,11 @@
             <li><kbd>Super</kbd>+<kbd>l</kbd> lock, or the quick settings menu</li>
             <li>Caffeine keeps the screen awake</li>
             <li>Dash to Dock, AppIndicator, Just Perfection, GSConnect</li>
-            <li>GDM on the Cerasus wallpaper</li>
-            <li><code>cherry-material</code> for the look</li>
-            <li><code>cherry theme apply</code> for new colours</li>
-            <li><code>cherry performance on</code> on older hardware</li>
-            <li><code>cherry doctor</code> when something looks wrong</li>
+            <li>GDM on the Floatblue wallpaper</li>
+            <li><code>floatblue-material</code> for the look</li>
+            <li><code>floatblue theme apply</code> for new colours</li>
+            <li><code>floatblue performance on</code> on older hardware</li>
+            <li><code>floatblue doctor</code> when something looks wrong</li>
           </ul>
         </div>
       </div>
@@ -358,236 +361,173 @@
     <section class="shell band" id="wallpapers">
       <h2>Wallpapers</h2>
       <p class="lead">
-        47 files in <code>/usr/share/backgrounds/cerasus/</code>. The desktop, the
-        lock screen and the greeter start on the lake below; everything else is one
-        <code>cherry wallpaper</code> command away.
+        26 wallpapers in <code>/usr/share/backgrounds/floatblue/</code>. Twenty are
+        photographs of ten places in four countries, each as a day picture and a night
+        or dusk picture; six are Kali's own art, cropped free of the Kali mark.
+        The desktop, the lock screen and the greeter start on the Lencois Maranhenses.
       </p>
 
-      <h3 class="group">Default</h3>
+      <h3 class="group">Brazil</h3>
       <ul class="gallery">
         <li>
-          <img src="assets/img/wall-minimal-lake.jpg" alt="A pale vector lake, mountains and pine trees" width="1000" height="563" loading="lazy">
-          <p class="wall-title">Desktop, lock screen and greeter</p>
-          <code>minimal-lake-vector-art.jpg</code>
+          <img src="assets/img/wall-brazil-amazonia-day.jpg" alt="Amazonia, day" width="760" height="428" loading="lazy">
+          <p class="wall-title">Amazonia, day</p>
+          <code>brazil-amazonia-day.jpg</code>
+        </li>
+        <li>
+          <img src="assets/img/wall-brazil-amazonia-night.jpg" alt="Amazonia, night" width="760" height="428" loading="lazy">
+          <p class="wall-title">Amazonia, night</p>
+          <code>brazil-amazonia-night.jpg</code>
+        </li>
+        <li>
+          <img src="assets/img/wall-brazil-iguacu-falls-day.jpg" alt="Iguazu Falls, day" width="760" height="428" loading="lazy">
+          <p class="wall-title">Iguazu Falls, day</p>
+          <code>brazil-iguacu-falls-day.jpg</code>
+        </li>
+        <li>
+          <img src="assets/img/wall-brazil-iguacu-falls-night.jpg" alt="Iguazu Falls, night" width="760" height="428" loading="lazy">
+          <p class="wall-title">Iguazu Falls, night</p>
+          <code>brazil-iguacu-falls-night.jpg</code>
+        </li>
+        <li>
+          <img src="assets/img/wall-brazil-lencois-maranhenses-day.jpg" alt="Lencois Maranhenses, day" width="760" height="428" loading="lazy">
+          <p class="wall-title">Lencois Maranhenses, day</p>
+          <code>brazil-lencois-maranhenses-day.jpg</code>
+        </li>
+        <li>
+          <img src="assets/img/wall-brazil-lencois-maranhenses-night.jpg" alt="Lencois Maranhenses, night" width="760" height="428" loading="lazy">
+          <p class="wall-title">Lencois Maranhenses, night</p>
+          <code>brazil-lencois-maranhenses-night.jpg</code>
         </li>
       </ul>
 
-      <h3 class="group">Pexels</h3>
+      <h3 class="group">United States</h3>
       <ul class="gallery">
         <li>
-          <img src="assets/img/wall-pexels-costa.jpg" alt="Deep teal water surface with fine ripples" width="1000" height="667" loading="lazy">
-          <p class="wall-title">Photograph</p>
-          <code>pexels-costa-18483100.jpg</code>
+          <img src="assets/img/wall-usa-sequoia-day.jpg" alt="Sequoia, day" width="760" height="428" loading="lazy">
+          <p class="wall-title">Sequoia, day</p>
+          <code>usa-sequoia-day.jpg</code>
         </li>
         <li>
-          <img src="assets/img/wall-pexels-udatommo.jpg" alt="Turquoise water with bright caustics" width="1000" height="563" loading="lazy">
-          <p class="wall-title">Photograph</p>
-          <code>pexels-udatommo-34346989.jpg</code>
+          <img src="assets/img/wall-usa-sequoia-night.jpg" alt="Sequoia, sunset" width="760" height="428" loading="lazy">
+          <p class="wall-title">Sequoia, sunset</p>
+          <code>usa-sequoia-night.jpg</code>
         </li>
         <li>
-          <img src="assets/img/wall-pexels-anna.jpg" alt="Clear shallow water over pale sand" width="1000" height="667" loading="lazy">
-          <p class="wall-title">Photograph</p>
-          <code>pexels-anna-romanova-1406375-13943010.jpg</code>
+          <img src="assets/img/wall-usa-pine-day.jpg" alt="Pine forest, day" width="760" height="428" loading="lazy">
+          <p class="wall-title">Pine forest, day</p>
+          <code>usa-pine-day.jpg</code>
         </li>
         <li>
-          <img src="assets/img/wall-pexels-eda.jpg" alt="Sunlight rippling across a turquoise pool floor" width="750" height="1000" loading="lazy">
-          <p class="wall-title">Photograph</p>
-          <code>pexels-eda-topsakal-151114598-33709076.jpg</code>
+          <img src="assets/img/wall-usa-pine-night.jpg" alt="Pine forest, night" width="760" height="428" loading="lazy">
+          <p class="wall-title">Pine forest, night</p>
+          <code>usa-pine-night.jpg</code>
+        </li>
+        <li>
+          <img src="assets/img/wall-usa-redwood-day.jpg" alt="Redwood, day" width="760" height="428" loading="lazy">
+          <p class="wall-title">Redwood, day</p>
+          <code>usa-redwood-day.jpg</code>
+        </li>
+        <li>
+          <img src="assets/img/wall-usa-redwood-night.jpg" alt="Redwood, fog" width="760" height="428" loading="lazy">
+          <p class="wall-title">Redwood, fog</p>
+          <code>usa-redwood-night.jpg</code>
         </li>
       </ul>
 
-      <h3 class="group">Wallhaven</h3>
+      <h3 class="group">China</h3>
       <ul class="gallery">
         <li>
-          <img src="assets/img/wall-wallhaven-01qrz3.jpg" alt="Wallhaven wallpaper 01qrz3" width="640" height="360" loading="lazy">
-          <code>wallhaven-01qrz3.jpg</code>
+          <img src="assets/img/wall-china-birch-day.jpg" alt="Birch grove, day" width="760" height="428" loading="lazy">
+          <p class="wall-title">Birch grove, day</p>
+          <code>china-birch-day.jpg</code>
         </li>
         <li>
-          <img src="assets/img/wall-wallhaven-0q7jgl.jpg" alt="Wallhaven wallpaper 0q7jgl" width="640" height="400" loading="lazy">
-          <code>wallhaven-0q7jgl.jpg</code>
+          <img src="assets/img/wall-china-birch-night.jpg" alt="Birch grove, sunset" width="760" height="428" loading="lazy">
+          <p class="wall-title">Birch grove, sunset</p>
+          <code>china-birch-night.jpg</code>
         </li>
         <li>
-          <img src="assets/img/wall-wallhaven-0wxrzx.jpg" alt="Wallhaven wallpaper 0wxrzx" width="640" height="400" loading="lazy">
-          <code>wallhaven-0wxrzx.jpg</code>
+          <img src="assets/img/wall-china-bamboo-day.jpg" alt="Bamboo grove, day" width="760" height="428" loading="lazy">
+          <p class="wall-title">Bamboo grove, day</p>
+          <code>china-bamboo-day.jpg</code>
         </li>
         <li>
-          <img src="assets/img/wall-wallhaven-1pd9jv.jpg" alt="Wallhaven wallpaper 1pd9jv" width="640" height="360" loading="lazy">
-          <code>wallhaven-1pd9jv.jpg</code>
-        </li>
-        <li>
-          <img src="assets/img/wall-wallhaven-28opey.jpg" alt="Wallhaven wallpaper 28opey" width="640" height="360" loading="lazy">
-          <code>wallhaven-28opey.jpg</code>
-        </li>
-        <li>
-          <img src="assets/img/wall-wallhaven-2em3xm.jpg" alt="Wallhaven wallpaper 2em3xm" width="288" height="640" loading="lazy">
-          <code>wallhaven-2em3xm.jpg</code>
-        </li>
-        <li>
-          <img src="assets/img/wall-wallhaven-47yv2e.jpg" alt="Wallhaven wallpaper 47yv2e" width="640" height="480" loading="lazy">
-          <code>wallhaven-47yv2e.jpg</code>
-        </li>
-        <li>
-          <img src="assets/img/wall-wallhaven-4ddzwl.jpg" alt="Wallhaven wallpaper 4ddzwl" width="640" height="360" loading="lazy">
-          <code>wallhaven-4ddzwl.jpg</code>
-        </li>
-        <li>
-          <img src="assets/img/wall-wallhaven-4gjmrd.jpg" alt="Wallhaven wallpaper 4gjmrd" width="640" height="400" loading="lazy">
-          <code>wallhaven-4gjmrd.jpg</code>
-        </li>
-        <li>
-          <img src="assets/img/wall-wallhaven-4l6v1q.jpg" alt="Wallhaven wallpaper 4l6v1q" width="640" height="427" loading="lazy">
-          <code>wallhaven-4l6v1q.jpg</code>
-        </li>
-        <li>
-          <img src="assets/img/wall-wallhaven-6qz2vl.jpg" alt="Wallhaven wallpaper 6qz2vl" width="640" height="360" loading="lazy">
-          <code>wallhaven-6qz2vl.jpg</code>
-        </li>
-        <li>
-          <img src="assets/img/wall-wallhaven-76lvdv.jpg" alt="Wallhaven wallpaper 76lvdv" width="640" height="360" loading="lazy">
-          <code>wallhaven-76lvdv.jpg</code>
-        </li>
-        <li>
-          <img src="assets/img/wall-wallhaven-76o6py.jpg" alt="Wallhaven wallpaper 76o6py" width="640" height="363" loading="lazy">
-          <code>wallhaven-76o6py.png</code>
-        </li>
-        <li>
-          <img src="assets/img/wall-wallhaven-7j6rze.jpg" alt="Wallhaven wallpaper 7j6rze" width="640" height="640" loading="lazy">
-          <code>wallhaven-7j6rze.png</code>
-        </li>
-        <li>
-          <img src="assets/img/wall-wallhaven-8x7zgy.jpg" alt="Wallhaven wallpaper 8x7zgy" width="640" height="400" loading="lazy">
-          <code>wallhaven-8x7zgy.png</code>
-        </li>
-        <li>
-          <img src="assets/img/wall-wallhaven-9m6e9k.jpg" alt="Wallhaven wallpaper 9m6e9k" width="640" height="360" loading="lazy">
-          <code>wallhaven-9m6e9k.png</code>
-        </li>
-        <li>
-          <img src="assets/img/wall-wallhaven-e7283l.jpg" alt="Wallhaven wallpaper e7283l" width="640" height="360" loading="lazy">
-          <code>wallhaven-e7283l.jpg</code>
-        </li>
-        <li>
-          <img src="assets/img/wall-wallhaven-eywwz8.jpg" alt="Wallhaven wallpaper eywwz8" width="640" height="362" loading="lazy">
-          <code>wallhaven-eywwz8.jpg</code>
-        </li>
-        <li>
-          <img src="assets/img/wall-wallhaven-gwm2z3.jpg" alt="Wallhaven wallpaper gwm2z3" width="640" height="360" loading="lazy">
-          <code>wallhaven-gwm2z3.jpg</code>
-        </li>
-        <li>
-          <img src="assets/img/wall-wallhaven-j85yzy.jpg" alt="Wallhaven wallpaper j85yzy" width="640" height="360" loading="lazy">
-          <code>wallhaven-j85yzy.png</code>
-        </li>
-        <li>
-          <img src="assets/img/wall-wallhaven-j8g68m.jpg" alt="Wallhaven wallpaper j8g68m" width="640" height="360" loading="lazy">
-          <code>wallhaven-j8g68m.jpg</code>
-        </li>
-        <li>
-          <img src="assets/img/wall-wallhaven-jexovp.jpg" alt="Wallhaven wallpaper jexovp" width="640" height="360" loading="lazy">
-          <code>wallhaven-jexovp.png</code>
-        </li>
-        <li>
-          <img src="assets/img/wall-wallhaven-k8j56q.jpg" alt="Wallhaven wallpaper k8j56q" width="640" height="360" loading="lazy">
-          <code>wallhaven-k8j56q.png</code>
-        </li>
-        <li>
-          <img src="assets/img/wall-wallhaven-k98896.jpg" alt="Wallhaven wallpaper k98896" width="640" height="360" loading="lazy">
-          <code>wallhaven-k98896.jpg</code>
-        </li>
-        <li>
-          <img src="assets/img/wall-wallhaven-k9xeg6.jpg" alt="Wallhaven wallpaper k9xeg6" width="640" height="400" loading="lazy">
-          <code>wallhaven-k9xeg6.jpg</code>
-        </li>
-        <li>
-          <img src="assets/img/wall-wallhaven-kw7517.jpg" alt="Wallhaven wallpaper kw7517" width="640" height="400" loading="lazy">
-          <code>wallhaven-kw7517.png</code>
-        </li>
-        <li>
-          <img src="assets/img/wall-wallhaven-l3y1xq.jpg" alt="Wallhaven wallpaper l3y1xq" width="640" height="360" loading="lazy">
-          <code>wallhaven-l3y1xq.png</code>
-        </li>
-        <li>
-          <img src="assets/img/wall-wallhaven-l8rle2.jpg" alt="Wallhaven wallpaper l8rle2" width="640" height="360" loading="lazy">
-          <code>wallhaven-l8rle2.jpg</code>
-        </li>
-        <li>
-          <img src="assets/img/wall-wallhaven-mdzk51.jpg" alt="Wallhaven wallpaper mdzk51" width="640" height="360" loading="lazy">
-          <code>wallhaven-mdzk51.jpg</code>
-        </li>
-        <li>
-          <img src="assets/img/wall-wallhaven-nmgy89.jpg" alt="Wallhaven wallpaper nmgy89" width="640" height="425" loading="lazy">
-          <code>wallhaven-nmgy89.jpg</code>
-        </li>
-        <li>
-          <img src="assets/img/wall-wallhaven-nzy67j.jpg" alt="Wallhaven wallpaper nzy67j" width="640" height="421" loading="lazy">
-          <code>wallhaven-nzy67j.jpg</code>
-        </li>
-        <li>
-          <img src="assets/img/wall-wallhaven-ogyeol.jpg" alt="Wallhaven wallpaper ogyeol" width="640" height="360" loading="lazy">
-          <code>wallhaven-ogyeol.jpg</code>
-        </li>
-        <li>
-          <img src="assets/img/wall-wallhaven-q25ler.jpg" alt="Wallhaven wallpaper q25ler" width="640" height="180" loading="lazy">
-          <code>wallhaven-q25ler.png</code>
-        </li>
-        <li>
-          <img src="assets/img/wall-wallhaven-qzgkzd.jpg" alt="Wallhaven wallpaper qzgkzd" width="640" height="360" loading="lazy">
-          <code>wallhaven-qzgkzd.png</code>
-        </li>
-        <li>
-          <img src="assets/img/wall-wallhaven-qzwj3r.jpg" alt="Wallhaven wallpaper qzwj3r" width="640" height="360" loading="lazy">
-          <code>wallhaven-qzwj3r.png</code>
-        </li>
-        <li>
-          <img src="assets/img/wall-wallhaven-r42q64.jpg" alt="Wallhaven wallpaper r42q64" width="640" height="360" loading="lazy">
-          <code>wallhaven-r42q64.jpg</code>
-        </li>
-        <li>
-          <img src="assets/img/wall-wallhaven-r77991.jpg" alt="Wallhaven wallpaper r77991" width="640" height="360" loading="lazy">
-          <code>wallhaven-r77991.jpg</code>
-        </li>
-        <li>
-          <img src="assets/img/wall-wallhaven-wq62kr.jpg" alt="Wallhaven wallpaper wq62kr" width="640" height="360" loading="lazy">
-          <code>wallhaven-wq62kr.jpg</code>
-        </li>
-        <li>
-          <img src="assets/img/wall-wallhaven-wql2rr.jpg" alt="Wallhaven wallpaper wql2rr" width="640" height="360" loading="lazy">
-          <code>wallhaven-wql2rr.jpg</code>
-        </li>
-        <li>
-          <img src="assets/img/wall-wallhaven-wqlwer.jpg" alt="Wallhaven wallpaper wqlwer" width="640" height="360" loading="lazy">
-          <code>wallhaven-wqlwer.jpg</code>
-        </li>
-        <li>
-          <img src="assets/img/wall-wallhaven-yqg6r7.jpg" alt="Wallhaven wallpaper yqg6r7" width="640" height="335" loading="lazy">
-          <code>wallhaven-yqg6r7.jpg</code>
-        </li>
-        <li>
-          <img src="assets/img/wall-wallhaven-yqw72l.jpg" alt="Wallhaven wallpaper yqw72l" width="640" height="360" loading="lazy">
-          <code>wallhaven-yqw72l.png</code>
+          <img src="assets/img/wall-china-bamboo-night.jpg" alt="Bamboo grove, night" width="760" height="428" loading="lazy">
+          <p class="wall-title">Bamboo grove, night</p>
+          <code>china-bamboo-night.jpg</code>
         </li>
       </ul>
 
-      <h3 class="group">Kept from before</h3>
+      <h3 class="group">Australia</h3>
       <ul class="gallery">
         <li>
-          <img src="assets/img/wall-el-capitan.jpg" alt="Dark mountain wallpaper" width="720" height="405" loading="lazy">
-          <p class="wall-title">Mountain</p>
-          <code>os-x-el-capitan-wallpaper.jpg</code>
+          <img src="assets/img/wall-australia-beach-day.jpg" alt="Australian coast, day" width="760" height="428" loading="lazy">
+          <p class="wall-title">Australian coast, day</p>
+          <code>australia-beach-day.jpg</code>
+        </li>
+        <li>
+          <img src="assets/img/wall-australia-beach-night.jpg" alt="Australian coast, night" width="760" height="428" loading="lazy">
+          <p class="wall-title">Australian coast, night</p>
+          <code>australia-beach-night.jpg</code>
+        </li>
+        <li>
+          <img src="assets/img/wall-australia-canyon-badlands-day.jpg" alt="Bungle Bungles, day" width="760" height="428" loading="lazy">
+          <p class="wall-title">Bungle Bungles, day</p>
+          <code>australia-canyon-badlands-day.jpg</code>
+        </li>
+        <li>
+          <img src="assets/img/wall-australia-canyon-badlands-night.jpg" alt="Bungle Bungles, night" width="760" height="428" loading="lazy">
+          <p class="wall-title">Bungle Bungles, night</p>
+          <code>australia-canyon-badlands-night.jpg</code>
+        </li>
+      </ul>
+
+      <h3 class="group">Kali</h3>
+      <ul class="gallery">
+        <li>
+          <img src="assets/img/wall-kali-aqua.jpg" alt="Kali aqua" width="760" height="428" loading="lazy">
+          <p class="wall-title">Kali aqua</p>
+          <code>kali-aqua.jpg</code>
+        </li>
+        <li>
+          <img src="assets/img/wall-kali-actiniaria.jpg" alt="Kali actiniaria" width="760" height="428" loading="lazy">
+          <p class="wall-title">Kali actiniaria</p>
+          <code>kali-actiniaria.png</code>
+        </li>
+        <li>
+          <img src="assets/img/wall-kali-blur.jpg" alt="Kali blur" width="760" height="428" loading="lazy">
+          <p class="wall-title">Kali blur</p>
+          <code>kali-blur.png</code>
+        </li>
+        <li>
+          <img src="assets/img/wall-kali-cubes.jpg" alt="Kali cubes" width="760" height="428" loading="lazy">
+          <p class="wall-title">Kali cubes</p>
+          <code>kali-cubes.jpg</code>
+        </li>
+        <li>
+          <img src="assets/img/wall-kali-grid.jpg" alt="Kali grid" width="760" height="428" loading="lazy">
+          <p class="wall-title">Kali grid</p>
+          <code>kali-grid.png</code>
+        </li>
+        <li>
+          <img src="assets/img/wall-kali-laminaria.jpg" alt="Kali laminaria" width="760" height="428" loading="lazy">
+          <p class="wall-title">Kali laminaria</p>
+          <code>kali-laminaria.png</code>
         </li>
       </ul>
 
       <p class="note">
-        <code>cherry wallpaper set &lt;name&gt;</code> changes it, <code>next</code> and
+        <code>floatblue wallpaper set &lt;name&gt;</code> changes it, <code>next</code> and
         <code>random</code> cycle, and the choice is remembered. The same list is in
-        <strong>Cerasus Appearance</strong>. Any image of your own works too, and
-        <em>Set it and recolour</em> applies the Arc theme again after it.
+        <strong>Floatblue Appearance</strong>. Any image of your own works too.
+        Photographers and licences are listed in the user guide's credits.
       </p>
     </section>
 
     <section class="shell band" id="channels">
       <h2>Channels</h2>
-      <p class="lead">Same desktop in both. <code>stable</code> is the release channel; <code>latest</code> follows every successful build of the same Fedora 44 base.</p>
+      <p class="lead">Same desktop in all three. <code>gts</code> rides Universal Blue's Great Timber Stable tag, the one that moves slowest; <code>stable</code> is the Fedora 44 release channel; <code>latest</code> follows every successful build of the same base.</p>
       <div class="table-wrap">
         <table>
           <thead>
@@ -599,6 +539,12 @@
             </tr>
           </thead>
           <tbody>
+            <tr>
+              <td><code>gts</code></td>
+              <td>44 (gts)</td>
+              <td>when bumped</td>
+              <td>Machines that should change only when the project does.</td>
+            </tr>
             <tr>
               <td><code>stable</code></td>
               <td>44</td>
@@ -619,7 +565,7 @@
     <section class="shell band" id="community">
       <h2>Get involved</h2>
       <p class="lead">
-        Cerasus is one recipe set and one desktop, kept small enough to read. That
+        Floatblue is one recipe set and one desktop, kept small enough to read. That
         only holds up with people testing it on hardware the maintainer does not have.
       </p>
       <div class="two-col">
@@ -639,14 +585,14 @@
         <article id="report">
           <h3>Report a bug</h3>
           <p>
-            The issue template asks for <code>cherry diag --stdout</code>: paths, settings
+            The issue template asks for <code>floatblue diag --stdout</code>: paths, settings
             and services, with nothing from your home directory. Paste that and the
             hardware, and the report is usually enough on the first reply.
           </p>
           <ul class="feature-list">
-            <li><code>cherry doctor</code> for a quick answer</li>
+            <li><code>floatblue doctor</code> for a quick answer</li>
             <li><code>CODE_OF_CONDUCT.md</code> for how we treat each other</li>
-            <li><a href="https://github.com/floatingskies/cerasus/issues" target="_blank" rel="noopener noreferrer">Issues and pull requests</a></li>
+            <li><a href="https://github.com/floatingskies/floatblue/issues" target="_blank" rel="noopener noreferrer">Issues and pull requests</a></li>
           </ul>
         </article>
       </div>
@@ -655,7 +601,7 @@
     <section class="shell band" id="download">
       <h2>Download</h2>
       <p class="lead">
-        The card below points at the most recent successful <a href="https://github.com/floatingskies/cerasus/actions/workflows/build-iso.yml" target="_blank" rel="noopener noreferrer">Build Live ISOs</a>
+        The card below points at the most recent successful <a href="https://github.com/floatingskies/floatblue/actions/workflows/build-iso.yml" target="_blank" rel="noopener noreferrer">Build Live ISOs</a>
         run. Open the run and take the artifact for your channel; GitHub needs an account for
         artifacts, and they expire after seven days.
       </p>
@@ -672,7 +618,7 @@
       <ol class="steps">
         <li>Download the artifact and check it with <code>sha256sum -c *.iso-CHECKSUM</code>.</li>
         <li>Write it to a stick with <a href="https://www.ventoy.net" target="_blank" rel="noopener noreferrer">Ventoy</a>, <a href="https://rufus.ie" target="_blank" rel="noopener noreferrer">Rufus</a> or <a href="https://etcher.balena.io" target="_blank" rel="noopener noreferrer">balenaEtcher</a>.</li>
-        <li>Boot it and choose <strong>Launch Cerasus Installer</strong>.</li>
+        <li>Boot it and choose <strong>Launch Floatblue Installer</strong>.</li>
         <li>Or try it in a VM first. Nothing touches your disk.</li>
       </ol>
     </section>
@@ -680,12 +626,12 @@
     <section class="shell band" id="install">
       <h2>Already on Fedora Atomic</h2>
       <p class="lead">Switching is one command on any bootc or rpm-ostree system. The old deployment stays in the boot menu.</p>
-      <pre><code>sudo bootc switch ghcr.io/floatingskies/cerasus:stable
+      <pre><code>sudo bootc switch ghcr.io/floatingskies/floatblue:stable
 systemctl reboot</code></pre>
       <p class="note">
         Replace <code>stable</code> with <code>latest</code>. To verify a
         published image:
-        <code>cosign verify --key cosign.pub ghcr.io/floatingskies/cerasus:stable</code>.
+        <code>cosign verify --key cosign.pub ghcr.io/floatingskies/floatblue:stable</code>.
       </p>
     </section>
 
@@ -696,15 +642,15 @@ systemctl reboot</code></pre>
           <ul class="commits" id="commits" aria-live="polite">
             <li>Loading commits...</li>
           </ul>
-          <p class="note"><a href="https://github.com/floatingskies/cerasus/commits/main" target="_blank" rel="noopener noreferrer">All commits</a></p>
+          <p class="note"><a href="https://github.com/floatingskies/floatblue/commits/main" target="_blank" rel="noopener noreferrer">All commits</a></p>
         </div>
         <div>
           <h3>About this page</h3>
           <p class="note">
             Static files, no tracker, no cookie, no framework. The download card is filled
-            from the GitHub Actions API in the browser. The Cerasus cherry is the project's
-            mascot; the wallpapers are photographs from Pexels and Wallhaven, plus one
-            vector lake.
+            from the GitHub Actions API in the browser. The Floatblue mark is the project's
+            logo; the wallpapers are photographs from Wikimedia Commons with their
+            licences, plus Kali's own logo-free art.
           </p>
         </div>
       </div>
@@ -717,7 +663,7 @@ systemctl reboot</code></pre>
         <h4>Channels</h4>
         <ul>
           <li><a href="#channels">stable · Fedora 44</a></li>
-          <li><a href="#channels">latest · Fedora 44</a></li>
+          <li><a href="#channels">gts · stable · latest</a></li>
         </ul>
       </div>
       <div>
@@ -725,14 +671,14 @@ systemctl reboot</code></pre>
         <ul>
           <li><a href="#download">Live ISO from CI</a></li>
           <li><a href="#install">Rebase an Atomic system</a></li>
-          <li><a href="https://github.com/floatingskies/cerasus/actions/workflows/build-iso.yml" target="_blank" rel="noopener noreferrer">Build Live ISOs</a></li>
+          <li><a href="https://github.com/floatingskies/floatblue/actions/workflows/build-iso.yml" target="_blank" rel="noopener noreferrer">Build Live ISOs</a></li>
         </ul>
       </div>
       <div>
         <h4>Project</h4>
         <ul>
-          <li><a href="https://github.com/floatingskies/cerasus" target="_blank" rel="noopener noreferrer">Source</a></li>
-          <li><a href="https://github.com/floatingskies/cerasus/actions" target="_blank" rel="noopener noreferrer">CI</a></li>
+          <li><a href="https://github.com/floatingskies/floatblue" target="_blank" rel="noopener noreferrer">Source</a></li>
+          <li><a href="https://github.com/floatingskies/floatblue/actions" target="_blank" rel="noopener noreferrer">CI</a></li>
           <li><a href="https://blue-build.org" target="_blank" rel="noopener noreferrer">BlueBuild</a></li>
         </ul>
       </div>
@@ -742,7 +688,7 @@ systemctl reboot</code></pre>
           <li><a href="https://fedoraproject.org" target="_blank" rel="noopener noreferrer">Fedora</a></li>
           <li><a href="https://universal-blue.org" target="_blank" rel="noopener noreferrer">Universal Blue</a></li>
           <li><a href="https://www.gnome.org" target="_blank" rel="noopener noreferrer">GNOME</a></li>
-          <li><a href="https://github.com/erikdubois/nemesis_repo/tree/main/x86_64" target="_blank" rel="noopener noreferrer">Arc themes</a></li>
+          <li><a href="https://github.com/daniruiz/flat-remix-gtk" target="_blank" rel="noopener noreferrer">Flat Remix</a></li>
           <li><a href="https://rsms.me/inter/" target="_blank" rel="noopener noreferrer">Inter</a></li>
         </ul>
       </div>

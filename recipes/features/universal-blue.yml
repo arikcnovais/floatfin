@@ -1,13 +1,13 @@
 # yaml-language-server: $schema=https://schema.blue-build.org/module-stage-list-v1.json
-# Universal Blue's enhancements that Cerasus does not already have. Everything
-# else from their stack is deliberately absent, because Cerasus ships its own
+# Universal Blue's enhancements that Floatblue does not already have. Everything
+# else from their stack is deliberately absent, because Floatblue ships its own
 # version and two copies of the same idea is how images rot:
 #
-#   greeting, MOTD, fastfetch   Cerasus's own (their ublue-fastfetch/umotd)
+#   greeting, MOTD, fastfetch   Floatblue's own (their ublue-fastfetch/umotd)
 #   update timers               rpm-ostreed-automatic.timer + flatpak-system-update
 #                               (their uupd would replace both)
-#   wallpaper handling          Cerasus's `cherry wallpaper` (their GNOME one)
-#   theming, dock, lock         Cerasus's Material theme, Dash to Dock and GDM
+#   wallpaper handling          Floatblue's `floatblue wallpaper` (their GNOME one)
+#   theming, dock, lock         Floatblue's Material theme, Dash to Dock and GDM
 #
 # What is added here, from the ublue-os/packages COPR:
 #

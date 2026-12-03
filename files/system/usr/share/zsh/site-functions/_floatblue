@@ -1,0 +1,141 @@
+#compdef floatblue floatblue-material
+# zsh completion for floatblue (wallpaper, theme, appearance, night, keyboard,
+# performance and the GTK4 app).
+#
+# Installed in zsh's site-functions directory, which is already on $fpath, so
+# the first Tab after `floatblue` completes without an extra compinit call.
+
+_floatblue_wallpapers() {
+    compadd -a $_floatblue_wallpaper_names
+}
+
+_floatblue() {
+    local -a commands subcommands presets layouts wallpapers
+    typeset -g -a _floatblue_wallpaper_names
+
+    local theme_dir
+    if [[ -d /usr/share/backgrounds/floatblue ]]; then
+        wallpapers=("${(@f)$(command ls -1 /usr/share/backgrounds/floatblue 2>/dev/null)}")
+        _floatblue_wallpaper_names=("${wallpapers[@]}")
+    fi
+
+    commands=(
+        'wallpaper:Wallpapers'
+        'theme:The Arc colour, light or dark'
+        'appearance:Theme, icons and light/dark mode'
+        'night:GNOME night light'
+        'keyboard:Keyboard layouts'
+        'performance:Animations and performance mode'
+        'session:Whether a logout is waiting'
+        'extensions:Enable or disable shell extensions'
+        'waydroid:Android apps (Waydroid)'
+        'tour:Open the guided setup again'
+        'notes:Markdown notebook'
+        'calculator:Calculator, history and conversions'
+        'clocks:World clocks, timer and stopwatch'
+        'webapps:Turn a website into an app entry'
+        'doctor:Check the theme and the shell'
+        'diag:Write a read-only support report'
+        'shortcuts:Keyboard shortcuts, paged and searchable'
+        'material:Open the GTK4 appearance app'
+        'centre:Open the Control Centre'
+        'news:What changed in this image'
+        'gdm:Login screen wallpaper'
+        'version:Print the Floatblue release'
+        'help:Show the help'
+    )
+
+    if (( CURRENT == 2 )); then
+        _describe 'command' commands
+        return
+    fi
+
+    case "${words[2]}" in
+        wallpaper)
+            subcommands=(
+                'list:List the shipped wallpapers'
+                'current:Print the wallpaper in use'
+                'set:Set one by name or path'
+                'next:Next wallpaper'
+                'random:Random wallpaper'
+                'default:Restore the shipped wallpaper'
+            )
+            if (( CURRENT == 3 )); then
+                _describe 'subcommand' subcommands
+            elif [[ "${words[3]}" == set ]]; then
+                _files
+                _floatblue_wallpapers
+            fi
+            ;;
+        theme)
+            subcommands=(
+                'apply:Apply the chosen colour'
+                'color:The colour (blue, cyan, green...)'
+                'shell:The GNOME Shell theme'
+                'mode:Dark, light or auto'
+            )
+            if (( CURRENT == 3 )); then
+                _describe 'subcommand' subcommands
+                return
+            fi
+            case "${words[3]}" in
+                color | colour) compadd blue cyan green orange red teal violet yellow ;;
+                shell) compadd Flat-Remix-Dark Flat-Remix-Light ;;
+                mode) compadd dark light auto toggle ;;
+            esac
+            ;;
+        appearance)
+            if (( CURRENT == 3 )); then
+                compadd show mode theme icons layout reset
+            elif [[ "${words[3]}" == mode ]]; then
+                compadd dark light toggle
+            elif [[ "${words[3]}" == theme || "${words[3]}" == icons ]]; then
+                compadd list set
+            elif [[ "${words[3]}" == layout || "${words[3]}" == desktop ]]; then
+                compadd gnome macos windows android reset
+            fi
+            ;;
+        night)
+            compadd on off toggle set show
+            ;;
+        keyboard)
+            if (( CURRENT == 3 )); then
+                compadd show list set reset
+            elif [[ "${words[3]}" == set ]]; then
+                compadd ${(f)"$(localectl list-x11-keymap-layouts 2>/dev/null)"}
+            fi
+            ;;
+        performance)
+            compadd on off status
+            ;;
+        session)
+            compadd status reload logout
+            ;;
+        extensions)
+            if (( CURRENT == 3 )); then
+                compadd list enable disable toggle
+            else
+                compadd user-theme dash-to-dock appindicator caffeine just-perfection
+            fi
+            ;;
+        waydroid)
+            compadd status setup start stop ui diagnose
+            ;;
+        gdm)
+            compadd apply status reset help
+            ;;
+        diag | report | support)
+            _arguments \
+                '(-s --stdout)'{-s,--stdout}'[Print the report instead of writing a file]' \
+                '(-o --output)'{-o,--output}'[Write the report to this file]:file:_files' \
+                '(-h --help)'{-h,--help}'[Show the help]'
+            ;;
+        keybinds | shortcuts | keys | shortcut)
+            _arguments \
+                '(-s --search)'{-s,--search}'[Only lines that mention this word]:word:' \
+                '(-h --help)'{-h,--help}'[Show the help]'
+            ;;
+    esac
+}
+
+_floatblue "$@"

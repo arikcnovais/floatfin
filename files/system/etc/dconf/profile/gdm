@@ -2,7 +2,7 @@
 #
 # GDM reads this file instead of the user profile, so a system database under
 # /etc/dconf/db/gdm.d reaches the greeter: that is what gives the login screen
-# the Arc GTK theme, the Surpa icons and the Inter font before anyone signs in.
+# the Arc GTK theme, the Flat-Remix icons and the Inter font before anyone signs in.
 user-db:user
 system-db:gdm
 file-db:/usr/share/gdm/greeter-dconf-defaults

@@ -1,5 +1,5 @@
 # yaml-language-server: $schema=https://schema.blue-build.org/module-stage-list-v1.json
-# Final image policy: enable the services Cerasus expects, switch off the ones
+# Final image policy: enable the services Floatblue expects, switch off the ones
 # that only slow boot, then stamp the OS identity and verify the desktop.
 # Every systemd action is guarded so a renamed unit cannot fail the build.
 modules:
@@ -40,17 +40,17 @@ modules:
         enable_unit power-profiles-daemon.service
         enable_unit firewalld.service
         # First boot: switch existing accounts to fish, then never run again.
-        enable_unit cerasus-set-shell.service
+        enable_unit floatblue-set-shell.service
         # First login of every user: set the desktop defaults, enable the shell
         # theme and extensions, grant Flatpak theme access.
-        systemctl --global enable cerasus-theme-setup.service >/dev/null 2>&1 || true
+        systemctl --global enable floatblue-theme-setup.service >/dev/null 2>&1 || true
         # Once per image version: one notification with the release notes.
-        systemctl --global enable cerasus-news.service >/dev/null 2>&1 || true
+        systemctl --global enable floatblue-news.service >/dev/null 2>&1 || true
         # Every login: clear the "log out to finish" marker once the new session
         # has loaded the stylesheet, so the banner cannot outlive its change.
-        systemctl --global enable cerasus-session-refresh.service >/dev/null 2>&1 || true
+        systemctl --global enable floatblue-session-refresh.service >/dev/null 2>&1 || true
 
-        # Nothing in Cerasus waits for the network during boot
+        # Nothing in Floatblue waits for the network during boot
         disable_unit NetworkManager-wait-online.service
         disable_unit tailscaled.service
         disable_unit docker.service
@@ -85,23 +85,16 @@ modules:
             update-desktop-database /usr/share/applications >/dev/null 2>&1 || true
         fi
 
-        echo "Cerasus service policy applied."
+        echo "Floatblue service policy applied."
 
   - type: script
     scripts:
       - set-os-release.sh
       - clean-base-motd.sh
-      # The PS1 boot film's frames. They are GPL-3.0 art, so they are fetched
-      # from the pinned upstream commit instead of being vendored in this
-      # Apache-2.0 repository. This has to run before the initramfs module,
-      # which copies the theme directory into the image.
-      - install-ps1-theme.sh
-      # Surpa icons, unpacked from the vendored tarball in files/art.
-      - install-surpa-icons.sh
-      # Arc GTK and Surpa icon defaults, chosen from whatever installed.
+      # Flat Remix GTK, shell and icon defaults, chosen from whatever installed.
       - set-default-theme.sh
       # Background jobs an immutable GNOME desktop does not need.
       - optimize-system.sh
       # Last word on the desktop: theme, icons, dconf, extensions, the GTK4
-      # tool and the cherry command must all be present and valid.
+      # tool and the floatblue command must all be present and valid.
       - check-gnome-config.sh

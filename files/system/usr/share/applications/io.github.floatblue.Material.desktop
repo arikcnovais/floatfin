@@ -1,0 +1,16 @@
+[Desktop Entry]
+Type=Application
+Name=Floatblue Appearance
+Name[pt_BR]=Aparência
+Name[es]=Apariencia
+Name[ja]=外観
+Name[ru]=Оформление
+Name[uk]=Вигляд
+GenericName=Desktop Appearance
+Comment=Flat Remix colours, wallpaper, layout and performance for Floatblue
+Exec=floatblue-material
+Icon=io.github.floatblue.Material
+Terminal=false
+Categories=Settings;DesktopSettings;GTK;
+Keywords=theme;colour;color;arc;flat-remix;wallpaper;appearance;layout;
+StartupNotify=true

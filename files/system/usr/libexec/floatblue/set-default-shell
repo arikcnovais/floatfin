@@ -1,0 +1,71 @@
+#!/usr/bin/bash
+# Make fish the login shell on first boot.
+#
+# Only regular accounts using bash, sh or zsh are changed. Accounts with
+# ~/.config/floatblue/keep-shell are left alone. The marker file makes the unit
+# a no-op after the first run.
+
+set -euo pipefail
+
+TARGET="${FLOATBLUE_DEFAULT_SHELL:-/usr/bin/fish}"
+MARKER="${FLOATBLUE_SHELL_MARKER:-/var/lib/floatblue/shell-configured}"
+KEEP_OPT_OUT=".config/floatblue/keep-shell"
+
+if [[ ! -x "$TARGET" ]]; then
+    printf 'floatblue: %s is missing; keeping the current shells\n' "$TARGET" >&2
+    exit 0
+fi
+
+if [[ "${EUID:-$(id -u)}" -ne 0 ]]; then
+    printf 'floatblue: this needs root (sudo %s)\n' "$0" >&2
+    exit 1
+fi
+
+# New accounts get fish from useradd.
+if [[ -f /etc/default/useradd ]]; then
+    if grep -q '^SHELL=' /etc/default/useradd; then
+        sed -i "s|^SHELL=.*|SHELL=$TARGET|" /etc/default/useradd
+    else
+        printf 'SHELL=%s\n' "$TARGET" >>/etc/default/useradd
+    fi
+fi
+
+changed=0
+while IFS=: read -r user _password uid _gid home shell; do
+    [[ -n "$user" && -n "$home" ]] || continue
+
+    # Regular accounts only. 65534 is nobody/nfsnobody on Fedora.
+    (( uid >= 1000 && uid < 65534 )) || continue
+    [[ "$shell" == "$TARGET" ]] && continue
+
+    # Leave nologin, false and custom shells alone.
+    case "$shell" in
+        /bin/bash | /usr/bin/bash | /bin/sh | /usr/bin/sh | /bin/zsh | /usr/bin/zsh | /bin/dash) ;;
+        *) continue ;;
+    esac
+
+    if [[ ! -d "$home" ]]; then
+        printf 'floatblue: %s has no home directory (%s); skipped\n' "$user" "$home"
+        continue
+    fi
+    if [[ -e "$home/$KEEP_OPT_OUT" ]]; then
+        printf 'floatblue: %s asked to keep %s (%s)\n' "$user" "$shell" "$KEEP_OPT_OUT"
+        continue
+    fi
+
+    if usermod -s "$TARGET" "$user"; then
+        printf 'floatblue: %s now uses %s\n' "$user" "$TARGET"
+        changed=$((changed + 1))
+    else
+        printf 'floatblue: could not change the shell of %s\n' "$user" >&2
+    fi
+done </etc/passwd
+
+install -d -m 755 "$(dirname "$MARKER")"
+: >"$MARKER"
+
+if [[ $changed -eq 0 ]]; then
+    printf 'floatblue: no login shell needed changing\n'
+else
+    printf 'floatblue: fish is now the default shell for %d account(s)\n' "$changed"
+fi

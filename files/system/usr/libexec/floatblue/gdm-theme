@@ -1,0 +1,281 @@
+#!/usr/bin/bash
+# Theme the GDM login screen the way Zorin OS does.
+#
+# The greeter is GNOME Shell in gdm mode, and its look comes from
+# /usr/share/gnome-shell/gnome-shell-theme.gresource: a compiled bundle that
+# carries the shell stylesheet and every asset it references. dconf can set the
+# greeter's GTK theme and its background *colour*, but GNOME 51 draws
+# #lockDialogGroup with a colour instead of a picture, so a picture-uri in
+# /etc/dconf/db/gdm.d never reaches the screen. Only the stylesheet can.
+#
+# So this unpacks the gresource the running shell shipped with, swaps its
+# stylesheet for Flat Remix's, appends the login background rule, packs it
+# again and installs it. The picture is darkened on the way in: the desktop
+# wallpaper keeps its brightness, and the login screen reads the same file at
+# 55%, so the name and the password field stay readable over it. The greeter's
+# widgets use Flat Remix as well, through /etc/dconf/profile/gdm and
+# gtk-theme='Flat-Remix-GTK-Blue-Dark'. Unpacking the shipped file (rather than building one
+# from the theme directory alone) is what keeps every resource the shell looks
+# up — including the light and dark stylesheets on newer versions — present.
+#
+# The original is kept as gnome-shell-theme.gresource.floatblue-orig, and the
+# rebuilt bundle is only installed after it is proven to contain every resource
+# the original had. A failed or mismatched build leaves the login screen alone.
+#
+#   gdm-theme                 apply the Flat Remix sheet and the default wallpaper
+#   gdm-theme --status        show what the login screen is using
+#   gdm-theme --reset         restore the shell's own bundle
+#
+# Root is needed to write /usr/share/gnome-shell, so use sudo or pkexec.
+set -euo pipefail
+
+THEME_DIR="${FLOATBLUE_GDM_THEME_DIR:-/usr/share/themes/Flat-Remix-Dark}"
+GRESOURCE="${FLOATBLUE_GRESOURCE:-/usr/share/gnome-shell/gnome-shell-theme.gresource}"
+BACKUP="$GRESOURCE.floatblue-orig"
+WALLPAPER="${FLOATBLUE_DEFAULT_WALLPAPER:-/usr/share/backgrounds/floatblue/floatblue-default.jpg}"
+PREFIX="/org/gnome/shell/theme"
+MODE=apply
+
+usage() {
+    cat <<'EOF'
+Usage: gdm-theme [--status] [--reset]
+
+  (no option)   Theme the login screen with Flat-Remix-Dark and the default
+                wallpaper, then leave the original gresource as a backup
+  --status      Show what the login screen is using
+  --reset       Put the shell's own gresource back
+  -h, --help    This help
+
+Root is required for apply and reset; use sudo or pkexec, or
+`floatblue gdm theme`.
+EOF
+}
+
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --status | --show) MODE=status; shift ;;
+        --reset | --restore) MODE=reset; shift ;;
+        --apply | apply) MODE=apply; shift ;;
+        -h | --help) usage; exit 0 ;;
+        *)
+            printf 'gdm-theme: unknown argument: %s\n' "$1" >&2
+            usage >&2
+            exit 2
+            ;;
+    esac
+done
+
+say() {
+    printf 'gdm-theme: %s\n' "$*"
+}
+
+fail() {
+    printf 'gdm-theme: %s\n' "$*" >&2
+    exit 1
+}
+
+warn() {
+    printf 'gdm-theme: %s\n' "$*" >&2
+}
+
+WORK=""
+cleanup() {
+    if [[ -n "$WORK" ]]; then
+        rm -rf "$WORK"
+    fi
+    # An EXIT trap that ends on a failed test would become the script's exit
+    # status, so --status and --reset would report failure.
+    return 0
+}
+trap cleanup EXIT
+
+# The rule that replaces the greeter's flat colour with the picture. It is
+# appended under a marker so a future run can tell it apart from the theme's
+# own CSS.
+login_css() {
+    cat <<'EOF'
+
+/* Floatblue login screen: added by `floatblue gdm theme`. */
+#lockDialogGroup {
+  background-image: url("resource:///org/gnome/shell/theme/floatblue-login.jpg");
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-color: #0f1416;
+}
+.login-dialog {
+  background-color: transparent;
+}
+EOF
+}
+
+# The greeter draws the picture full-bleed behind the login dialog, so the
+# bundled copy is darkened while the wallpaper on the desktop is not.
+darken_wallpaper() {
+    local source="$1" destination="$2"
+
+    if python3 - "$source" "$destination" <<'PY' 2>/dev/null
+import sys
+
+from PIL import Image, ImageEnhance
+
+image = Image.open(sys.argv[1]).convert("RGB")
+# 55% keeps the picture recognisable and the dialog text legible.
+image = ImageEnhance.Brightness(image).enhance(0.55)
+image.save(sys.argv[2], "JPEG", quality=88, optimize=True)
+PY
+    then
+        return 0
+    fi
+
+    warn "Pillow is missing, so the login wallpaper is not darkened"
+    install -m 644 "$source" "$destination"
+}
+
+require_tools() {
+    command -v glib-compile-resources >/dev/null 2>&1 ||
+        fail "glib-compile-resources is missing; install glib2-devel to build the login theme"
+    command -v gresource >/dev/null 2>&1 ||
+        fail "gresource is missing; install glib2-devel to unpack the login theme"
+    [[ -f "$GRESOURCE" ]] || fail "$GRESOURCE does not exist; is gnome-shell installed?"
+    [[ -f "$THEME_DIR/gnome-shell/gnome-shell.css" ]] ||
+        fail "$THEME_DIR/gnome-shell/gnome-shell.css is missing; is Flat Remix installed?"
+    [[ -f "$WALLPAPER" ]] || fail "wallpaper not found: $WALLPAPER"
+}
+
+# Resource names in the bundle look like /org/gnome/shell/theme/assets/x.svg;
+# the build takes paths relative to the prefix.
+relative_name() {
+    printf '%s\n' "${1#"$PREFIX"/}"
+}
+
+extract_bundle() {
+    local bundle="$1" out="$2" resource rel
+
+    while IFS= read -r resource; do
+        [[ -n "$resource" ]] || continue
+        rel="$(relative_name "$resource")"
+        [[ "$rel" == "$resource" ]] && continue
+        mkdir -p "$out/$(dirname "$rel")"
+        gresource extract "$bundle" "$resource" >"$out/$rel"
+    done < <(gresource list "$bundle")
+}
+
+write_manifest() {
+    local dir="$1" listfile="$2"
+
+    : >"$listfile"
+    (cd "$dir" && find . -type f -printf '%P\n' | LC_ALL=C sort) | while IFS= read -r rel; do
+        printf '    <file>%s</file>\n' "$rel" >>"$listfile"
+    done
+}
+
+show_status() {
+    local bundle="$GRESOURCE"
+
+    say "gresource: $bundle"
+    [[ -f "$BACKUP" ]] && printf '  original:  %s\n' "$BACKUP" || printf '  original:  not backed up yet\n'
+    if command -v gresource >/dev/null 2>&1 && [[ -f "$bundle" ]]; then
+        if gresource list "$bundle" 2>/dev/null | grep -q '/floatblue-login\.jpg$'; then
+            printf '  theme:     Floatblue (Flat Remix with the login wallpaper)\n'
+        else
+            printf '  theme:     the shell default (no login wallpaper)\n'
+        fi
+    else
+        printf '  theme:     unknown (gresource is not installed)\n'
+    fi
+    printf '  wallpaper: %s\n' "$WALLPAPER"
+}
+
+reset_bundle() {
+    [[ -f "$BACKUP" ]] || fail "no backup at $BACKUP; the login screen was never themed"
+    install -m 644 "$BACKUP" "$GRESOURCE"
+    say "login screen restored to the shell's own theme"
+}
+
+apply_bundle() {
+    local source="$GRESOURCE" css original_list new_list missing_list
+
+    require_tools
+
+    # The first apply keeps the shipped bundle; later applies build on it, so a
+    # re-run never stacks one override on top of another.
+    if [[ ! -f "$BACKUP" ]]; then
+        install -m 644 "$GRESOURCE" "$BACKUP"
+        say "kept the original as $BACKUP"
+    fi
+    source="$BACKUP"
+
+    WORK="$(mktemp -d)"
+    local tree="$WORK/theme"
+    mkdir -p "$tree"
+    extract_bundle "$source" "$tree"
+
+    # The stylesheet's name depends on the shell: older ones ship a single
+    # gnome-shell.css, newer ones compile it into gnome-shell-light.css and
+    # gnome-shell-dark.css and keep only those in the bundle (GNOME 51 is one,
+    # and a bundle without the two is not a shell theme at all). Whatever this
+    # shell carries is what the login screen loads, so
+    # every plain variant is replaced and the ones it does not have are skipped.
+    # The high-contrast stylesheet is left alone: it is an accessibility mode
+    # rather than a colour scheme, and Material-Gnome has no counterpart for it.
+    local css replaced=0
+    for css in "$tree"/gnome-shell.css "$tree"/gnome-shell-*.css; do
+        [[ -f "$css" ]] || continue
+        case "$(basename "$css")" in
+            *high-contrast*) continue ;;
+        esac
+        install -m 644 "$THEME_DIR/gnome-shell/gnome-shell.css" "$css"
+        login_css >>"$css"
+        replaced=$((replaced + 1))
+    done
+    (( replaced > 0 )) ||
+        fail "the bundle has no shell stylesheet to theme; the login screen was left alone"
+
+    # The wallpaper is bundled as a resource, so the greeter reads it without
+    # needing access to /usr/share/backgrounds through its sandbox.
+    darken_wallpaper "$WALLPAPER" "$tree/floatblue-login.jpg"
+
+    write_manifest "$tree" "$WORK/files.xml"
+    cat >"$WORK/theme.gresource.xml" <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<gresources>
+  <gresource prefix="$PREFIX">
+$(cat "$WORK/files.xml")
+  </gresource>
+</gresources>
+EOF
+
+    glib-compile-resources --sourcedir="$tree" \
+        --target="$WORK/gnome-shell-theme.gresource" "$WORK/theme.gresource.xml"
+
+    # Prove the rebuild is complete before it replaces anything: every resource
+    # the shipped bundle had must still be there, plus the wallpaper.
+    original_list="$WORK/original.list"
+    new_list="$WORK/new.list"
+    missing_list="$WORK/missing.list"
+    # Sorted under C so comm compares byte order, not the session's collation.
+    gresource list "$source" | LC_ALL=C sort >"$original_list"
+    gresource list "$WORK/gnome-shell-theme.gresource" | LC_ALL=C sort >"$new_list"
+    LC_ALL=C comm -23 "$original_list" "$new_list" >"$missing_list" || true
+    if [[ -s "$missing_list" ]]; then
+        printf 'gdm-theme: the rebuilt bundle is missing resources:\n' >&2
+        sed 's/^/  /' "$missing_list" >&2
+        fail "not installing it; the login screen was left alone"
+    fi
+    grep -qx "$PREFIX/floatblue-login.jpg" "$new_list" ||
+        fail "the wallpaper did not make it into the bundle; the login screen was left alone"
+
+    install -m 644 "$WORK/gnome-shell-theme.gresource" "$GRESOURCE"
+    say "login screen now uses $(basename "$THEME_DIR") and a darkened $(basename "$WALLPAPER")"
+}
+
+if (( EUID != 0 )) && [[ "$MODE" != status ]]; then
+    fail "this needs root: sudo $0   (or use floatblue gdm theme)"
+fi
+
+case "$MODE" in
+    status) show_status ;;
+    reset) reset_bundle ;;
+    apply) apply_bundle ;;
+esac

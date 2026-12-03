@@ -1,0 +1,16 @@
+[Desktop Entry]
+Type=Application
+Name=Floatblue News
+Name[pt_BR]=Novidades
+Name[es]=Novedades
+Name[ja]=新着情報
+Name[ru]=Что нового
+Name[uk]=Що нового
+GenericName=Release Notes
+Comment=What changed in this Floatblue image
+Exec=floatblue-news
+Icon=io.github.floatblue.News
+Terminal=false
+Categories=System;GTK;
+Keywords=news;release;changes;about;
+StartupNotify=true

@@ -1,7 +1,7 @@
 #!/usr/bin/bash
 set -euo pipefail
 
-# Rewrite /usr/lib/os-release for Cerasus.
+# Rewrite /usr/lib/os-release for Floatblue.
 #
 # The Fedora release comes from the base image. The channel is inferred from
 # VERSION_ID: 44 is stable, 45 is latest, and anything else falls back to stable.
@@ -24,9 +24,9 @@ BASE_VERSION_ID="$(get_kv VERSION_ID)"
 BASE_VERSION_CODENAME="$(get_kv VERSION_CODENAME)"
 BASE_SUPPORT_END="$(get_kv SUPPORT_END)"
 
-IMAGE_NAME="${IMAGE_NAME:-Cerasus}"
-IMAGE_ID="${IMAGE_ID:-cerasus}"
-IMAGE_HOSTNAME="${IMAGE_HOSTNAME:-cerasus}"
+IMAGE_NAME="${IMAGE_NAME:-Floatblue}"
+IMAGE_ID="${IMAGE_ID:-floatblue}"
+IMAGE_HOSTNAME="${IMAGE_HOSTNAME:-floatblue}"
 
 if [[ -z "${RELEASE_TYPE:-}" ]]; then
     case "$BASE_VERSION_ID" in
@@ -36,12 +36,12 @@ if [[ -z "${RELEASE_TYPE:-}" ]]; then
     esac
 fi
 
-IMAGE_HOME_URL="${IMAGE_HOME_URL:-https://github.com/floatingskies/cerasus}"
-IMAGE_DOCUMENTATION_URL="${IMAGE_DOCUMENTATION_URL:-https://github.com/floatingskies/cerasus#readme}"
-IMAGE_SUPPORT_URL="${IMAGE_SUPPORT_URL:-https://github.com/floatingskies/cerasus/issues}"
-IMAGE_BUG_REPORT_URL="${IMAGE_BUG_REPORT_URL:-https://github.com/floatingskies/cerasus/issues}"
+IMAGE_HOME_URL="${IMAGE_HOME_URL:-https://github.com/floatingskies/floatblue}"
+IMAGE_DOCUMENTATION_URL="${IMAGE_DOCUMENTATION_URL:-https://github.com/floatingskies/floatblue#readme}"
+IMAGE_SUPPORT_URL="${IMAGE_SUPPORT_URL:-https://github.com/floatingskies/floatblue/issues}"
+IMAGE_BUG_REPORT_URL="${IMAGE_BUG_REPORT_URL:-https://github.com/floatingskies/floatblue/issues}"
 
-# Cerasus build stamp: <channel>-<fedora>.YYYYMMDD.1
+# Floatblue build stamp: <channel>-<fedora>.YYYYMMDD.1
 VERSION="${RELEASE_TYPE}-${BASE_VERSION_ID}.$(date -u +%Y%m%d).1"
 
 {
@@ -56,7 +56,7 @@ VERSION="${RELEASE_TYPE}-${BASE_VERSION_ID}.$(date -u +%Y%m%d).1"
     fi
     printf 'PRETTY_NAME="%s"\n' "$IMAGE_NAME"
     printf 'ANSI_COLOR="0;38;2;56;189;248"\n'
-    printf 'LOGO=cerasus\n'
+    printf 'LOGO=floatblue\n'
     printf 'CPE_NAME="cpe:/o:%s:%s:%s"\n' "$IMAGE_ID" "$IMAGE_ID" "$BASE_VERSION_ID"
     printf 'DEFAULT_HOSTNAME="%s"\n' "$IMAGE_HOSTNAME"
     printf 'HOME_URL="%s"\n' "$IMAGE_HOME_URL"
@@ -70,6 +70,6 @@ VERSION="${RELEASE_TYPE}-${BASE_VERSION_ID}.$(date -u +%Y%m%d).1"
     printf 'VARIANT_ID="%s"\n' "$IMAGE_ID"
 } > "$OUT_OS_RELEASE"
 
-printf 'Cerasus release %s (%s)\n' "$BASE_VERSION_ID" "$RELEASE_TYPE" > /etc/system-release
+printf 'Floatblue release %s (%s)\n' "$BASE_VERSION_ID" "$RELEASE_TYPE" > /etc/system-release
 
 echo "Wrote $OUT_OS_RELEASE: $IMAGE_NAME ($IMAGE_ID), channel $RELEASE_TYPE, Fedora $BASE_VERSION_ID"

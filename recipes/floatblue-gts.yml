@@ -1,0 +1,26 @@
+# yaml-language-server: $schema=https://schema.blue-build.org/recipe-v1.json
+name: floatblue
+description: >-
+  Floatblue is a ready-to-use GNOME desktop built on Universal Blue's Silverblue
+  main: gaming, retrogaming, productivity and everyday apps, Flat Remix themes
+  in eight colours, a security toolset and a GTK4 control centre. This is the
+  GTS channel: Great Timber Stable, the base Universal Blue moves slowest, so
+  the desktop changes when we change it and not on every upstream rebuild.
+base-image: ghcr.io/ublue-os/silverblue-main
+image-version: gts
+alt-tags:
+  - gts
+platforms:
+  - linux/amd64
+  - linux/arm64
+
+modules:
+  - from-file: features/floatblue.yml
+  # The plymouth theme lands in /usr through the files module above; this
+  # dracut run puts it in the initramfs, where the boot actually reads it.
+  - type: initramfs
+  # Prove the theme and its plugin made it into the image: a silent fallback
+  # to the text splash is invisible until someone boots.
+  - type: script
+    scripts:
+      - verify-splash-initramfs.sh
