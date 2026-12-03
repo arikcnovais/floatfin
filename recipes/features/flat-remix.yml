@@ -32,7 +32,9 @@ modules:
         - sassc
         # The renderer and the splash art are drawn with ImageMagick.
         - ImageMagick
-        - power-profiles-daemon
+        # No power-profiles-daemon here: the base ships tuned-ppd, which
+        # provides the ppd-service D-Bus interface the quick settings use, and
+        # the two packages conflict. Installing it fails the transaction.
 
   - type: script
     scripts:
