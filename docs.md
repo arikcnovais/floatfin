@@ -28,6 +28,9 @@ This is a personal project, not an official Fedora or Universal Blue image.
 - [Older and low-memory hardware](#older-and-low-memory-hardware)
 - [Updates and rollback](#updates-and-rollback)
 - [Home, Flatpaks and Homebrew](#home-flatpaks-and-homebrew)
+- [Boxes: Gentoo and Arch](#boxes-gentoo-and-arch)
+- [systemd tuning](#systemd-tuning)
+- [Get involved](#get-involved)
 - [Troubleshooting](#troubleshooting)
 - [Building the image](#building-the-image)
 - [Project layout](#project-layout)
@@ -858,6 +861,74 @@ formulae are managed with `brew`. A starter Brewfile ships in
 
 Flatpaks installed system-wide come from Flathub and are listed in Software.
 
+## Boxes: Gentoo and Arch
+
+An immutable image cannot compile anything, which is exactly what Gentoo and
+Arch are for. Cerasus gives both a container through Distrobox instead of
+putting them in the image:
+
+```bash
+cherry box            # what exists, and how to make one
+cherry box arch       # pacman, paru and yay for the AUR
+cherry box gentoo     # emerge and portage
+cherry box enter arch # a shell in it
+cherry box remove arch
+```
+
+A box shares your home directory, the display, the audio socket and the bus, so
+what you build inside it runs like any other program, and the image itself is
+untouched by the result. Arch arrives with `base-devel`, `paru` and `yay`; the
+first `cherry box arch` downloads a few hundred megabytes. Gentoo's tree is not
+synced when the box is created, so run `sudo emerge --sync` inside it once.
+
+Funtoo is not one of the boxes: its tree stopped moving in January 2025 and the
+project ended later that year. Gentoo is where that work continued, so the
+portage experience is one command away.
+
+## systemd tuning
+
+Cerasus ships two drop-ins rather than a patched systemd:
+
+- `/etc/systemd/journald.conf.d/90-cerasus.conf` caps the journal at 128 MB on
+disk and 64 MB in RAM, in 32 MB files, so a large-RAM desktop cannot watch the
+journal grow without bound.
+- `/usr/lib/systemd/system.conf.d/50-cerasus.conf` stops waiting 90 seconds for
+a unit that has hung on stop; 30 seconds is enough for a desktop, and a unit
+that genuinely needs longer can say so itself.
+
+Neither is locked: an `/etc` file with a later name still wins, and `cherry
+tune` reports what is in effect and which file decided it.
+
+```bash
+cherry tune              # journal cap, timeouts, boot time, failed units
+cherry tune slow         # the ten slowest units and the critical chain
+sudo cherry tune reset   # remove the journal cap
+```
+
+There are no systemd patches in the image, so nothing here fights an update and
+nothing is hidden from `dnf`/`bootc` verification.
+
+## Get involved
+
+Cerasus is small on purpose: one recipe set, one desktop, and changes that can
+be read in a sitting. That only works with people testing it on hardware the
+maintainer does not have.
+
+- Read [CONTRIBUTING.md](CONTRIBUTING.md) for the build, the checks and the
+  conventions.
+- Report a bug with `.github/ISSUE_TEMPLATE/bug_report.yml`; `cherry diag
+  --stdout` produces the report it asks for, with paths and settings, and no
+  files from your home.
+- Propose a change as a recipe edit under `recipes/features/` rather than a new
+  layer of scripts. A feature should be one module that can be removed again.
+- [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) is the Contributor Covenant; the
+  short version is that this project is for people who want to help.
+- Try a build before opening a pull request:
+
+```bash
+./build-image.sh --unsigned   # local only; never publish this one
+```
+
 ## Troubleshooting
 
 ### The panel does not follow the colour
@@ -1013,6 +1084,16 @@ cherry diag                  # a support report to attach to a question
 Requires Podman and the `bluebuild` CLI (`cargo install bluebuild`, or use the
 GitHub Actions workflows). `BUILD_DRIVER=docker` switches the driver,
 `BB_SKIP_VALIDATION=1` skips schema validation.
+
+`--unsigned` builds with `--no-sign`, for trying a change on your own machine:
+
+```bash
+./build-image.sh --unsigned recipes/cerasus-stable.yml
+```
+
+That image boots and runs, but nothing proves where it came from, so the script
+refuses to push one and CI never builds that way. Published images are signed,
+and the verification on your machine stays exactly as it was.
 
 Build-time checks fail the image rather than ship a broken desktop: the GTK3
 and GTK4 stylesheets, the eight Arc shell stylesheets, the Surpa icons, the

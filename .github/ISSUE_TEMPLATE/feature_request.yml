@@ -1,0 +1,48 @@
+name: Feature or change
+description: Suggest something for the image, a command or the documentation
+title: "[idea]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Cerasus stays small on purpose: one recipe set, one desktop, changes that
+        can be read in a sitting. The strongest proposals say what can be removed
+        if this goes in, or why nothing needs to be.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is the problem
+      description: Describe the situation, not the solution yet.
+      placeholder: On a HiDPI screen the welcome tour's buttons are cut off at 200% scaling.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you would change
+      description: The command, setting, package or paragraph you have in mind.
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where does it belong
+      options:
+        - A recipe under recipes/features/
+        - A file under files/system/
+        - The cherry command
+        - Documentation
+        - Not sure
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What else you tried
+      description: A Flatpak, a container box, a different channel, or an existing command.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before posting
+      options:
+        - label: I looked for an existing issue about this
+        - label: I read the relevant part of `docs.md`

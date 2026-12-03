@@ -1,0 +1,57 @@
+name: Bug report
+description: Something the image documents does not work that way
+title: "[bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Cerasus is a small project, so a report that includes
+        `cherry diag --stdout` is usually fixable on the first reply. Read that
+        output before posting it: it lists paths, settings and services, not the
+        contents of your home directory.
+  - type: input
+    id: version
+    attributes:
+      label: Build
+      description: Output of `cherry version`, and the channel (stable, latest or macbook).
+      placeholder: cerasus 45.20261203.1, stable
+    validations:
+      required: true
+  - type: input
+    id: hardware
+    attributes:
+      label: Hardware
+      description: Machine, CPU and GPU, and whether this is a virtual machine.
+      placeholder: ThinkPad T480, i5-8250U, Intel UHD 620, bare metal
+    validations:
+      required: true
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. cherry theme color tangerine
+        2. log out and back in
+        3. the panel is still aqua
+  - type: textarea
+    id: report
+    attributes:
+      label: Support report
+      description: Paste `cherry diag --stdout` here. If it is long, attach the file instead.
+      render: text
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before posting
+      options:
+        - label: I read the troubleshooting section of `docs.md`
+        - label: I am on the newest build of my channel (`cherry centre`)
+        - label: I removed anything personal from the report

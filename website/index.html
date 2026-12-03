@@ -616,6 +616,42 @@
       </div>
     </section>
 
+    <section class="shell band" id="community">
+      <h2>Get involved</h2>
+      <p class="lead">
+        Cerasus is one recipe set and one desktop, kept small enough to read. That
+        only holds up with people testing it on hardware the maintainer does not have.
+      </p>
+      <div class="two-col">
+        <article id="contribute">
+          <h3>Send a change</h3>
+          <p>
+            Edits belong in a recipe under <code>recipes/features/</code>, not in another
+            layer of scripts. Read <code>CONTRIBUTING.md</code>, build it once, and open a
+            pull request with the check output.
+          </p>
+          <ul class="feature-list">
+            <li><code>./build-image.sh --unsigned</code> for a local test</li>
+            <li>Recipe and shell checks run in CI</li>
+            <li>One feature per module, removable again</li>
+          </ul>
+        </article>
+        <article id="report">
+          <h3>Report a bug</h3>
+          <p>
+            The issue template asks for <code>cherry diag --stdout</code>: paths, settings
+            and services, with nothing from your home directory. Paste that and the
+            hardware, and the report is usually enough on the first reply.
+          </p>
+          <ul class="feature-list">
+            <li><code>cherry doctor</code> for a quick answer</li>
+            <li><code>CODE_OF_CONDUCT.md</code> for how we treat each other</li>
+            <li><a href="https://github.com/floatingskies/cerasus/issues" target="_blank" rel="noopener noreferrer">Issues and pull requests</a></li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
     <section class="shell band" id="download">
       <h2>Download</h2>
       <p class="lead">
