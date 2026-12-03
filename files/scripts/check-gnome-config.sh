@@ -25,6 +25,7 @@ WALLPAPER_DIR="${WALLPAPER_DIR:-/usr/share/backgrounds/floatblue}"
 BACKGROUNDS_XML="${BACKGROUNDS_XML:-/usr/share/gnome-background-properties/floatblue.xml}"
 PIXMAP="${PIXMAP:-/usr/share/pixmaps/floatblue.png}"
 ASCII_ART="${ASCII_ART:-/usr/share/floatblue/ascii.txt}"
+ANSI_LOGO="${ANSI_LOGO:-/usr/share/floatblue/logo.ansi}"
 KEYBINDS_FILE="${KEYBINDS_FILE:-/usr/share/floatblue/keybinds.txt}"
 APP="${APP:-/usr/bin/floatblue-material}"
 CENTRE="${CENTRE:-/usr/bin/floatblue-control-centre}"
@@ -211,6 +212,13 @@ fi
 # fastfetch prints this file as the card, so it has to look like the mark.
 if [[ -s "$ASCII_ART" ]] && ! grep -q . "$ASCII_ART"; then
     fail "$ASCII_ART has no art in it"
+fi
+# The card fastfetch actually prints is the coloured one, read as raw text: a
+# file without 24-bit colour sequences would show the mark flat, or not at all.
+if [[ ! -s "$ANSI_LOGO" ]]; then
+    fail "$ANSI_LOGO is missing or empty; the terminal card would be blank"
+elif ! grep -q $'\x1b\[38;2;' "$ANSI_LOGO"; then
+    fail "$ANSI_LOGO has no 24-bit colour; regenerate it with render-floatblue-art.py"
 fi
 # `floatblue shortcuts` pages this file; an empty one is a blank help screen.
 if [[ ! -s "$KEYBINDS_FILE" ]]; then

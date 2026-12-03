@@ -116,22 +116,41 @@ def braille_art(columns: int = 26, rows: int = 11) -> str:
 
 
 def ansi_art(columns: int = 26, rows: int = 12) -> str:
-    """The logo as coloured half blocks: the card is the real artwork."""
+    """The logo as coloured half blocks, drawn on the terminal's own background.
+
+    The mark is transparent around the roundel, so a pixel that is transparent
+    becomes no escape sequence at all and the terminal's background shows
+    through: the card is the blue artwork, not a dark rectangle. A cell uses
+    the upper half block with the top pixel as the foreground and the bottom
+    pixel as the background, which is how a 24-bit colour terminal doubles its
+    vertical resolution.
+    """
     width, height = columns, rows * 2
-    data = run(str(SOURCE), "-resize", f"{width}x{height}!", "-background",
-               "#0b1220", "-alpha", "remove", "-alpha", "off", "-depth", "8",
-               "rgb:-", stdout=True)
+    data = run(str(SOURCE), "-resize", f"{width}x{height}!", "-depth", "8",
+               "rgba:-", stdout=True)
     lines = []
     for row in range(rows):
         parts = []
+        coloured = False
         for column in range(width):
-            top = (row * 2 * width + column) * 3
-            bottom = ((row * 2 + 1) * width + column) * 3
-            parts.append(
-                "\x1b[38;2;%d;%d;%dm\x1b[48;2;%d;%d;%dm\u2580"
-                % (*data[top:top + 3], *data[bottom:bottom + 3])
-            )
-        lines.append("".join(parts) + "\x1b[0m")
+            top = (row * 2 * width + column) * 4
+            bottom = ((row * 2 + 1) * width + column) * 4
+            top_rgb, top_alpha = data[top:top + 3], data[top + 3]
+            bottom_rgb, bottom_alpha = data[bottom:bottom + 3], data[bottom + 3]
+            top_on, bottom_on = top_alpha > 32, bottom_alpha > 32
+            if top_on and bottom_on:
+                parts.append("\x1b[38;2;%d;%d;%dm\x1b[48;2;%d;%d;%dm\u2580"
+                             % (*top_rgb, *bottom_rgb))
+            elif top_on:
+                parts.append("\x1b[39m\x1b[38;2;%d;%d;%dm\u2580" % (*top_rgb,))
+            elif bottom_on:
+                parts.append("\x1b[39m\x1b[38;2;%d;%d;%dm\u2584" % (*bottom_rgb,))
+            else:
+                parts.append(" ")
+                continue
+            coloured = True
+        line = "".join(parts).rstrip()
+        lines.append(line + "\x1b[0m" if coloured else line)
     return "\n".join(lines) + "\n"
 
 
