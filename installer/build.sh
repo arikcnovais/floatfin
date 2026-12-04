@@ -14,6 +14,12 @@ ISO_LABEL=${ISO_LABEL:-Floatblue-Live}
 # Create the directory that /root is symlinked to
 mkdir -p "$(realpath /root)"
 
+# The payload image ships no /var/tmp (a booted system has a tmpfs there, and
+# this script replaces it below). containers/storage still wants a scratch
+# directory there, so the inner `podman pull` fails with "stat /var/tmp: no such
+# file or directory" without this line.
+mkdir -p /var/tmp
+
 # bwrap tries to write /proc/sys/user/max_user_namespaces which is mounted as ro
 # so we need to remount it as rw
 mount -o remount,rw /proc/sys
