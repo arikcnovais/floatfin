@@ -116,7 +116,7 @@ for file in "$GTK3_FILE" "$GTK4_FILE"; do
     set_ini_key "$file" gtk-application-prefer-dark-theme 1
 done
 
-# Record what the desktop uses, for the floatblue command and the GTK4 app.
+# Record what the desktop uses, for the yogurt command and the GTK4 app.
 mkdir -p "$(dirname "$THEME_FILE")"
 {
     printf '# Written by set-default-theme.sh; what the desktop uses.\n'

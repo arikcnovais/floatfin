@@ -32,10 +32,15 @@ NEWS="${NEWS:-/usr/bin/floatblue-news}"
 TOUR="${TOUR:-/usr/bin/floatblue-tour}"
 CALCULATOR="${CALCULATOR:-/usr/bin/floatblue-calculator}"
 CLOCKS="${CLOCKS:-/usr/bin/floatblue-clocks}"
+CALENDAR="${CALENDAR:-/usr/bin/floatblue-calendar}"
 NOTES="${NOTES:-/usr/bin/floatblue-notes}"
 WEBAPPS="${WEBAPPS:-/usr/bin/floatblue-webapps}"
 WEBAPP_LAUNCH="${WEBAPP_LAUNCH:-/usr/libexec/floatblue/webapp-launch}"
 CLI="${CLI:-/usr/bin/floatblue}"
+# The CLI is yogurt; /usr/bin/floatblue is the shim that keeps the old name
+# working. Both have to be there, or a script written either side of the split
+# fails.
+YOGURT="${YOGURT:-/usr/bin/yogurt}"
 EGO="${EGO:-/usr/bin/ego}"
 EPRO="${EPRO:-/usr/bin/epro}"
 KITS="${KITS:-/usr/share/floatblue/kits.tsv}"
@@ -74,7 +79,7 @@ for colour in Blue Cyan Green Orange Red Teal Violet Yellow; do
         || fail "$THEMES_DIR/Flat-Remix-GTK-$colour-Dark is missing; the colour picker would break"
 done
 # Flat Remix keeps the shell sheet separate from the GTK accent, so both modes
-# are checked: floatblue theme mode switches between them.
+# are checked: yogurt theme mode switches between them.
 for shell in Flat-Remix-Dark Flat-Remix-Light; do
     [[ -r "$THEMES_DIR/$shell/gnome-shell/gnome-shell.css" ]] \
         || fail "$THEMES_DIR/$shell/gnome-shell/gnome-shell.css is missing; the shell would fall back"
@@ -117,7 +122,7 @@ done
 # The GTK4 app and the command
 
 for file in "$APP" "$CENTRE" "$NEWS" "$TOUR" "$CALCULATOR" "$CLOCKS" \
-    "$NOTES" "$WEBAPPS" "$CLI" "$EGO" "$EPRO" \
+    "$CALENDAR" "$NOTES" "$WEBAPPS" "$CLI" "$YOGURT" "$EGO" "$EPRO" \
     "$GDM_HELPER" "$GDM_THEME" "$WEBAPP_LAUNCH" \
     "$LIBEXEC_DIR/theme-setup" "$LIBEXEC_DIR/set-default-shell" \
     "$LIBEXEC_DIR/session-refresh" "$LIBEXEC_DIR/waydroid-setup" \
@@ -225,7 +230,7 @@ if [[ ! -s "$ANSI_LOGO" ]]; then
 elif ! grep -q $'\x1b\[38;2;' "$ANSI_LOGO"; then
     fail "$ANSI_LOGO has no 24-bit colour; regenerate it with render-floatblue-art.py"
 fi
-# `floatblue shortcuts` pages this file; an empty one is a blank help screen.
+# `yogurt shortcuts` pages this file; an empty one is a blank help screen.
 if [[ ! -s "$KEYBINDS_FILE" ]]; then
     fail "$KEYBINDS_FILE is missing or empty"
 elif ! grep -q 'Super' "$KEYBINDS_FILE"; then
@@ -286,19 +291,19 @@ for family in Inter "JetBrains Mono"; do
 done
 
 for file in "$APP" "$CENTRE" "$NEWS" "$TOUR" "$CALCULATOR" "$CLOCKS" \
-    "$NOTES" "$WEBAPPS" "${I18N_FILE:-/usr/share/floatblue/i18n.py}" \
+    "$CALENDAR" "$NOTES" "$WEBAPPS" "${I18N_FILE:-/usr/share/floatblue/i18n.py}" \
     /usr/share/floatblue/i18n_extra.py /usr/share/floatblue/i18n_extra_ru_uk.py \
     /usr/share/floatblue/i18n_extra_dialogs.py \
     /usr/share/floatblue/i18n_extra_dialogs_ru_uk.py; do
     [[ -x "$file" ]] || continue
     python3 -m py_compile "$file" || fail "$file does not compile"
 done
-for file in "$CLI" "$EGO" "$EPRO"; do
+for file in "$CLI" "$YOGURT" "$EGO" "$EPRO"; do
     [[ -x "$file" ]] || continue
     bash -n "$file" || fail "$file does not parse"
 done
 
-# The kit list is what `floatblue kits` reads, and a line that is not three
+# The kit list is what `yogurt kits` reads, and a line that is not three
 # columns would quietly disappear from it.
 if [[ -r "$KITS" ]]; then
     awk -F'\t' '!/^#/ && NF && NF != 3 { exit 1 }' "$KITS" \

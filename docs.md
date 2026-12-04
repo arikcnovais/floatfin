@@ -24,7 +24,7 @@ This is a personal project, not an official Fedora or Universal Blue image.
 - [The Floatblue apps](#the-floatblue-apps)
 - [Web apps](#web-apps)
 - [The Control Centre, news and the offline guide](#the-control-centre-news-and-the-offline-guide)
-- [The floatblue command](#the-floatblue-command)
+- [The yogurt command](#the-yogurt-command)
 - [Applications](#applications)
 - [Gaming and retrogaming](#gaming-and-retrogaming)
 - [Android apps (Waydroid)](#android-apps-waydroid)
@@ -192,7 +192,7 @@ closed, so it opens once per account and never on a later login. To see it
 again, use **Launch the tour again** in the Control Centre, or:
 
 ```bash
-floatblue tour            # open it now
+yogurt tour            # open it now
 floatblue-tour --reset    # open it at the next login too
 ```
 
@@ -263,7 +263,7 @@ Everything is a normal GNOME setting: **Settings**, **Refine** and
 
 ### Light, dark and auto
 
-`floatblue appearance mode dark`, `light` or `toggle` switches the colour scheme.
+`yogurt appearance mode dark`, `light` or `toggle` switches the colour scheme.
 `auto` follows whatever the system reports. The theme is designed dark-first,
 but includes full light stylesheets.
 
@@ -297,7 +297,7 @@ the command, so they are easy to remember and cannot collide with a package:
 ### Keybindings
 
 `/usr/share/floatblue/keybinds.txt` lists the shortcuts worth knowing, including
-the floatblue commands, the daily shell helpers and the gaming launch options.
+the yogurt commands, the daily shell helpers and the gaming launch options.
 GNOME's own shortcuts are unchanged.
 
 ## Colours and theming
@@ -320,15 +320,15 @@ the package fallback.
 
 Flat Remix also ships the sheet libadwaita apps read, as
 `libadwaita/gtk.css` with its assets beside it. That is the file `theme-setup`
-and `floatblue theme flatpak` link into `~/.config/gtk-4.0`, the only place
+and `yogurt theme flatpak` link into `~/.config/gtk-4.0`, the only place
 libadwaita looks; `gtk-4.0/gtk.css` is used only for a theme that has no
 libadwaita folder.
 
 ### Choose a colour
 
 ```bash
-floatblue theme color                # list the eight colours
-floatblue theme color teal           # apply one
+yogurt theme color                # list the eight colours
+yogurt theme color teal           # apply one
 ```
 
 Blue, Cyan, Green, Orange, Red, Teal, Violet and Yellow, each a
@@ -339,18 +339,18 @@ stylesheet once per session.
 ### Light or dark
 
 ```bash
-floatblue theme mode dark            # dark, light or auto
+yogurt theme mode dark            # dark, light or auto
 ```
 
 The mode picks the dark or the light sheet of the same colour, and the shell
 follows it through `Flat-Remix-Dark`/`Flat-Remix-Light`. `auto` follows the
-system's day/night switch; `floatblue theme shell auto` is the default, so the
+system's day/night switch; `yogurt theme shell auto` is the default, so the
 shell and the apps always agree.
 
 ### Apply it again
 
 ```bash
-floatblue theme apply
+yogurt theme apply
 ```
 
 Useful after changing GTK defaults by hand: it reads the colour and the mode
@@ -360,14 +360,14 @@ from `~/.config/floatblue/settings.conf` and writes both themes again.
 
 GNOME's User Themes extension loads one stylesheet per session, so the panel
 cannot follow light and dark on its own the way GTK apps do. Floatblue ships
-Flat Remix's sheet in both variants, and `floatblue theme mode` switches them:
+Flat Remix's sheet in both variants, and `yogurt theme mode` switches them:
 
 ```bash
-floatblue theme shell                       # list the installed shell themes
-floatblue theme shell Flat-Remix-Dark       # the dark sheet
-floatblue theme shell Flat-Remix-Light      # the light sheet
-floatblue theme shell auto                  # follow the app mode
-floatblue theme shell default               # the shell's own stylesheet
+yogurt theme shell                       # list the installed shell themes
+yogurt theme shell Flat-Remix-Dark       # the dark sheet
+yogurt theme shell Flat-Remix-Light      # the light sheet
+yogurt theme shell auto                  # follow the app mode
+yogurt theme shell default               # the shell's own stylesheet
 ```
 
 One stylesheet per session also means a named sheet holds until you change it;
@@ -388,7 +388,7 @@ photographs and six pieces of Kali's own art, listed for the Background picker b
 The photographs come from Wikimedia Commons under their own licences, which are
 listed with the photographer and the file page in [Credits](#credits). The
 default is `brazil-lencois-maranhenses-day.jpg`; change it with
-`floatblue wallpaper set`, `next` or `random`, in Settings, or in **Floatblue
+`yogurt wallpaper set`, `next` or `random`, in Settings, or in **Floatblue
 Appearance**.
 
 ### Icons
@@ -462,9 +462,9 @@ window buttons together, for people who would rather the desktop looked like
 what they came from.
 
 ```bash
-floatblue appearance layout              # list them and say what is in use
-floatblue appearance layout macos        # apply one
-floatblue appearance layout reset        # back to the image default
+yogurt appearance layout              # list them and say what is in use
+yogurt appearance layout macos        # apply one
+yogurt appearance layout reset        # back to the image default
 ```
 
 | Layout | Dock | Window buttons |
@@ -534,7 +534,7 @@ address and optionally an icon name or image URL; it writes a desktop entry and
 a small config file, and the entry behaves like any other app.
 
 ```bash
-floatblue webapps        # the manager
+yogurt webapps        # the manager
 ```
 
 Where it opens depends on the browser: GNOME Web (`epiphany --application-mode`)
@@ -549,8 +549,8 @@ touched.
 ### Change the top bar
 
 ```bash
-floatblue appearance layout              # list the layouts
-floatblue appearance layout unified-pill
+yogurt appearance layout              # list the layouts
+yogurt appearance layout unified-pill
 ```
 
 The chosen layout is copied over `active-layout.css`, which the shell
@@ -578,8 +578,8 @@ Because that split is confusing, every command that touches the shell says so:
 - `floatblue` prints *Log out once to finish: …* after the change, and exits 0.
 - **Floatblue Appearance** shows the same sentence in a banner with a **Log out**
   button, and the Control Centre shows it too.
-- `floatblue session status` reports whether anything is waiting, and
-  `floatblue session reload` asks the shell to re-read the stylesheet in place.
+- `yogurt session status` reports whether anything is waiting, and
+  `yogurt session reload` asks the shell to re-read the stylesheet in place.
 - The mark lives in `~/.config/floatblue/settings.conf` and
   `floatblue-session-refresh` clears it at the next login, so the banner never
   nags about something already applied.
@@ -604,8 +604,8 @@ and points the `~/.config/gtk-4.0` links at that copy — a link to `/usr/share`
 would dangle in the sandbox. Icons need no copy: Flatpak already shows the
 host's `/usr/share/icons` at `/run/host/share/icons`.
 
-`floatblue theme flatpak` re-does the copy and the links by hand, and every colour
-or mode change repeats it automatically. `floatblue gdm` and the image defaults
+`yogurt theme flatpak` re-does the copy and the links by hand, and every colour
+or mode change repeats it automatically. `yogurt gdm` and the image defaults
 are unaffected; only Flatpak needed the home copy.
 
 There is deliberately no `GTK_THEME` environment override: it breaks apps that
@@ -670,16 +670,16 @@ read, and from the system dconf database `/etc/dconf/db/gdm` — not from your
 session. To put your wallpaper on the login screen:
 
 ```bash
-floatblue gdm apply     # asks for your password once
-floatblue gdm status    # what the login screen uses
-floatblue gdm reset     # back to the image default
+yogurt gdm apply     # asks for your password once
+yogurt gdm status    # what the login screen uses
+yogurt gdm reset     # back to the image default
 ```
 
 The helper copies the picture into `/var/lib/gdm/.local/share/backgrounds/`,
 fixes its owner and SELinux label, writes
 `/etc/dconf/db/gdm.d/99-floatblue-wallpaper` and recompiles the database with
 `dconf update`. That path needs no gdm session bus, which is why it works from
-a normal session. `floatblue gdm apply` reads the wallpaper from
+a normal session. `yogurt gdm apply` reads the wallpaper from
 `org.gnome.desktop.background picture-uri`, so it always matches what GNOME is
 showing now. The Control Centre has the same two buttons.
 
@@ -704,9 +704,9 @@ the cubes rather than on a photograph. The greeter's own widgets use Flat Remix 
 Inter. On a running system:
 
 ```bash
-floatblue gdm theme           # apply the theme and the default wallpaper
-floatblue gdm theme status    # what the greeter is using
-floatblue gdm theme reset     # the shell's own theme back
+yogurt gdm theme           # apply the theme and the default wallpaper
+yogurt gdm theme status    # what the greeter is using
+yogurt gdm theme reset     # the shell's own theme back
 ```
 
 The installer unpacks the bundle the installed shell shipped with, replaces its
@@ -723,7 +723,7 @@ carries the GLib tools the command uses, and it only rebuilds a file from
 content that is already there. On an immutable system, that is the whole point
 — there is no `dnf install` and no RPM Fusion step involved.
 
-A GNOME Shell update replaces the bundle, so re-run `floatblue gdm theme` after a
+A GNOME Shell update replaces the bundle, so re-run `yogurt gdm theme` after a
 major shell upgrade; it rebuilds from the theme and wallpaper already in the
 image.
 
@@ -741,37 +741,42 @@ sudo /usr/libexec/floatblue/gdm-wallpaper --dry-run
 It does not run on every wallpaper change: that would ask for a password each
 time. Apply it when you are happy with the wallpaper.
 
-## The floatblue command
+## The yogurt command
+
+`yogurt` is the CLI. It was called `floatblue` until the project was split into
+separate repositories; `/usr/bin/floatblue` is still installed as a shim that
+forwards to it, so older scripts and notes keep working, while new ones should
+say `yogurt`.
 
 ```text
-floatblue wallpaper list|current|set|next|random|default
-floatblue theme color [name]
-floatblue theme mode dark|light|auto
-floatblue theme apply
-floatblue theme shell [name]
-floatblue appearance show|mode|theme|icons|reset
-floatblue night on|off|toggle|set|show
-floatblue keyboard show|list|set|reset
-floatblue performance on|off|status
-floatblue appearance layout [gnome|macos|windows|tiling|android|reset]
-floatblue appearance fonts show|list|set <slot> <family> [size]|scale <factor>
-floatblue appearance accent show|apply|set <name|#RRGGBB>
-floatblue theme ensure
-floatblue notes
-floatblue calculator
-floatblue clocks
-floatblue webapps
-floatblue session status|reload|logout
-floatblue extensions list|enable|disable|toggle <name>
-floatblue waydroid status|setup|start|stop|ui|diagnose
-floatblue tour
-floatblue doctor
-floatblue diag [--stdout] [--output FILE]
-floatblue shortcuts [--search] [word]
-floatblue material
-floatblue centre
-floatblue news
-floatblue gdm apply
+yogurt wallpaper list|current|set|next|random|default
+yogurt theme color [name]
+yogurt theme mode dark|light|auto
+yogurt theme apply
+yogurt theme shell [name]
+yogurt appearance show|mode|theme|icons|reset
+yogurt night on|off|toggle|set|show
+yogurt keyboard show|list|set|reset
+yogurt performance on|off|status
+yogurt appearance layout [gnome|macos|windows|tiling|android|reset]
+yogurt appearance fonts show|list|set <slot> <family> [size]|scale <factor>
+yogurt appearance accent show|apply|set <name|#RRGGBB>
+yogurt theme ensure
+yogurt notes
+yogurt calculator
+yogurt clocks
+yogurt webapps
+yogurt session status|reload|logout
+yogurt extensions list|enable|disable|toggle <name>
+yogurt waydroid status|setup|start|stop|ui|diagnose
+yogurt tour
+yogurt doctor
+yogurt diag [--stdout] [--output FILE]
+yogurt shortcuts [--search] [word]
+yogurt material
+yogurt centre
+yogurt news
+yogurt gdm apply
 ```
 
 Wallpapers live in `/usr/share/backgrounds/floatblue`; `wallpaper set` accepts
@@ -779,11 +784,11 @@ any path. Add `--recolour` to change the picture and take its palette in one
 step, so the accent is never a leftover from the previous wallpaper:
 
 ```bash
-floatblue wallpaper set wallhaven-0q7jgl.jpg --recolour
+yogurt wallpaper set wallhaven-0q7jgl.jpg --recolour
 ```
 
 The colour is a choice of its own, so the wallpaper never changes it; a
-recolour with `floatblue wallpaper set --recolour` only makes sure the desktop
+recolour with `yogurt wallpaper set --recolour` only makes sure the desktop
 matches the colour already chosen. The default is
 `brazil-lencois-maranhenses-day.jpg`: the desktop and the lock screen start
 there, and `wallpaper default` returns to it after you have picked something
@@ -791,26 +796,26 @@ else. The login screen is the one exception: it starts on a darkened
 `kali-cubes.jpg`, because a full-bleed graphic sits behind the password field
 better than a photograph does. `wallpaper set` and `wallpaper next` change the
 desktop and the lock screen; the greeter follows only when you run
-`floatblue gdm apply`, and `floatblue gdm reset` puts it back on the cubes.
+`yogurt gdm apply`, and `yogurt gdm reset` puts it back on the cubes.
 Nothing is locked, so **Settings → Appearance** works exactly the same way. Night light
 is GNOME's own setting, so it also appears in **Settings → Displays**. Keyboard layouts use `gsettings` on
 `org.gnome.desktop.input-sources`, which is what GNOME Settings edits.
 
-`floatblue doctor` checks the GTK theme, its shell stylesheet, the colour, the
+`yogurt doctor` checks the GTK theme, its shell stylesheet, the colour, the
 GTK4 links, the shell, the extension count and the login-screen reminder, and
 exits non-zero if something is missing.
 
-`floatblue diag` is the read-only half of support: it writes a plain-text report
+`yogurt diag` is the read-only half of support: it writes a plain-text report
 with the image and kernel, bootc or rpm-ostree status, the desktop settings,
 the login screen, memory and disks, the graphics driver, failed services, the
-last critical journal lines, Flatpak and the `floatblue doctor` output. Nothing
+last critical journal lines, Flatpak and the `yogurt doctor` output. Nothing
 is changed, and the file lands in `~/floatblue-diag-<date>.txt` unless you pass
 `--output`. `--stdout` prints the report instead, for pasting it into a
 question or piping it to `less`. It does contain your host name and wallpaper
 path, so skim it before posting it publicly.
 
-`floatblue shortcuts` pages `/usr/share/floatblue/keybinds.txt`, GNOME's own
-shortcuts plus the Floatblue ones; `floatblue shortcuts lock` prints only the
+`yogurt shortcuts` pages `/usr/share/floatblue/keybinds.txt`, GNOME's own
+shortcuts plus the Floatblue ones; `yogurt shortcuts lock` prints only the
 lines that mention a word, and `--search` is the same thing.
 
 Settings live in `~/.config/floatblue/` (`settings.conf`, plus
@@ -876,7 +881,7 @@ GameMode, MangoHud and Gamescope are native packages, so they match the kernel
 and Mesa in the image. The launchers are Flatpaks, so a new Proton or emulator
 release does not wait for an image build.
 
-`floatblue doctor` reports which of the gaming tools and launchers are present,
+`yogurt doctor` reports which of the gaming tools and launchers are present,
 so a missing MangoHud is a line in a report rather than a launch option that
 silently does nothing.
 
@@ -887,10 +892,10 @@ the fiddly parts are the binder device, the container service and firewalld, and
 all three are handled for you.
 
 ```bash
-floatblue waydroid status    # container, binder, firewall and images
-floatblue waydroid setup     # the guided setup
-floatblue waydroid start     # start the session
-floatblue waydroid ui        # open the Android window
+yogurt waydroid status    # container, binder, firewall and images
+yogurt waydroid setup     # the guided setup
+yogurt waydroid start     # start the session
+yogurt waydroid ui        # open the Android window
 ```
 
 `setup` checks the parts that usually fail silently before it downloads
@@ -909,7 +914,7 @@ If Android starts but has no network, firewalld is the usual cause:
 
 ```bash
 sudo systemctl enable --now firewalld
-floatblue waydroid setup
+yogurt waydroid setup
 ```
 
 If the binder check fails, the kernel does not provide `binder_linux`; no
@@ -927,7 +932,7 @@ GNOME is comfortable on 4 GB with three additions, all in the image:
 - **Performance mode** turns off GNOME animations and Dash to Dock animations:
 
 ```bash
-floatblue performance on
+yogurt performance on
 ```
 
 The power profile switch in quick settings comes from Fedora's
@@ -983,18 +988,18 @@ Arch are for. Floatblue gives both a container through Distrobox instead of
 putting them in the image:
 
 ```bash
-floatblue box            # what exists, and how to make one
-floatblue box arch       # pacman, paru and yay for the AUR
-floatblue box gentoo     # emerge and portage
-floatblue box funtoo     # a Gentoo tree with Funtoo's ego and epro
-floatblue box enter arch # a shell in it
-floatblue box remove arch
+yogurt box            # what exists, and how to make one
+yogurt box arch       # pacman, paru and yay for the AUR
+yogurt box gentoo     # emerge and portage
+yogurt box funtoo     # a Gentoo tree with Funtoo's ego and epro
+yogurt box enter arch # a shell in it
+yogurt box remove arch
 ```
 
 A box shares your home directory, the display, the audio socket and the bus, so
 what you build inside it runs like any other program, and the image itself is
 untouched by the result. Arch arrives with `base-devel`, `paru` and `yay`; the
-first `floatblue box arch` downloads a few hundred megabytes. Gentoo's tree is not
+first `yogurt box arch` downloads a few hundred megabytes. Gentoo's tree is not
 synced when the box is created, so run `sudo emerge --sync` inside it once.
 
 Funtoo gets a box as well, but it is a Gentoo tree wearing Funtoo's tooling
@@ -1010,8 +1015,8 @@ you could say exactly what your system was made of. Floatblue is built the same
 way, one module at a time, and the list ships with it:
 
 ```bash
-floatblue kits            # the modules, in build order, with what each adds
-floatblue kits gaming     # the recipe behind one of them, and its source
+yogurt kits            # the modules, in build order, with what each adds
+yogurt kits gaming     # the recipe behind one of them, and its source
 cat /usr/share/floatblue/kits.tsv
 ```
 
@@ -1020,7 +1025,7 @@ command, and kept `epro` as the shortcut people typed most. Both names work
 here, aimed at the Gentoo tree in the Funtoo box:
 
 ```bash
-floatblue box funtoo      # Gentoo stage3, synced, with gentoolkit
+yogurt box funtoo      # Gentoo stage3, synced, with gentoolkit
  ego                    # the modules
  ego sync               # emerge --sync, inside the box
  ego profile list       # eselect profile, inside the box
@@ -1031,7 +1036,7 @@ epro show              # the same as ego profile show
 
 `ego sync`, `profile` and `query` need the box and will say so if it is
 missing; `ego kit` and `ego doc` work on their own. The box is labelled
-honestly where it matters (it is Gentoo, not Funtoo), and `floatblue funtoo`
+honestly where it matters (it is Gentoo, not Funtoo), and `yogurt funtoo`
 prints the story with the dates for anyone who wants that instead of the
 software.
 
@@ -1050,9 +1055,9 @@ Neither is locked: an `/etc` file with a later name still wins, and `floatblue
 tune` reports what is in effect and which file decided it.
 
 ```bash
-floatblue tune              # journal cap, timeouts, boot time, failed units
-floatblue tune slow         # the ten slowest units and the critical chain
-sudo floatblue tune reset   # remove the journal cap
+yogurt tune              # journal cap, timeouts, boot time, failed units
+yogurt tune slow         # the ten slowest units and the critical chain
+sudo yogurt tune reset   # remove the journal cap
 ```
 
 There are no systemd patches in the image, so nothing here fights an update and
@@ -1066,7 +1071,7 @@ maintainer does not have.
 
 - Read [CONTRIBUTING.md](CONTRIBUTING.md) for the build, the checks and the
   conventions.
-- Report a bug with `.github/ISSUE_TEMPLATE/bug_report.yml`; `floatblue diag
+- Report a bug with `.github/ISSUE_TEMPLATE/bug_report.yml`; `yogurt diag
   --stdout` produces the report it asks for, with paths and settings, and no
   files from your home.
 - Propose a change as a recipe edit under `recipes/features/` rather than a new
@@ -1092,9 +1097,9 @@ gnome-extensions enable user-theme@gnome-shell-extensions.gcampax.github.com
 gsettings get org.gnome.shell.extensions.user-theme name   # 'Flat-Remix-Dark'
 ```
 
-If the name is empty, the shell is using its own stylesheet: `floatblue theme
+If the name is empty, the shell is using its own stylesheet: `yogurt theme
 color teal` writes it again. To hold the panel on the other variant without
-changing the GTK theme, `floatblue theme shell Flat-Remix-Light` is enough.
+changing the GTK theme, `yogurt theme shell Flat-Remix-Light` is enough.
 
 ### A GTK app looks like Adwaita
 
@@ -1115,8 +1120,8 @@ A Flatpak also needs the read-only grants; re-run
 The Flat Remix themes may be missing, or the shell theme name may be empty:
 
 ```bash
-floatblue doctor
-floatblue theme color           # the current colour, and the eight to choose from
+yogurt doctor
+yogurt theme color           # the current colour, and the eight to choose from
 ```
 
 If `doctor` says the GTK theme is not installed, the image is incomplete; the
@@ -1125,7 +1130,7 @@ themes come from `files/scripts/install-flat-remix-themes.sh` at build time.
 ### Secondary text is hard to read
 
 Every Flat Remix colour is a fixed palette, so this is a theme rather than a
-palette problem: try another colour, or the light sheet with `floatblue theme mode
+palette problem: try another colour, or the light sheet with `yogurt theme mode
 light`.
 
 ### Night light does nothing
@@ -1133,7 +1138,7 @@ light`.
 It is GNOME's own setting. Check it in **Settings → Displays → Night Light**, or:
 
 ```bash
-floatblue night show
+yogurt night show
 ```
 
 ### No dock
@@ -1147,7 +1152,7 @@ gnome-extensions enable dash-to-dock@micxgx.gmail.com
 ### Reset an appearance setting
 
 ```bash
-floatblue appearance reset
+yogurt appearance reset
 gsettings reset-recursively org.gnome.desktop.interface
 ```
 
@@ -1173,9 +1178,9 @@ Waydroid needs `waydroid0` in the trusted zone, and firewalld has to be running
 when the container starts:
 
 ```bash
-floatblue waydroid status
+yogurt waydroid status
 sudo firewall-cmd --zone=trusted --query-interface=waydroid0
-floatblue waydroid setup     # re-applies the zone, masquerade and forwarding
+yogurt waydroid setup     # re-applies the zone, masquerade and forwarding
 ```
 
 ### A web app does not open
@@ -1223,7 +1228,7 @@ journalctl -u earlyoom -b
 ```bash
 journalctl -b -p err            # this boot's errors
 journalctl --user -u floatblue-theme-setup -b
-floatblue diag                  # a support report to attach to a question
+yogurt diag                  # a support report to attach to a question
 ```
 
 ## Building the image
@@ -1284,14 +1289,14 @@ files/
   system/                 everything copied into the image:
     etc/dconf             Flat Remix theme and icons, dock and extension defaults
     etc/systemd           zram
-    usr/bin/floatblue                 the command
+    usr/bin/yogurt                 the command
     etc/xdg/autostart      the one-time welcome tour
     usr/bin/floatblue-material        the GTK4 appearance app
     usr/bin/floatblue-control-centre  system, updates, firewall, help
     usr/bin/floatblue-news            release notes and the login notice
     usr/bin/floatblue-tour            the first-run setup wizard
-    usr/libexec/floatblue  first-login setup, session refresh, Waydroid helper
-    usr/share/floatblue              ascii art, shortcuts, Brewfile, news, help
+    usr/libexec/yogurt  first-login setup, session refresh, Waydroid helper
+    usr/share/yogurt              ascii art, shortcuts, Brewfile, news, help
     usr/share/themes/Flat-Remix-Dark the shell sheet, fetched at build time (and -Light)
 installer/                live ISO payload
 .github/workflows/        daily builds, ISO builds, validation
