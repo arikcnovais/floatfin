@@ -9,11 +9,14 @@ set -euo pipefail
 # Shell sheet is Flat Remix's own Flat-Remix-Dark/Light (it has no colour of its
 # own by design), and the icon theme follows light and dark.
 #
-# Two of the three are ready to copy. flat-remix-gtk publishes the sources and
-# no built themes, so this script renders them here: sassc compiles the sheets
-# and inkscape draws the widgets and asset PNGs. On an 8-core machine that is
-# a few minutes; the toolchain is installed for this step only and removed
-# again, so the image does not carry a vector editor.
+# All three archives already contain the built themes: flat-remix-gtk commits
+# its themes/ tree (GTK2, GTK3, GTK4 and libadwaita) alongside the sources, and
+# flat-remix-gnome and flat-remix ship their sheets and icon sets ready to copy.
+# Nothing here compiles SCSS or draws assets, so the build needs sassc,
+# inkscape, optipng and make no more than it needs a browser. GNOME-Look and
+# Pling are not used: their download links carry a per-upload id and sit behind
+# a bot challenge, so they cannot be pinned or fetched unattended. The commit
+# SHA is the pin, and codeload serves it.
 #
 # A failed download is a warning: the desktop falls back to Papirus and then to
 # Adwaita instead of losing the build.
@@ -28,14 +31,7 @@ ICONS_DIR="${ICONS_DIR:-/usr/share/icons}"
 WORK_DIR="${WORK_DIR:-$(mktemp -d)}"
 COLOURS="${COLOURS:-blue cyan green orange red teal violet yellow}"
 
-# Packages this script installs itself and takes back out at the end.
-BUILD_TOOLS=(make inkscape optipng)
-INSTALLED_TOOLS=()
-
 cleanup() {
-    if (( ${#INSTALLED_TOOLS[@]} )); then
-        dnf -y remove -q "${INSTALLED_TOOLS[@]}" >/dev/null 2>&1 || true
-    fi
     [[ -n "${KEEP_WORK_DIR:-}" ]] || rm -rf "$WORK_DIR"
 }
 trap cleanup EXIT
@@ -64,52 +60,24 @@ capitalise() {
     printf '%s%s\n' "$(printf '%s' "${value:0:1}" | tr '[:lower:]' '[:upper:]')" "${value:1}"
 }
 
-# ensure_build_tools: the GTK build needs make, sassc, inkscape and optipng.
-# sassc comes from the recipe; the other three are installed here and removed
-# by cleanup().
-ensure_build_tools() {
-    local tool missing=()
-    for tool in "${BUILD_TOOLS[@]}"; do
-        command -v "$tool" >/dev/null 2>&1 || missing+=("$tool")
-    done
-    (( ${#missing[@]} )) || return 0
-
-    if ! dnf -y -q --setopt=install_weak_deps=False install "${missing[@]}" >/dev/null 2>&1; then
-        warn "could not install ${missing[*]}; the GTK themes cannot be built"
-        return 1
-    fi
-    INSTALLED_TOOLS+=("${missing[@]}")
-    return 0
-}
-
 install -d -m 755 "$THEMES_DIR" "$ICONS_DIR"
 
-# GTK: the eight colours, dark and light each. The archive carries the sources
-# and a Makefile; the themes only exist after they are rendered.
+# GTK: the eight colours, dark and light each, taken from the repository's own
+# themes/ tree. gtk-dark.css is a symlink inside the theme and cp -a keeps it.
 gtk_installed=0
 if fetch flat-remix-gtk "$GTK_SHA" "$WORK_DIR/gtk.tar.gz"; then
     mkdir -p "$WORK_DIR/gtk"
     if tar -xzf "$WORK_DIR/gtk.tar.gz" -C "$WORK_DIR/gtk" --strip-components=1; then
-        titles=""
         for colour in $COLOURS; do
-            titles+="$(capitalise "$colour") "
-        done
-
-        if ensure_build_tools \
-            && make -C "$WORK_DIR/gtk/src" build COLOR_VARIANTS="$titles" >/dev/null 2>&1; then
-            for colour in $COLOURS; do
-                for mode in Light Dark; do
-                    name="Flat-Remix-GTK-$(capitalise "$colour")-$mode"
-                    source="$WORK_DIR/gtk/themes/$name"
-                    [[ -d "$source" ]] || continue
-                    rm -rf "${THEMES_DIR:?}/$name"
-                    cp -a "$source" "$THEMES_DIR/$name"
-                    gtk_installed=$((gtk_installed + 1))
-                done
+            for mode in Light Dark; do
+                name="Flat-Remix-GTK-$(capitalise "$colour")-$mode"
+                source="$WORK_DIR/gtk/themes/$name"
+                [[ -d "$source" ]] || continue
+                rm -rf "${THEMES_DIR:?}/$name"
+                cp -a "$source" "$THEMES_DIR/$name"
+                gtk_installed=$((gtk_installed + 1))
             done
-        else
-            warn "the Flat Remix GTK themes could not be built"
-        fi
+        done
     else
         warn "the Flat Remix GTK archive could not be unpacked"
     fi
