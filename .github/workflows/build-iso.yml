@@ -204,12 +204,7 @@ jobs:
           echo "error: could not upload the ISO to release $tag" >&2
           exit 1
 
-      - name: Keep the ISO as a job artifact as well
-        uses: actions/upload-artifact@v7
-        with:
-          name: ${{ steps.name.outputs.iso }}
-          path: ${{ github.workspace }}/upload
-          if-no-files-found: error
-          retention-days: 7
-          compression-level: 0
-          overwrite: true
+# The release is the delivery now, so nothing is uploaded as a job artifact:
+# a three-gigabyte artifact would expire in a week, count against the storage
+# quota and, on the large runs, fail the job after the release had already been
+# published.
