@@ -5,6 +5,10 @@ Plain `.md` files in one folder, a sidebar to move between them, and a preview
 that renders as you type. Nothing is stored in a database and nothing is
 exported through a service: the folder is the notebook, so `grep`, Git or a
 sync tool work on it directly.
+
+What a notebook needs beyond that is here too: rename without leaving the app,
+sort by date or title, a word count while you write, Save a copy, and the
+shortcuts every editor has.
 """
 
 from __future__ import annotations
@@ -109,6 +113,7 @@ class Window(Adw.ApplicationWindow):
         self.current: Path | None = None
         self._save_source = 0
         self._loading = False
+        self.sort_mode = "recent"
 
         self.toast_overlay = Adw.ToastOverlay()
         self.set_content(self.toast_overlay)
@@ -128,6 +133,34 @@ class Window(Adw.ApplicationWindow):
         delete.set_tooltip_text("Move this note to the trash")
         delete.connect("clicked", self._on_delete)
         header.pack_end(delete)
+
+        export = Gtk.Button(icon_name="document-save-symbolic")
+        export.add_css_class("flat")
+        export.set_tooltip_text("Save a copy…")
+        export.connect("clicked", self._on_export)
+        header.pack_end(export)
+
+        rename = Gtk.Button(icon_name="document-edit-symbolic")
+        rename.add_css_class("flat")
+        rename.set_tooltip_text("Rename this note")
+        rename.connect("clicked", self._on_rename)
+        header.pack_end(rename)
+
+        sort = Gtk.MenuButton(icon_name="view-sort-descending-symbolic")
+        sort.add_css_class("flat")
+        sort.set_tooltip_text("Sort the notes")
+        sort_menu = Gio.Menu()
+        sort_menu.append("Recently edited", "win.sort-recent")
+        sort_menu.append("Title", "win.sort-title")
+        sort.set_menu_model(sort_menu)
+        header.pack_start(sort)
+
+        for action_name, mode in (("sort-recent", "recent"), ("sort-title", "title")):
+            action = Gio.SimpleAction.new(action_name, None)
+            action.connect("activate", self._set_sort, mode)
+            self.add_action(action)
+
+        self._install_shortcuts()
 
         self.split = Gtk.Paned(orientation=Gtk.Orientation.HORIZONTAL, position=240)
         self.split.set_vexpand(True)
@@ -159,9 +192,9 @@ class Window(Adw.ApplicationWindow):
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
         box.add_css_class("navigation-sidebar")
 
-        search = Gtk.SearchEntry(placeholder_text="Search notes", margin_top=6)
-        search.connect("search-changed", lambda entry: self._reload_list(entry.get_text()))
-        box.append(search)
+        self.search = Gtk.SearchEntry(placeholder_text="Search notes", margin_top=6)
+        self.search.connect("search-changed", lambda entry: self._reload_list(entry.get_text()))
+        box.append(self.search)
 
         scroll = Gtk.ScrolledWindow(vexpand=True)
         self.listbox = Gtk.ListBox(selection_mode=Gtk.SelectionMode.SINGLE)
@@ -206,6 +239,11 @@ class Window(Adw.ApplicationWindow):
         source_scroll.set_child(self.source)
         self.paned.set_start_child(source_scroll)
 
+        self.status = Gtk.Label(xalign=0, margin_start=12, margin_end=12,
+                                margin_top=4, margin_bottom=4)
+        self.status.add_css_class("dim-label")
+        self.status.add_css_class("caption")
+
         preview_scroll = Gtk.ScrolledWindow(vexpand=True)
         self.preview = Gtk.TextView(
             editable=False,
@@ -219,17 +257,28 @@ class Window(Adw.ApplicationWindow):
         preview_scroll.set_child(self.preview)
         self.paned.set_end_child(preview_scroll)
 
-        self.content_stack.add_named(self.paned, "note")
+        editor = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        editor.append(self.paned)
+        editor.append(Gtk.Separator())
+        editor.append(self.status)
+
+        self.content_stack.add_named(editor, "note")
         return self.content_stack
 
     # Notes
 
     def _notes(self, query: str = "") -> list[Path]:
-        files = sorted(
-            self.folder.glob("*.md"),
-            key=lambda item: item.stat().st_mtime,
-            reverse=True,
-        )
+        if self.sort_mode == "title":
+            files = sorted(
+                self.folder.glob("*.md"),
+                key=lambda item: item.stem.replace("-", " ").lower(),
+            )
+        else:
+            files = sorted(
+                self.folder.glob("*.md"),
+                key=lambda item: item.stat().st_mtime,
+                reverse=True,
+            )
         needle = query.strip().lower()
         if not needle:
             return files
@@ -264,6 +313,11 @@ class Window(Adw.ApplicationWindow):
             row.set_child(box)
             row.path = path  # type: ignore[attr-defined]
             self.listbox.append(row)
+
+        # A search or a new sort replaces every row, and with them the
+        # selection, so the note being edited is put back under the cursor.
+        if self.current is not None:
+            self._select_path(self.current)
 
     @staticmethod
     def _first_line(path: Path) -> str:
@@ -333,6 +387,10 @@ class Window(Adw.ApplicationWindow):
     def _refresh_preview(self) -> None:
         buffer = self.source.get_buffer()
         text = buffer.get_text(buffer.get_start_iter(), buffer.get_end_iter(), False)
+        words = len(text.split())
+        self.status.set_text(
+            f"{words} {'word' if words == 1 else 'words'} · {len(text)} characters"
+        )
         markup = render_markdown(text)
         preview = self.preview.get_buffer()
         preview.set_text("")
@@ -398,6 +456,138 @@ class Window(Adw.ApplicationWindow):
 
         dialog.connect("response", on_response)
         dialog.present()
+
+    # Rename, export, sort, shortcuts
+
+    def _select_path(self, path: Path) -> None:
+        for index in range(0, 1000):
+            row = self.listbox.get_row_at_index(index)
+            if row is None:
+                break
+            if getattr(row, "path", None) == path:
+                self.listbox.select_row(row)
+                return
+
+    def _on_rename(self, _button: Gtk.Button | None = None) -> None:
+        if self.current is None:
+            return
+        dialog = Adw.MessageDialog(
+            transient_for=self,
+            heading="Rename this note",
+            body="The file is renamed in your notes folder; the text is untouched.",
+        )
+        entry = Gtk.Entry(text=self.current.stem.replace("-", " "), margin_top=6)
+        entry.set_activates_default(True)
+        dialog.set_extra_child(entry)
+        dialog.add_response("cancel", "Cancel")
+        dialog.add_response("rename", "Rename")
+        dialog.set_response_appearance("rename", Adw.ResponseAppearance.SUGGESTED)
+        dialog.set_default_response("rename")
+
+        def on_response(dialog: Adw.MessageDialog, response: str) -> None:
+            if response == "rename" and self.current is not None:
+                name = entry.get_text().strip()
+                if name:
+                    self._rename_current(name)
+            dialog.destroy()
+
+        dialog.connect("response", on_response)
+        dialog.present()
+        entry.grab_focus()
+
+    def _rename_current(self, name: str) -> None:
+        if self.current is None:
+            return
+        # Flush the pending autosave first: it writes to `self.current`, and the
+        # path is about to change under it.
+        if self._save_source:
+            GLib.source_remove(self._save_source)
+            self._save_source = 0
+        self._save()
+        target = self.folder / f"{slugify(name)}.md"
+        counter = 2
+        while target.exists() and target != self.current:
+            target = self.folder / f"{slugify(name)}-{counter}.md"
+            counter += 1
+        if target != self.current:
+            try:
+                self.current.rename(target)
+            except OSError as error:
+                self.toast_overlay.add_toast(Adw.Toast(title=str(error)))
+                return
+            self.current = target
+        self._reload_list(self.search.get_text())
+        self._select_path(target)
+        self.set_title(target.stem.replace("-", " "))
+        self.toast_overlay.add_toast(Adw.Toast(title=f"Renamed to {target.stem}"))
+
+    def _on_export(self, _button: Gtk.Button | None = None) -> None:
+        if self.current is None:
+            return
+        buffer = self.source.get_buffer()
+        text = buffer.get_text(buffer.get_start_iter(), buffer.get_end_iter(), False)
+        dialog = Gtk.FileDialog(title="Save a copy", initial_name=self.current.name)
+
+        def on_done(dialog: Gtk.FileDialog, result: Gio.AsyncResult) -> None:
+            try:
+                gfile = dialog.save_finish(result)
+            except GLib.Error:
+                return
+            if gfile is None:
+                return
+            target = Path(gfile.get_path())
+            try:
+                target.write_text(text, encoding="utf-8")
+            except OSError as error:
+                self.toast_overlay.add_toast(Adw.Toast(title=str(error)))
+                return
+            self.toast_overlay.add_toast(Adw.Toast(title=f"Saved {target.name}"))
+
+        dialog.save(self, None, on_done)
+
+    def _set_sort(self, _action: Gio.SimpleAction, _param: object, mode: str) -> None:
+        self.sort_mode = mode
+        self._reload_list(self.search.get_text())
+        if self.current is not None:
+            self._select_path(self.current)
+
+    def _install_shortcuts(self) -> None:
+        controller = Gtk.ShortcutController()
+        for trigger, callback in (
+            ("<Control>n", self._shortcut_new),
+            ("<Control>f", self._shortcut_search),
+            ("<Control>s", self._shortcut_save),
+            ("<Control>e", self._shortcut_export),
+            ("<Control>r", self._shortcut_rename),
+        ):
+            shortcut = Gtk.Shortcut(
+                trigger=Gtk.ShortcutTrigger.parse_string(trigger),
+                action=Gtk.CallbackAction.new(callback),
+            )
+            controller.add_shortcut(shortcut)
+        self.add_controller(controller)
+
+    def _shortcut_new(self, _widget: Gtk.Widget, _args: object) -> bool:
+        self._new_note(select=True)
+        return True
+
+    def _shortcut_search(self, _widget: Gtk.Widget, _args: object) -> bool:
+        self.search.grab_focus()
+        return True
+
+    def _shortcut_save(self, _widget: Gtk.Widget, _args: object) -> bool:
+        self._save()
+        if self.current is not None:
+            self.toast_overlay.add_toast(Adw.Toast(title="Saved"))
+        return True
+
+    def _shortcut_export(self, _widget: Gtk.Widget, _args: object) -> bool:
+        self._on_export()
+        return True
+
+    def _shortcut_rename(self, _widget: Gtk.Widget, _args: object) -> bool:
+        self._on_rename()
+        return True
 
 
 class Application(Adw.Application):

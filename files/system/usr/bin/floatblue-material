@@ -250,6 +250,7 @@ class Window(Adw.ApplicationWindow):
 
         self.wallpaper_values = wallpapers()
         self.families = font_families()
+        self._install_css()
 
         # A category sidebar, as in the other Floatblue apps.
         split = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL)
@@ -299,6 +300,19 @@ class Window(Adw.ApplicationWindow):
         self._sync_fonts()
         self._sync_pending()
 
+    def _install_css(self) -> None:
+        """Round the wallpaper thumbnails; libadwaita has no class for this."""
+        provider = Gtk.CssProvider()
+        try:
+            provider.load_from_data(b".wallpaper-thumb { border-radius: 8px; }")
+        except GLib.Error:
+            return
+        display = Gdk.Display.get_default()
+        if display is not None:
+            Gtk.StyleContext.add_provider_for_display(
+                display, provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
+            )
+
     # Pages and sidebar
 
     def _on_sidebar_selected(self, _listbox: Gtk.ListBox, row: Gtk.ListBoxRow | None) -> None:
@@ -321,6 +335,7 @@ class Window(Adw.ApplicationWindow):
         page.set_margin_bottom(24)
         page.add(self._layout_group())
         page.add(self._desktop_group())
+        page.add(self._display_group())
         return page
 
     def _fonts_page(self) -> Adw.PreferencesPage:
@@ -429,7 +444,111 @@ class Window(Adw.ApplicationWindow):
             self._on_wallpaper_and_colour,
         ))
 
+        if self.wallpaper_values:
+            grid = self._wallpaper_grid()
+            if grid is not None:
+                group.add(grid)
+
         return group
+
+    def _wallpaper_grid(self) -> Gtk.Widget | None:
+        """A wall of thumbnails: one click sets the picture."""
+        if not self.wallpaper_values:
+            return None
+        flow = Gtk.FlowBox(
+            selection_mode=Gtk.SelectionMode.NONE,
+            max_children_per_line=4,
+            min_children_per_line=2,
+            row_spacing=8,
+            column_spacing=8,
+            margin_top=8,
+            margin_bottom=8,
+            margin_start=8,
+            margin_end=8,
+            homogeneous=True,
+        )
+        for name in self.wallpaper_values[:24]:
+            path = WALLPAPER_DIR / name
+            button = Gtk.Button(tooltip_text=name)
+            button.add_css_class("flat")
+            picture = Gtk.Picture.new_for_filename(str(path))
+            picture.set_content_fit(Gtk.ContentFit.COVER)
+            picture.set_size_request(150, 84)
+            picture.set_can_shrink(True)
+            picture.add_css_class("wallpaper-thumb")
+            button.set_child(picture)
+            button.connect("clicked", self._on_wallpaper_thumb, name)
+            flow.append(button)
+        row = Adw.PreferencesRow(activatable=False)
+        row.set_child(flow)
+        return row
+
+    def _on_wallpaper_thumb(self, _button: Gtk.Button, name: str) -> None:
+        path = WALLPAPER_DIR / name
+        ok, output = run("wallpaper", "set", str(path))
+        if ok:
+            if name in self.wallpaper_values:
+                self.wallpaper_row.set_selected(self.wallpaper_values.index(name))
+            self.notify(_("Wallpaper: {value}").format(value=name))
+            self._refresh_preview()
+        else:
+            self.report(ok, output, "")
+
+    def _display_group(self) -> Adw.PreferencesGroup:
+        """Night light, the one display setting Appearance is expected to have."""
+        group = Adw.PreferencesGroup(
+            title="Display",
+            description="Warm colours after dark, straight from the settings "
+            "daemon, so the change also reaches the login screen's session.",
+        )
+        try:
+            settings = Gio.Settings.new("org.gnome.settings-daemon.plugins.color")
+        except (TypeError, GLib.Error):
+            group.add(action_row("Night light", "Not available on this system",
+                                 lambda *_args: None))
+            return group
+
+        self.colour_settings = settings
+        try:
+            enabled = settings.get_boolean("night-light-enabled")
+            automatic_state = settings.get_boolean("night-light-schedule-automatic")
+        except GLib.Error:
+            group.add(action_row("Night light", "Not available on this system",
+                                 lambda *_args: None))
+            return group
+
+        night = Adw.SwitchRow(
+            title="Night light",
+            subtitle="Shift the screen towards amber at night",
+        )
+        night.set_active(enabled)
+        night.connect("notify::active", self._on_night_light)
+        self.night_light = night
+        group.add(night)
+
+        automatic = Adw.SwitchRow(
+            title="Follow sunset",
+            subtitle="Turn on at sunset and off at sunrise instead of a fixed pair of times",
+        )
+        automatic.set_active(automatic_state)
+        automatic.connect("notify::active", self._on_night_light_automatic)
+        self.night_light_automatic = automatic
+        group.add(automatic)
+        return group
+
+    def _on_night_light(self, row: Adw.SwitchRow, _params: object) -> None:
+        try:
+            self.colour_settings.set_boolean("night-light-enabled", row.get_active())
+        except (TypeError, GLib.Error) as error:
+            self.notify(str(error))
+
+    def _on_night_light_automatic(self, row: Adw.SwitchRow, _params: object) -> None:
+        try:
+            self.colour_settings.set_boolean(
+                "night-light-schedule-automatic", row.get_active()
+            )
+        except (TypeError, GLib.Error) as error:
+            self.notify(str(error))
 
     def _layout_group(self) -> Adw.PreferencesGroup:
         group = Adw.PreferencesGroup(

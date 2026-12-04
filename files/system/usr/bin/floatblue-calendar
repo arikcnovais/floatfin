@@ -1,0 +1,463 @@
+#!/usr/bin/python3
+"""Floatblue Calendar: a month view with events, in one JSON file.
+
+GNOME Calendar is not installed (it would drag in evolution-data-server for a
+single local calendar), so this covers the everyday case: a month grid, the
+events of the selected day, adding and deleting them, and an `.ics` export for
+whatever calendar program the person actually uses.
+
+The store is `~/.local/share/floatblue/calendar.json`. It is plain JSON, so a
+backup, a `grep`, or a Git repository over the file all work.
+"""
+
+from __future__ import annotations
+
+import calendar
+import json
+import os
+import sys
+import uuid
+from datetime import date, datetime, timezone
+from pathlib import Path
+
+import gi
+
+gi.require_version("Gtk", "4.0")
+gi.require_version("Adw", "1")
+from gi.repository import Adw, Gio, GLib, Gtk, Pango  # noqa: E402
+
+SHARE = Path("/usr/share/floatblue")
+if not (SHARE / "i18n.py").is_file():
+    SHARE = Path(__file__).resolve().parent.parent / "share" / "floatblue"
+sys.path.insert(0, str(SHARE))
+from i18n import _  # noqa: E402
+
+APP_ID = "io.github.floatblue.Calendar"
+DATA_DIR = Path(GLib.get_user_data_dir()) / "floatblue"
+EVENTS_FILE = DATA_DIR / "calendar.json"
+WEEKDAYS = ("Mo", "Tu", "We", "Th", "Fr", "Sa", "Su")
+WEEKDAY_NAMES = (
+    "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday",
+)
+MONTHS = (
+    "January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December",
+)
+
+
+def load_events() -> list[dict]:
+    try:
+        data = json.loads(EVENTS_FILE.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return []
+    events = data.get("events") if isinstance(data, dict) else data
+    if not isinstance(events, list):
+        return []
+    clean = []
+    for item in events:
+        if not isinstance(item, dict):
+            continue
+        day = str(item.get("date") or "")
+        try:
+            datetime.strptime(day, "%Y-%m-%d")
+        except ValueError:
+            continue
+        clean.append({
+            "id": str(item.get("id") or uuid.uuid4().hex),
+            "date": day,
+            "time": str(item.get("time") or ""),
+            "title": str(item.get("title") or "Untitled"),
+            "note": str(item.get("note") or ""),
+        })
+    return clean
+
+
+def save_events(events: list[dict]) -> None:
+    try:
+        DATA_DIR.mkdir(parents=True, exist_ok=True)
+        EVENTS_FILE.write_text(
+            json.dumps({"events": events}, indent=2, ensure_ascii=False) + "\n",
+            encoding="utf-8",
+        )
+    except OSError:
+        pass
+
+
+class Window(Adw.ApplicationWindow):
+    def __init__(self, application: Adw.Application) -> None:
+        super().__init__(application=application, title=_("Calendar"))
+        self.set_icon_name(APP_ID)
+        self.set_default_size(980, 760)
+
+        self.events = load_events()
+        self.today = date.today()
+        self.visible = date(self.today.year, self.today.month, 1)
+        self.selected = self.today
+        self.day_buttons: dict[date, Gtk.Button] = {}
+
+        self.toast_overlay = Adw.ToastOverlay()
+        self.set_content(self.toast_overlay)
+
+        toolbar = Adw.ToolbarView()
+        self.toast_overlay.set_child(toolbar)
+
+        header = Adw.HeaderBar()
+        toolbar.add_top_bar(header)
+
+        self.title = Adw.WindowTitle(title="", subtitle="")
+        header.set_title_widget(self.title)
+
+        previous = Gtk.Button(icon_name="go-previous-symbolic")
+        previous.add_css_class("flat")
+        previous.set_tooltip_text("Previous month")
+        previous.connect("clicked", self._on_shift_month, -1)
+        header.pack_start(previous)
+
+        following = Gtk.Button(icon_name="go-next-symbolic")
+        following.add_css_class("flat")
+        following.set_tooltip_text("Next month")
+        following.connect("clicked", self._on_shift_month, 1)
+        header.pack_end(following)
+
+        today = Gtk.Button(label=_("Today"))
+        today.add_css_class("flat")
+        today.connect("clicked", self._on_today)
+        header.pack_start(today)
+
+        add = Gtk.Button(icon_name="list-add-symbolic")
+        add.add_css_class("suggested-action")
+        add.set_tooltip_text("New event (Ctrl+N)")
+        add.connect("clicked", self._on_add_event)
+        header.pack_end(add)
+
+        export = Gtk.Button(icon_name="document-save-symbolic")
+        export.add_css_class("flat")
+        export.set_tooltip_text("Export as .ics")
+        export.connect("clicked", self._on_export)
+        header.pack_end(export)
+
+        split = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL)
+        toolbar.set_content(split)
+
+        # Month grid
+        month_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, hexpand=True,
+                            vexpand=True, margin_top=6, margin_bottom=6,
+                            margin_start=6, margin_end=6)
+        self.grid = Gtk.Grid(row_spacing=4, column_spacing=4, hexpand=True,
+                             vexpand=True, row_homogeneous=True,
+                             column_homogeneous=True)
+        month_box.append(self.grid)
+        split.append(month_box)
+
+        # Day panel
+        side = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, width_request=300)
+        side.add_css_class("navigation-sidebar")
+        self.day_title = Gtk.Label(xalign=0, margin_top=12, margin_start=12,
+                                   margin_end=12)
+        self.day_title.add_css_class("title-3")
+        side.append(self.day_title)
+
+        self.day_list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE,
+                                    margin_top=6, margin_start=6, margin_end=6)
+        self.day_list.add_css_class("boxed-list")
+        self.day_list.set_valign(Gtk.Align.START)
+        side.append(self.day_list)
+
+        self.empty_label = Gtk.Label(label=_("Nothing on this day."), xalign=0,
+                                     wrap=True, margin_top=12, margin_start=12,
+                                     margin_end=12)
+        self.empty_label.add_css_class("dim-label")
+        side.append(self.empty_label)
+        side.append(Gtk.Box(vexpand=True))
+
+        add_here = Gtk.Button(label=_("New event on this day"),
+                              margin_bottom=12, margin_start=12, margin_end=12)
+        add_here.add_css_class("pill")
+        add_here.connect("clicked", self._on_add_event)
+        side.append(add_here)
+        split.append(side)
+
+        self._install_shortcuts()
+        self._rebuild()
+
+    # Rendering
+
+    def _events_on(self, day: date) -> list[dict]:
+        key = day.strftime("%Y-%m-%d")
+        matching = [event for event in self.events if event["date"] == key]
+        return sorted(matching, key=lambda item: (item["time"] or "99:99", item["title"].lower()))
+
+    def _all_day_marked(self) -> dict[date, bool]:
+        marked: dict[date, bool] = {}
+        for event in self.events:
+            try:
+                day = datetime.strptime(event["date"], "%Y-%m-%d").date()
+            except ValueError:
+                continue
+            marked[day] = True
+        return marked
+
+    def _rebuild(self) -> None:
+        self.title.set_title(f"{MONTHS[self.visible.month - 1]} {self.visible.year}")
+        is_this_month = (self.visible.year, self.visible.month) == (self.today.year, self.today.month)
+        self.title.set_subtitle(
+            f"Today is {self.today.strftime('%a %d %b %Y')}" if is_this_month
+            else f"{self.today.strftime('%a %d %b %Y')}"
+        )
+
+        while True:
+            child = self.grid.get_first_child()
+            if child is None:
+                break
+            self.grid.remove(child)
+        self.day_buttons.clear()
+
+        for column, name in enumerate(WEEKDAYS):
+            label = Gtk.Label(label=name)
+            label.add_css_class("dim-label")
+            label.add_css_class("caption")
+            self.grid.attach(label, column, 0, 1, 1)
+
+        marked = self._all_day_marked()
+        weeks = calendar.Calendar(firstweekday=0).monthdatescalendar(
+            self.visible.year, self.visible.month
+        )
+        for row, week in enumerate(weeks, start=1):
+            for column, day in enumerate(week):
+                self.grid.attach(self._day_button(day, marked.get(day, False)), column, row, 1, 1)
+
+        self._rebuild_day_panel()
+
+    def _day_button(self, day: date, has_events: bool) -> Gtk.Button:
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+        number = Gtk.Label(label=str(day.day), xalign=0.5)
+        box.append(number)
+        dot = Gtk.Label(label="•" if has_events else " ")
+        dot.add_css_class("accent")
+        dot.add_css_class("caption")
+        box.append(dot)
+
+        button = Gtk.Button(child=box)
+        button.add_css_class("flat")
+        button.set_hexpand(True)
+        button.set_vexpand(True)
+        if day.month != self.visible.month:
+            button.add_css_class("dim-label")
+        if day == self.today:
+            number.add_css_class("accent")
+            number.add_css_class("heading")
+        if day == self.selected:
+            button.add_css_class("suggested-action")
+        button.connect("clicked", self._on_day_clicked, day)
+        self.day_buttons[day] = button
+        return button
+
+    def _rebuild_day_panel(self) -> None:
+        # Spelled out from our own tables instead of strftime: the app does not
+        # set LC_TIME, and a locale change must not rename the month under the
+        # header that was just drawn from MONTHS.
+        self.day_title.set_text(
+            f"{WEEKDAY_NAMES[self.selected.weekday()]} "
+            f"{self.selected.day} {MONTHS[self.selected.month - 1]} {self.selected.year}"
+        )
+        while True:
+            row = self.day_list.get_row_at_index(0)
+            if row is None:
+                break
+            self.day_list.remove(row)
+
+        events = self._events_on(self.selected)
+        self.empty_label.set_visible(not events)
+        for event in events:
+            row = Adw.ActionRow(
+                title=event["title"],
+                subtitle=event["time"] or "All day",
+            )
+            delete = Gtk.Button(icon_name="user-trash-symbolic")
+            delete.add_css_class("flat")
+            delete.set_tooltip_text("Delete this event")
+            delete.connect("clicked", self._on_delete_event, event["id"])
+            row.add_suffix(delete)
+            self.day_list.append(row)
+
+    # Actions
+
+    def _on_day_clicked(self, _button: Gtk.Button, day: date) -> None:
+        self.selected = day
+        if day.month != self.visible.month:
+            self.visible = date(day.year, day.month, 1)
+            self._rebuild()
+            return
+        for other_day, button in self.day_buttons.items():
+            if other_day == day:
+                button.add_css_class("suggested-action")
+            elif other_day != self.today:
+                button.remove_css_class("suggested-action")
+        self._rebuild_day_panel()
+
+    def _on_shift_month(self, _button: Gtk.Button, delta: int) -> None:
+        month = self.visible.month - 1 + delta
+        year = self.visible.year + month // 12
+        month = month % 12 + 1
+        self.visible = date(year, month, 1)
+        self._rebuild()
+
+    def _on_today(self, _button: Gtk.Button | None = None) -> None:
+        self.today = date.today()
+        self.visible = date(self.today.year, self.today.month, 1)
+        self.selected = self.today
+        self._rebuild()
+
+    def _on_add_event(self, _button: Gtk.Button | None = None) -> None:
+        dialog = Adw.MessageDialog(
+            transient_for=self,
+            heading=_("New event"),
+            body=self.selected.strftime("%A %d %B %Y"),
+        )
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, margin_top=6)
+        title = Gtk.Entry(placeholder_text=_("What is it?"))
+        when = Gtk.Entry(placeholder_text=_("Time (HH:MM), empty for all day"))
+        box.append(title)
+        box.append(when)
+        dialog.set_extra_child(box)
+        dialog.add_response("cancel", _("Cancel"))
+        dialog.add_response("add", _("Add"))
+        dialog.set_response_appearance("add", Adw.ResponseAppearance.SUGGESTED)
+        dialog.set_default_response("add")
+
+        def on_response(dialog: Adw.MessageDialog, response: str) -> None:
+            if response == "add":
+                self._add_event(
+                    title.get_text().strip(),
+                    when.get_text().strip(),
+                )
+            dialog.destroy()
+
+        dialog.connect("response", on_response)
+        dialog.present()
+        title.grab_focus()
+
+    def _add_event(self, title: str, when: str) -> None:
+        if not title:
+            self.toast_overlay.add_toast(Adw.Toast(title=_("An event needs a title")))
+            return
+        time_text = ""
+        if when:
+            try:
+                time_text = datetime.strptime(when, "%H:%M").strftime("%H:%M")
+            except ValueError:
+                self.toast_overlay.add_toast(Adw.Toast(title=_("Use HH:MM for the time")))
+                return
+        self.events.append({
+            "id": uuid.uuid4().hex,
+            "date": self.selected.strftime("%Y-%m-%d"),
+            "time": time_text,
+            "title": title,
+            "note": "",
+        })
+        save_events(self.events)
+        self._rebuild()
+        self.toast_overlay.add_toast(Adw.Toast(title=f"{title} · {time_text or _('all day')}"))
+
+    def _on_delete_event(self, _button: Gtk.Button, event_id: str) -> None:
+        self.events = [event for event in self.events if event["id"] != event_id]
+        save_events(self.events)
+        self._rebuild()
+
+    def _on_export(self, _button: Gtk.Button) -> None:
+        dialog = Gtk.FileDialog(title=_("Export as .ics"),
+                                initial_name="floatblue-calendar.ics")
+
+        def on_done(dialog: Gtk.FileDialog, result: Gio.AsyncResult) -> None:
+            try:
+                gfile = dialog.save_finish(result)
+            except GLib.Error:
+                return
+            if gfile is None:
+                return
+            try:
+                Path(gfile.get_path()).write_text(self._ics(), encoding="utf-8")
+            except OSError as error:
+                self.toast_overlay.add_toast(Adw.Toast(title=str(error)))
+                return
+            self.toast_overlay.add_toast(Adw.Toast(title=_("Calendar exported")))
+
+        dialog.save(self, None, on_done)
+
+    def _ics(self) -> str:
+        stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        lines = [
+            "BEGIN:VCALENDAR",
+            "VERSION:2.0",
+            "PRODID:-//Floatblue//Calendar//EN",
+            "CALSCALE:GREGORIAN",
+        ]
+        for event in self.events:
+            day = event["date"].replace("-", "")
+            if event["time"]:
+                start = f"{day}T{event['time'].replace(':', '')}00"
+                lines.append("BEGIN:VEVENT")
+                lines.append(f"UID:{event['id']}@floatblue")
+                lines.append(f"DTSTAMP:{stamp}")
+                lines.append(f"DTSTART:{start}")
+                lines.append(f"SUMMARY:{event['title']}")
+                lines.append("END:VEVENT")
+            else:
+                lines.append("BEGIN:VEVENT")
+                lines.append(f"UID:{event['id']}@floatblue")
+                lines.append(f"DTSTAMP:{stamp}")
+                lines.append(f"DTSTART;VALUE=DATE:{day}")
+                lines.append(f"SUMMARY:{event['title']}")
+                lines.append("END:VEVENT")
+        lines.append("END:VCALENDAR")
+        return "\r\n".join(lines) + "\r\n"
+
+    def _install_shortcuts(self) -> None:
+        controller = Gtk.ShortcutController()
+        for trigger, callback in (
+            ("<Control>n", self._shortcut_new),
+            ("<Control>t", self._shortcut_today),
+            ("<Control>Page_Up", self._shortcut_previous),
+            ("<Control>Page_Down", self._shortcut_next),
+        ):
+            controller.add_shortcut(Gtk.Shortcut(
+                trigger=Gtk.ShortcutTrigger.parse_string(trigger),
+                action=Gtk.CallbackAction.new(callback),
+            ))
+        self.add_controller(controller)
+
+    def _shortcut_new(self, _widget: Gtk.Widget, _args: object) -> bool:
+        self._on_add_event()
+        return True
+
+    def _shortcut_today(self, _widget: Gtk.Widget, _args: object) -> bool:
+        self._on_today()
+        return True
+
+    def _shortcut_previous(self, _widget: Gtk.Widget, _args: object) -> bool:
+        self._on_shift_month(Gtk.Button(), -1)
+        return True
+
+    def _shortcut_next(self, _widget: Gtk.Widget, _args: object) -> bool:
+        self._on_shift_month(Gtk.Button(), 1)
+        return True
+
+
+class Application(Adw.Application):
+    def __init__(self) -> None:
+        super().__init__(application_id=APP_ID, flags=Gio.ApplicationFlags.DEFAULT_FLAGS)
+
+    def do_activate(self) -> None:
+        window = self.get_active_window()
+        if window is None:
+            window = Window(self)
+        window.present()
+
+
+def main() -> int:
+    os.environ.setdefault("GDK_BACKEND", "wayland,x11")
+    return Application().run(None)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

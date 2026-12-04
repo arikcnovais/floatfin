@@ -64,7 +64,7 @@ export const features = [
 ]
 
 export const apps = [
-  { group: 'Every day', items: ['Files', 'Ptyxis', 'Notes', 'Papers', 'Calculator', 'Clocks', 'Firefox', 'Transmission'] },
+  { group: 'Every day', items: ['Files', 'Ptyxis', 'Notes', 'Calendar', 'Papers', 'Calculator', 'Clocks', 'Firefox', 'Transmission'] },
   { group: 'Work', items: ['LibreOffice', 'Thunderbird', 'CherryTree', 'VSCodium', 'GIMP', 'Inkscape', 'OBS'] },
   { group: 'Security', items: ['Wireshark', 'nmap', 'Suricata', 'YARA', 'radare2', 'Impacket', 'Hydra', 'Hashcat'] },
   { group: 'System', items: ['Control Centre', 'Appearance', 'Bazaar', 'Refine', 'Flatseal', 'Mission Center'] },

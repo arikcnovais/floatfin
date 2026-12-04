@@ -1,0 +1,16 @@
+[Desktop Entry]
+Type=Application
+Name=Calendar
+Name[pt_BR]=Agenda
+Name[es]=Calendario
+Name[ja]=カレンダー
+Name[ru]=Календарь
+Name[uk]=Календар
+GenericName=Calendar
+Comment=A month view with events, and an .ics export
+Exec=floatblue-calendar
+Icon=io.github.floatblue.Calendar
+Terminal=false
+Categories=Office;Calendar;GTK;
+Keywords=calendar;events;month;agenda;ics;
+StartupNotify=true

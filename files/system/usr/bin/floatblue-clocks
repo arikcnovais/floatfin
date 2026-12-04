@@ -1,16 +1,19 @@
 #!/usr/bin/python3
-"""Floatblue Clocks: world clocks, a timer and a stopwatch.
+"""Floatblue Clocks: alarms, world clocks, a timer and a stopwatch.
 
 The GNOME clocks app is gone from the image, so this covers what a laptop
-actually uses: a short list of cities that stays visible, a countdown that
-survives being hidden, and a stopwatch with laps. Time zones come from
-`zoneinfo`, so no network and no city database is needed.
+actually uses: alarms that repeat on chosen weekdays, a short list of cities
+that stays visible, a countdown with presets that survives being hidden, and a
+stopwatch with laps. Time zones come from `zoneinfo` and the alarms from one
+JSON file in the user's config directory, so no network and no server.
 """
 
 from __future__ import annotations
 
+import json
 import os
 import sys
+import time
 from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -30,6 +33,50 @@ from i18n import _  # noqa: E402
 APP_ID = "io.github.floatblue.Clocks"
 CONFIG_DIR = Path(GLib.get_user_config_dir()) / "floatblue"
 ZONES_FILE = CONFIG_DIR / "clocks-zones"
+ALARMS_FILE = CONFIG_DIR / "clocks-alarms.json"
+
+# Monday first, the way a calendar reads here. `datetime.weekday()` is Monday=0,
+# and this list is indexed by that number, so a label and a stored day cannot
+# disagree.
+WEEKDAYS = ("Mo", "Tu", "We", "Th", "Fr", "Sa", "Su")
+
+
+def load_alarms() -> list[dict]:
+    try:
+        data = json.loads(ALARMS_FILE.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return []
+    if not isinstance(data, list):
+        return []
+    alarms = []
+    for item in data:
+        if not isinstance(item, dict):
+            continue
+        try:
+            hour = int(item.get("hour", 7)) % 24
+            minute = int(item.get("minute", 0)) % 60
+        except (TypeError, ValueError):
+            continue
+        days = sorted({int(day) for day in item.get("days", []) if 0 <= int(day) <= 6})
+        alarms.append({
+            "hour": hour,
+            "minute": minute,
+            "label": str(item.get("label") or ""),
+            "days": days,
+            "enabled": bool(item.get("enabled", True)),
+            "fired": str(item.get("fired") or ""),
+        })
+    return alarms
+
+
+def save_alarms(alarms: list[dict]) -> None:
+    try:
+        CONFIG_DIR.mkdir(parents=True, exist_ok=True)
+        ALARMS_FILE.write_text(
+            json.dumps(alarms, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+        )
+    except OSError:
+        pass
 
 # A short list beats a full tz database: these are the cities people add.
 CITIES = {
@@ -110,10 +157,12 @@ class Window(Adw.ApplicationWindow):
         self.set_icon_name(APP_ID)
         self.set_default_size(720, 760)
         self.zones = load_zones()
+        self.alarms = load_alarms()
 
         # Timer and stopwatch state, in tenths of a second where it matters.
         self.timer_remaining = 0
         self.timer_running = False
+        self.timer_total = 0
         self.stopwatch_ms = 0
         self.stopwatch_running = False
         self.laps: list[str] = []
@@ -134,6 +183,9 @@ class Window(Adw.ApplicationWindow):
         toolbar.set_content(self.stack)
 
         self.stack.add_titled_with_icon(
+            self._alarms_page(), "alarms", "Alarms", "alarm-symbolic"
+        )
+        self.stack.add_titled_with_icon(
             self._world_page(), "world", "World", "globe-symbolic"
         )
         self.stack.add_titled_with_icon(
@@ -145,12 +197,181 @@ class Window(Adw.ApplicationWindow):
 
         self.world_rows: dict[str, tuple[Gtk.Label, Gtk.Label]] = {}
         self._rebuild_world()
+        self._rebuild_alarms()
         self._update_timer()
         self._update_stopwatch()
         self._rebuild_laps()
 
         GLib.timeout_add(1000, self._on_second)
         GLib.timeout_add(100, self._on_tenth)
+
+    # Alarms
+
+    def _alarms_page(self) -> Gtk.Widget:
+        page = Adw.PreferencesPage()
+
+        self.alarm_group = Adw.PreferencesGroup(
+            title="Alarms",
+            description="An alarm rings while Floatblue Clocks is running. Pick no "
+            "day and it rings once; pick days and it repeats on those mornings.",
+        )
+        self.alarm_list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)
+        self.alarm_list.add_css_class("boxed-list")
+        self.alarm_group.add(self.alarm_list)
+        page.add(self.alarm_group)
+
+        add_group = Adw.PreferencesGroup(title="New alarm")
+        self.alarm_hour = Adw.SpinRow.new_with_range(0, 23, 1)
+        self.alarm_hour.set_title("Hour")
+        self.alarm_hour.set_value(7)
+        add_group.add(self.alarm_hour)
+
+        self.alarm_minute = Adw.SpinRow.new_with_range(0, 59, 1)
+        self.alarm_minute.set_title("Minute")
+        self.alarm_minute.set_value(0)
+        add_group.add(self.alarm_minute)
+
+        self.alarm_label = Adw.EntryRow(title="Label (optional)")
+        add_group.add(self.alarm_label)
+
+        days_row = Adw.ActionRow(title="Repeat")
+        days_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=2)
+        self.alarm_days: list[Gtk.ToggleButton] = []
+        for name in WEEKDAYS:
+            button = Gtk.ToggleButton(label=name)
+            button.add_css_class("flat")
+            button.set_tooltip_text(name)
+            days_box.append(button)
+            self.alarm_days.append(button)
+        days_row.add_suffix(days_box)
+        add_group.add(days_row)
+
+        add = Adw.ButtonRow(title="Add this alarm")
+        add.add_css_class("suggested-action")
+        add.connect("activated", self._on_add_alarm)
+        add_group.add(add)
+        page.add(add_group)
+        return page
+
+    def _rebuild_alarms(self) -> None:
+        while True:
+            row = self.alarm_list.get_row_at_index(0)
+            if row is None:
+                break
+            self.alarm_list.remove(row)
+
+        if not self.alarms:
+            row = Gtk.ListBoxRow(selectable=False, activatable=False)
+            label = Gtk.Label(
+                label="No alarms yet. Add one below.", xalign=0,
+                margin_top=10, margin_bottom=10, margin_start=12,
+            )
+            label.add_css_class("dim-label")
+            row.set_child(label)
+            self.alarm_list.append(row)
+            return
+
+        for index, alarm in enumerate(self.alarms):
+            time_text = f"{alarm['hour']:02d}:{alarm['minute']:02d}"
+            if not alarm["days"]:
+                repeat = "Once"
+            elif len(alarm["days"]) == 7:
+                repeat = "Every day"
+            else:
+                repeat = ", ".join(WEEKDAYS[day] for day in alarm["days"])
+            subtitle = f"{alarm['label']} · {repeat}" if alarm["label"] else repeat
+
+            row = Adw.ActionRow(title=time_text, subtitle=subtitle)
+            row.add_css_class("property")
+
+            switch = Gtk.Switch(valign=Gtk.Align.CENTER)
+            switch.set_active(alarm["enabled"])
+            switch.connect("notify::active", self._on_alarm_toggled, index)
+            row.add_suffix(switch)
+
+            delete = Gtk.Button(icon_name="user-trash-symbolic")
+            delete.add_css_class("flat")
+            delete.set_tooltip_text("Delete this alarm")
+            delete.connect("clicked", self._on_alarm_delete, index)
+            row.add_suffix(delete)
+
+            self.alarm_list.append(row)
+
+    def _on_add_alarm(self, _row: Adw.ButtonRow) -> None:
+        days = [index for index, button in enumerate(self.alarm_days) if button.get_active()]
+        alarm = {
+            "hour": int(self.alarm_hour.get_value()),
+            "minute": int(self.alarm_minute.get_value()),
+            "label": self.alarm_label.get_text().strip(),
+            "days": days,
+            "enabled": True,
+            "fired": "",
+        }
+        self.alarms.append(alarm)
+        self.alarms.sort(key=lambda item: (item["hour"], item["minute"]))
+        save_alarms(self.alarms)
+        self._rebuild_alarms()
+        self.alarm_label.set_text("")
+        for button in self.alarm_days:
+            button.set_active(False)
+        self.toast_overlay.add_toast(Adw.Toast(title=f"Alarm set for {alarm['hour']:02d}:{alarm['minute']:02d}"))
+
+    def _on_alarm_toggled(self, switch: Gtk.Switch, _params: object, index: int) -> None:
+        if not 0 <= index < len(self.alarms):
+            return
+        self.alarms[index]["enabled"] = switch.get_active()
+        if switch.get_active():
+            self.alarms[index]["fired"] = ""
+        save_alarms(self.alarms)
+
+    def _on_alarm_delete(self, _button: Gtk.Button, index: int) -> None:
+        if not 0 <= index < len(self.alarms):
+            return
+        del self.alarms[index]
+        save_alarms(self.alarms)
+        self._rebuild_alarms()
+
+    def _check_alarms(self) -> None:
+        now = datetime.now()
+        stamp = now.strftime("%Y-%m-%dT%H:%M")
+        changed = False
+        for alarm in self.alarms:
+            if not alarm["enabled"]:
+                continue
+            if (alarm["hour"], alarm["minute"]) != (now.hour, now.minute):
+                continue
+            if alarm["fired"] == stamp:
+                continue
+            if alarm["days"] and now.weekday() not in alarm["days"]:
+                continue
+            alarm["fired"] = stamp
+            # A one-shot alarm switches itself off after ringing, the way a
+            # phone alarm does; a repeating one stays on.
+            if not alarm["days"]:
+                alarm["enabled"] = False
+            changed = True
+            self._ring_alarm(alarm, now)
+        if changed:
+            save_alarms(self.alarms)
+            self._rebuild_alarms()
+
+    def _ring_alarm(self, alarm: dict, now: datetime) -> None:
+        time_text = f"{now.hour:02d}:{now.minute:02d}"
+        title = alarm["label"] or "Alarm"
+        notification = Gio.Notification.new(title)
+        notification.set_body(f"Alarm at {time_text}")
+        notification.set_icon(Gio.ThemedIcon.new("alarm-symbolic"))
+        try:
+            self.get_application().send_notification("alarm", notification)
+        except (AttributeError, GLib.Error):
+            pass
+        self.toast_overlay.add_toast(Adw.Toast(title=f"{title} · {time_text}", timeout=8))
+        play = "/usr/bin/canberra-gtk-play"
+        if os.path.exists(play):
+            try:
+                Gio.Subprocess.new([play, "-i", "alarm-clock-elapsed"], Gio.SubprocessFlags.NONE)
+            except GLib.Error:
+                pass
 
     # World
 
@@ -209,10 +430,19 @@ class Window(Adw.ApplicationWindow):
         self._update_world()
 
     def _update_world(self) -> None:
+        local = datetime.now().astimezone().date()
         for city, (time_label, date_label) in self.world_rows.items():
             now = clock_now(CITIES.get(city))
             time_label.set_text(now.strftime("%H:%M"))
-            date_label.set_text(now.strftime("%a %d %b"))
+            # A city across the date line is either a day ahead or a day behind,
+            # and saying so is what stops a reader from mis-reading 09:00.
+            offset = (now.date() - local).days
+            suffix = ""
+            if offset > 0:
+                suffix = " · tomorrow"
+            elif offset < 0:
+                suffix = " · yesterday"
+            date_label.set_text(now.strftime("%a %d %b") + suffix)
 
     def _on_add_city(self, _row: Adw.ButtonRow) -> None:
         model = self.city_row.get_model()
@@ -255,6 +485,25 @@ class Window(Adw.ApplicationWindow):
         progress_row.set_child(self.timer_progress)
         group.add(progress_row)
 
+        presets = Gtk.Box(
+            orientation=Gtk.Orientation.HORIZONTAL,
+            spacing=6,
+            margin_top=6,
+            margin_bottom=6,
+            margin_start=6,
+            margin_end=6,
+            homogeneous=True,
+        )
+        for label, minutes in (("1 min", 1), ("5 min", 5), ("10 min", 10),
+                               ("25 min", 25), ("45 min", 45)):
+            button = Gtk.Button(label=label)
+            button.add_css_class("pill")
+            button.connect("clicked", self._on_timer_preset, minutes)
+            presets.append(button)
+        preset_row = Adw.PreferencesRow(activatable=False)
+        preset_row.set_child(presets)
+        group.add(preset_row)
+
         self.minutes_row = Adw.SpinRow.new_with_range(0, 600, 1)
         self.minutes_row.set_title("Minutes")
         self.minutes_row.set_value(5)
@@ -295,13 +544,24 @@ class Window(Adw.ApplicationWindow):
             self.timer_remaining = max(
                 1, int(self.minutes_row.get_value()) * 60 + int(self.seconds_row.get_value())
             )
+            self.timer_total = self.timer_remaining
         self.timer_running = True
         self.timer_start.set_label("Pause")
+        self._update_timer()
+
+    def _on_timer_preset(self, _button: Gtk.Button, minutes: int) -> None:
+        self.minutes_row.set_value(minutes)
+        self.seconds_row.set_value(0)
+        self.timer_running = False
+        self.timer_remaining = minutes * 60
+        self.timer_total = self.timer_remaining
+        self.timer_start.set_label("Start")
         self._update_timer()
 
     def _on_timer_reset(self, _button: Gtk.Button) -> None:
         self.timer_running = False
         self.timer_remaining = 0
+        self.timer_total = 0
         self.timer_start.set_label("Start")
         self._update_timer()
 
@@ -310,10 +570,12 @@ class Window(Adw.ApplicationWindow):
         hours, rest = divmod(remaining, 3600)
         minutes, seconds = divmod(rest, 60)
         self.timer_label.set_text(f"{hours:02d}:{minutes:02d}:{seconds:02d}")
-        total = max(
+        # The bar measures the countdown that is actually running, presets
+        # included, and falls back to the spin rows when nothing has started.
+        total = self.timer_total or max(
             1, int(self.minutes_row.get_value()) * 60 + int(self.seconds_row.get_value())
         )
-        self.timer_progress.set_fraction(min(1.0, 1 - (remaining / total)))
+        self.timer_progress.set_fraction(min(1.0, 1 - (remaining / max(1, total))))
 
     def _finish_timer(self) -> None:
         self.timer_running = False
@@ -431,6 +693,7 @@ class Window(Adw.ApplicationWindow):
 
     def _on_second(self) -> bool:
         self._update_world()
+        self._check_alarms()
         if self.timer_running and self.timer_remaining > 0:
             self.timer_remaining -= 1
             self._update_timer()

@@ -238,7 +238,8 @@ fi
 for icon in floatblue io.github.floatblue.ControlCentre io.github.floatblue.Material \
     io.github.floatblue.News io.github.floatblue.Tour \
     io.github.floatblue.Notes io.github.floatblue.Calculator \
-    io.github.floatblue.Clocks io.github.floatblue.WebApps; do
+    io.github.floatblue.Clocks io.github.floatblue.Calendar \
+    io.github.floatblue.WebApps; do
     [[ -s "$ICONS_DIR/hicolor/48x48/apps/$icon.png" ]] \
         || fail "the $icon icon is missing"
 done
@@ -330,7 +331,8 @@ PY
 for file in io.github.floatblue.Material.desktop io.github.floatblue.ControlCentre.desktop \
     io.github.floatblue.News.desktop io.github.floatblue.Tour.desktop \
     io.github.floatblue.Notes.desktop io.github.floatblue.Calculator.desktop \
-    io.github.floatblue.Clocks.desktop io.github.floatblue.WebApps.desktop; do
+    io.github.floatblue.Clocks.desktop io.github.floatblue.Calendar.desktop \
+    io.github.floatblue.WebApps.desktop; do
     [[ -r "$DESKTOP_DIR/$file" ]] || fail "$DESKTOP_DIR/$file is missing"
 done
 

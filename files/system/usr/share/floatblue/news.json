@@ -5,6 +5,11 @@
       "date": "December 2026",
       "title": "Team tags, a real mark everywhere, and a colourful terminal",
       "items": [
+        "There is a Calendar now (floatblue-calendar): a month grid, the day's events beside it, one dialog to add one, and an .ics export. Events are a plain JSON file in ~/.local/share/floatblue/calendar.json, so a backup or a Git repository over it just works.",
+        "Clocks gained alarms: pick a time and the weekdays, or none for a single alarm that switches itself off after it rings. The timer has 1/5/10/25/45-minute presets, and a world clock across the date line now says \"tomorrow\" or \"yesterday\".",
+        "Notes can rename a note without leaving the app, sort by date or title, show a live word and character count, and save a copy anywhere. Ctrl+N, Ctrl+F, Ctrl+S, Ctrl+E and Ctrl+R work as they do in every editor.",
+        "News has a search over every release, marks the newest release as new until you read it, and wraps long notes instead of clipping them.",
+        "Appearance shows the shipped wallpapers as thumbnails that set the picture in one click, and gained Night light with a follow-sunset switch.",
         "Three team tags join the channels: red-team adds ettercap, dsniff, medusa, sslscan, swaks, SNMP, LDAP and crack; blue-team adds logwatch, psacct, dcfldd, the OpenSCAP helpers and a Jinja/pandas/WeasyPrint report chain; purple-team has both plus checksec and bpftrace. Each writes its name to /etc/floatblue/team.",
         "Every channel and every team tag has a MacBook variant: macbook, stable-macbook, gts-macbook and the three team macbook tags, with the Broadcom Wi-Fi and FaceTime HD drivers.",
         "The boot splash carries the Floatblue mark now, 112 pixels inside the theme's 192 canvas, in both names the spinner theme and the Silverblue base look for.",

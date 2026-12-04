@@ -227,9 +227,9 @@ splash, or to Fedora's mark, is otherwise only visible at the next boot.
 
 ## Languages
 
-All eight Floatblue apps — Appearance, Control Centre, News, the setup tour,
-Calculator, Clocks, Notes and Web apps — follow the session language in
-Portuguese (Brazil), Spanish, Japanese, Russian and Ukrainian: 188 strings per
+All nine Floatblue apps — Appearance, Control Centre, News, the setup tour,
+Calculator, Clocks, Notes, Calendar and Web apps — follow the session language in
+Portuguese (Brazil), Spanish, Japanese, Russian and Ukrainian: 259 strings per
 language, plus the app names in the grid. Anything a future version adds falls
 back to English. The catalogue is `/usr/share/floatblue/i18n.py`, a plain dict, so
 adding a language is one more block and no build step; the `.desktop` entries
@@ -498,22 +498,34 @@ shipping a panel that does not match.
 
 ## The Floatblue apps
 
-Four GTK4/libadwaita apps are maintained with the image instead of borrowed:
+Five GTK4/libadwaita apps are maintained with the image instead of borrowed:
 
 - **Notes** (`floatblue-notes`) — a Markdown notebook. Every note is a `.md`
   file in `~/Documents/Floatblue Notes`, with a sidebar, search, a live preview
-  and autosave. It also opens `.txt` files handed to it by the desktop.
+  and autosave. Rename a note in place, sort by date or title, read the word
+  count while you write, and save a copy wherever you want. `Ctrl+N`, `Ctrl+F`,
+  `Ctrl+S`, `Ctrl+E` and `Ctrl+R` do what they do everywhere else. It also
+  opens `.txt` files handed to it by the desktop.
 - **Calculator** (`floatblue-calculator`) — a keypad with a scientific strip,
   history kept between sessions (click an entry to reuse its result), and unit
   conversion for length, mass, data, time, speed and temperature. Expressions
   are parsed with a whitelist; nothing is `eval`-ed blindly.
-- **Clocks** (`floatblue-clocks`) — world clocks for a list of cities, a
-  countdown timer that notifies when it ends, and a stopwatch with laps.
+- **Clocks** (`floatblue-clocks`) — alarms that repeat on the weekdays you
+  pick (a one-off alarm switches itself off after ringing), world clocks that
+  say when a city is a day ahead, a countdown timer with 1/5/10/25/45-minute
+  presets that notifies when it ends, and a stopwatch with laps. Alarms and
+  cities are kept in `~/.config/floatblue/`.
+- **Calendar** (`floatblue-calendar`) — a month grid, the selected day's events,
+  add and delete, `Ctrl+N` for a new event on the selected day, and an `.ics`
+  export for phones and other calendar programs. Events live in
+  `~/.local/share/floatblue/calendar.json`, a plain file you can back up.
 - **Web Apps** (`floatblue-webapps`) — see below.
 
 They exist because the GNOME versions are no longer installed: Floatblue Text
-Editor, Calculator and Clocks are removed from the image, so the app grid has
-one text editor, one calculator and one clock, all following the Flat Remix theme.
+Editor, Calculator and Clocks are removed from the image, and GNOME Calendar
+never was (it carries evolution-data-server), so the app grid has one text
+editor, one calculator, one clock and one calendar, all following the Flat
+Remix theme.
 
 ## Web apps
 
