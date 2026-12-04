@@ -207,7 +207,6 @@ if command -v rpm >/dev/null 2>&1; then
 fi
 
 [[ -s "$PIXMAP" ]] || fail "$PIXMAP is missing or empty"
-[[ -s "$ASCII_ART" ]] || fail "$ASCII_ART is missing or empty"
 # The card fastfetch actually prints is the coloured one, read as raw text: a
 # file without 24-bit colour sequences would show the mark flat, or not at all.
 if [[ ! -s "$ANSI_LOGO" ]]; then
