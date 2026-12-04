@@ -170,9 +170,13 @@ Japanese, Russian and Ukrainian, including the layout descriptions, the accent
 names and the logout dialog; the catalogue is
 `/usr/share/floatblue/i18n_extra_tour.py`.
 
-It writes `~/.config/floatblue/tour.done` when it finishes or is skipped, so it
-opens once. To see it again, use **Launch the tour again** in the Control
-Centre, or:
+GNOME's own Tour is not installed: the first-login offer in the app grid and its
+autostart entry were removed with the package, so there is one welcome wizard
+and it is this one.
+
+It writes `~/.config/floatblue/tour.done` when it finishes, is skipped or is
+closed, so it opens once per account and never on a later login. To see it
+again, use **Launch the tour again** in the Control Centre, or:
 
 ```bash
 floatblue tour            # open it now

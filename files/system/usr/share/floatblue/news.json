@@ -12,7 +12,8 @@
         "The login screen opens on Kali's cubes darkened to 65%, so the password field stays readable.",
         "The terminal is colourful: blue for the prompt and directories, green for branches and executables, yellow for uncommitted work, red for errors, violet for project versions, and matching fish syntax highlighting. fastfetch keeps the keys blue and the values in the terminal's own colour.",
         "The setup tour now offers the eight Flat Remix accents and the desktop layout it was missing, and it is fully translated into all five languages.",
-        "The hardening no longer randomises the address a Wi-Fi connection uses and keeps rp_filter loose, because a machine could not join its own network with secureblue's client defaults."
+        "The hardening no longer randomises the address a Wi-Fi connection uses and keeps rp_filter loose, because a machine could not join its own network with secureblue's client defaults.",
+        "GNOME's own Tour is gone, so the first login has one welcome wizard and it is Floatblue Setup. It opens once per account and writes its marker when you finish, skip or simply close it; `floatblue tour` opens it again whenever you want it."
       ]
     },
     {

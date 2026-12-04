@@ -202,6 +202,11 @@ class Window(Adw.ApplicationWindow):
         super().__init__(application=application, title=_("Floatblue Setup"))
         self.set_icon_name(APP_ID)
         self.set_default_size(680, 760)
+        # Closing the window in any way counts as having seen the tour. The
+        # marker is written here as well as on Skip and Finish, so dismissing it
+        # with the X — or losing the window to the compositor — still keeps it
+        # from opening again at the next login.
+        self.connect("close-request", self._on_close_request)
         self.index = 0
         self.layout_steps: list[tuple[str, Gtk.Widget]] = []
         self.extension_rows: dict[str, Adw.SwitchRow] = {}
@@ -736,6 +741,11 @@ class Window(Adw.ApplicationWindow):
     def _finish(self) -> None:
         self._write_marker()
         self.close()
+
+    def _on_close_request(self, _window: Gtk.Window) -> bool:
+        self._write_marker()
+        return False
+
 
     # Actions
 

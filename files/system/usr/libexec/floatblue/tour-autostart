@@ -2,8 +2,9 @@
 # Open the welcome tour once, at the first login.
 #
 # The desktop entry in /etc/xdg/autostart is installed for every account; this
-# decides whether this account still needs it. The wizard writes
-# ~/.config/floatblue/tour.done when it is finished or skipped, and
+# decides whether this account still needs it. GNOME's own Tour is removed from
+# the image, so this is the only welcome wizard. The wizard writes
+# ~/.config/floatblue/tour.done when it is finished, skipped or closed, and
 # `floatblue tour` opens it again regardless.
 set -euo pipefail
 

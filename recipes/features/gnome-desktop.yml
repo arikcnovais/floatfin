@@ -101,6 +101,9 @@ modules:
         - gnome-clocks
         - gnome-software
         - gnome-software-plugin-flatpak
+        # GNOME's own welcome Tour is removed by remove-gnome-tour.sh instead of
+        # this list: `dnf remove` fails on a package that is not installed, and
+        # whether the base carries it has changed between Silverblue releases.
 
   - type: default-flatpaks@v1
     notify: false

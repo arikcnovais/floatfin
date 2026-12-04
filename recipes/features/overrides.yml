@@ -79,6 +79,8 @@ modules:
     scripts:
       - set-os-release.sh
       - clean-base-motd.sh
+      # GNOME's welcome Tour goes away: Floatblue Setup is the only wizard.
+      - remove-gnome-tour.sh
       # Flat Remix GTK, shell and icon defaults, chosen from whatever installed.
       - set-default-theme.sh
       # Background jobs an immutable GNOME desktop does not need.

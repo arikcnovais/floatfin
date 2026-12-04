@@ -130,11 +130,22 @@ for file in "$GDM_HELPER" "$GDM_THEME" "$LIBEXEC_DIR/session-refresh" \
     [[ -x "$file" ]] || continue
     bash -n "$file" || fail "$file does not parse"
 done
-# The wizard is only useful if the session will actually open it once.
+# The wizard is only useful if the session will actually open it once, and only
+# Floatblue's: GNOME's own Tour would race it for the first login.
 [[ -r "$TOUR_AUTOSTART" ]] || fail "$TOUR_AUTOSTART is missing"
 if [[ -r "$TOUR_AUTOSTART" ]] && ! grep -q 'X-GNOME-Autostart' "$TOUR_AUTOSTART"; then
     fail "$TOUR_AUTOSTART is not a GNOME autostart entry"
 fi
+if [[ -r "$TOUR_AUTOSTART" ]] \
+    && ! grep -qx 'Exec=/usr/libexec/floatblue/tour-autostart' "$TOUR_AUTOSTART"; then
+    fail "$TOUR_AUTOSTART does not start tour-autostart"
+fi
+if command -v rpm >/dev/null 2>&1 && rpm -q gnome-tour >/dev/null 2>&1; then
+    fail "gnome-tour is installed; Floatblue Setup is the only welcome tour"
+fi
+for stale in "$DESKTOP_DIR/org.gnome.Tour.desktop" /etc/xdg/autostart/org.gnome.Tour.desktop; do
+    [[ -e "$stale" ]] && fail "$stale still offers GNOME's Tour"
+done
 # The login screen has its own dconf database; without this file the greeter
 # falls back to whatever GDM was built with.
 [[ -r "$GDM_DCONF" ]] || fail "$GDM_DCONF is missing"
