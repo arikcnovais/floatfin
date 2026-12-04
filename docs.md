@@ -66,13 +66,26 @@ systemctl reboot
 
 ### Live ISO
 
-Download `floatblue-stable-live-amd64.iso` from the **Build Live ISOs** workflow
-artifact (swap `stable` for `gts` or `latest`), verify it, and write it to a USB
-stick:
+Every run of the **Build Live ISOs** workflow attaches one ISO per channel to a
+GitHub release, so there is a real download link instead of an artifact that
+expires after seven days. The release and the file are both named after the
+three facts that identify the ISO — the Fedora release inside it, the image
+build number and the day it was built:
+
+```
+tag:   iso-44-12-2026.12.04
+files: floatblue-44-12-2026.12.04-gts.iso
+       floatblue-44-12-2026.12.04-stable.iso
+       floatblue-44-12-2026.12.04-latest.iso
+```
+
+Take the newest from
+[Releases](https://github.com/floatingskies/floatblue/releases), verify it, and
+write it to a USB stick:
 
 ```bash
-sha256sum -c floatblue-stable-live-amd64.iso-CHECKSUM
-sudo dd if=floatblue-stable-live-amd64.iso of=/dev/sdX bs=4M status=progress oflag=sync
+sha256sum -c floatblue-44-12-2026.12.04-stable.iso-CHECKSUM
+sudo dd if=floatblue-44-12-2026.12.04-stable.iso of=/dev/sdX bs=4M status=progress oflag=sync
 ```
 
 The live session is a normal GNOME desktop with Anaconda. Install with the

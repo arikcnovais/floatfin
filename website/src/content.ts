@@ -2,93 +2,78 @@
  * Everything the landing page says, in one place.
  *
  * The page is one Vue component, so the copy lives here instead of in markup:
- * changing a sentence or adding a wallpaper does not mean touching a template.
- * The wallpaper list is the image's own list, kept in the same order the
- * Background picker sorts it.
+ * changing a sentence does not mean touching a template. Kali's and Bluefin's
+ * sites are the model — a headline, a download, the install commands, and the
+ * facts a reader needs before they commit, in that order and without filler.
  */
-
-export interface Wallpaper {
-  name: string
-  label: string
-  group: string
-}
 
 export const site = {
   name: 'Floatblue',
-  tagline: 'A GNOME image with the desktop already set up.',
+  tagline: 'Fedora Atomic with the desktop already done.',
+  summary: 'GNOME on Silverblue, with Flat Remix, a dock, the apps for a working day and a security toolset. '
+    + 'One image, atomic updates, no Fedora package patched.',
   repo: 'https://github.com/floatingskies/floatblue',
   docs: 'https://github.com/floatingskies/floatblue/blob/main/docs.md',
   issues: 'https://github.com/floatingskies/floatblue/issues',
   actions: 'https://github.com/floatingskies/floatblue/actions',
   isoRuns: 'https://github.com/floatingskies/floatblue/actions/workflows/build-iso.yml',
+  releases: 'https://github.com/floatingskies/floatblue/releases',
+  latestIso: 'https://github.com/floatingskies/floatblue/releases/latest',
   image: 'ghcr.io/floatingskies/floatblue',
 }
 
 export const nav = [
-  { label: 'Look', href: '#look' },
-  { label: 'Apps', href: '#apps' },
-  { label: 'Wallpapers', href: '#wallpapers' },
+  { label: 'What’s inside', href: '#inside' },
+  { label: 'Download', href: '#download' },
   { label: 'Channels', href: '#channels' },
-  { label: 'Install', href: '#install' },
+  { label: 'Docs', href: site.docs },
 ]
 
 export const facts = [
-  { term: 'Base', detail: 'Silverblue main' },
-  { term: 'Channels', detail: 'gts · stable · latest' },
-  { term: 'Updates', detail: 'bootc, atomic' },
+  { term: 'Base', detail: 'Silverblue / Fedora 44' },
   { term: 'Desktop', detail: 'GNOME on Wayland' },
+  { term: 'Updates', detail: 'bootc, atomic' },
+  { term: 'Desk', detail: 'Flat Remix, 8 accents' },
 ]
 
 export const features = [
   {
-    title: 'Flat Remix, eight accents',
-    body: 'Blue, cyan, green, orange, red, teal, violet and yellow, each with a light and a dark GTK sheet. The panel uses Flat Remix’s own sheet and follows day and night; GTK4 apps read Flat Remix’s libadwaita stylesheet, so they follow the theme instead of falling back to Adwaita.',
+    title: 'Flat Remix in eight colours',
+    body: 'Blue, cyan, green, orange, red, teal, violet, yellow — light and dark sheets, one switch in Appearance.',
   },
   {
-    title: 'GNOME defaults, not patches',
-    body: 'The desktop reads its defaults from /etc and its themes from /usr/share. No Fedora package is replaced, so an update from the base improves the image instead of fighting it.',
-  },
-  {
-    title: 'An icon suite of its own',
-    body: 'Every Floatblue app is one picture: the blue tile, the object that says what it does, and the Floatblue mark. Third-party apps keep the icons their packages ship.',
+    title: 'A dock and a tray that work',
+    body: 'Dash to Dock, AppIndicator, Caffeine and the User Themes extension, enabled at the first login.',
   },
   {
     title: 'A security toolset',
-    body: 'AIDE, auditd, rkhunter, Lynis, ClamAV, YARA, Suricata, OpenSCAP, nmap, masscan, aircrack-ng, Hydra, John, Hashcat, radare2, Impacket, Scapy, Wireshark and tcpdump — every package available in both Fedora channels.',
+    body: 'nmap, Wireshark, Suricata, YARA, radare2, Impacket, Hydra, Hashcat, Lynis, OpenSCAP and the rest of the package set.',
   },
   {
-    title: 'Kali’s working set',
-    body: 'CherryTree for notes, VSCodium for code, and the command-line tools above: the things a Kali install puts in front of you, without a second package manager or a third-party repository.',
+    title: 'Apps, not a menu of duplicates',
+    body: 'One text editor, one calculator, one store: Floatblue’s own GTK4 apps where Fedora would ship a second.',
   },
   {
-    title: 'Built for old hardware too',
-    body: 'zram, earlyoom, thermal management, power profiles and a performance mode that turns animations down. The image boots on a laptop that was not new when Fedora 44 shipped.',
+    title: 'Built to be updated',
+    body: 'No Fedora package is replaced, so the next Silverblue build improves this image instead of fighting it.',
+  },
+  {
+    title: 'Runs on old hardware',
+    body: 'zram, earlyoom, thermal profiles and a performance mode for machines that shipped a few Fedora releases ago.',
   },
 ]
 
 export const apps = [
-  {
-    group: 'Every day',
-    items: ['Files', 'Ptyxis', 'Notes', 'Papers', 'Loupe', 'Calculator', 'Clocks', 'Web Apps', 'Weather', 'Maps', 'Firefox', 'Transmission'],
-  },
-  {
-    group: 'Work',
-    items: ['LibreOffice', 'Thunderbird', 'CherryTree', 'VSCodium', 'GIMP', 'Inkscape', 'OBS Studio', 'Snapshot'],
-  },
-  {
-    group: 'Games',
-    items: ['Steam', 'Heroic', 'Lutris', 'Bottles', 'ProtonUp-Qt', 'RetroArch', 'GameMode', 'Gamescope', 'MangoHud'],
-  },
-  {
-    group: 'System',
-    items: ['Floatblue Control Centre', 'Floatblue Appearance', 'Bazaar', 'Refine', 'Extension Manager', 'Flatseal', 'Warehouse', 'Mission Center'],
-  },
+  { group: 'Every day', items: ['Files', 'Ptyxis', 'Notes', 'Papers', 'Calculator', 'Clocks', 'Firefox', 'Transmission'] },
+  { group: 'Work', items: ['LibreOffice', 'Thunderbird', 'CherryTree', 'VSCodium', 'GIMP', 'Inkscape', 'OBS'] },
+  { group: 'Security', items: ['Wireshark', 'nmap', 'Suricata', 'YARA', 'radare2', 'Impacket', 'Hydra', 'Hashcat'] },
+  { group: 'System', items: ['Control Centre', 'Appearance', 'Bazaar', 'Refine', 'Flatseal', 'Mission Center'] },
 ]
 
 export const channels = [
-  { name: 'gts', base: 'Silverblue main, gts tag', moves: 'Slowest', for: 'Machines that should change only when the project does.' },
-  { name: 'stable', base: 'Silverblue main, Fedora 44', moves: 'Daily', for: 'Everyday use.' },
-  { name: 'latest', base: 'Silverblue main, newest tag', moves: 'Daily', for: 'The newest build of the current base.' },
+  { name: 'gts', base: 'Silverblue gts', moves: 'Slowest', for: 'Machines that should change only when the project does.' },
+  { name: 'stable', base: 'Fedora 44', moves: 'Daily', for: 'Everyday use. This is the recommended channel.' },
+  { name: 'latest', base: 'newest tag', moves: 'Daily', for: 'The newest base build.' },
 ]
 
 export const command = `sudo bootc switch ${site.image}:stable
@@ -96,41 +81,4 @@ systemctl reboot`
 
 export const verifyCommand = `cosign verify --key cosign.pub ${site.image}:stable`
 
-export const cli = [
-  ['floatblue wallpaper next', 'cycle the shipped set'],
-  ['floatblue theme color teal', 'one of eight accents'],
-  ['floatblue appearance layout', 'gnome, macos, windows, android'],
-  ['floatblue performance on', 'quieter animations'],
-  ['floatblue centre', 'updates, firewall, Flatpaks, guide'],
-  ['floatblue doctor', 'check the theme and the shell'],
-]
-
-const places: Array<[string, string]> = [
-  ['brazil-amazonia', 'Amazonia'],
-  ['brazil-iguacu-falls', 'Iguazu Falls'],
-  ['brazil-lencois-maranhenses', 'Lencois Maranhenses'],
-  ['usa-sequoia', 'Sequoia'],
-  ['usa-pine', 'Pine forest'],
-  ['usa-redwood', 'Redwood'],
-  ['china-birch', 'Birch grove'],
-  ['china-bamboo', 'Bamboo grove'],
-  ['australia-beach', 'Australian coast'],
-  ['australia-canyon-badlands', 'Bungle Bungles'],
-]
-
-const kali: Array<[string, string]> = [
-  ['kali-aqua', 'Aqua'],
-  ['kali-actiniaria', 'Actiniaria'],
-  ['kali-blur', 'Blur'],
-  ['kali-cubes', 'Cubes'],
-  ['kali-grid', 'Grid'],
-  ['kali-laminaria', 'Laminaria'],
-]
-
-export const wallpapers: Wallpaper[] = [
-  ...places.flatMap(([stem, label]): Wallpaper[] => [
-    { name: `wall-${stem}-day.jpg`, label: `${label}, day`, group: 'Places' },
-    { name: `wall-${stem}-night.jpg`, label: `${label}, night`, group: 'Places' },
-  ]),
-  ...kali.map(([stem, label]) => ({ name: `wall-${stem}.jpg`, label: `Kali ${label.toLowerCase()}`, group: 'Kali' })),
-]
+export const isoPattern = 'floatblue-<fedora>-<build>-<day>-<channel>.iso'

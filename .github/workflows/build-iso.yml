@@ -1,6 +1,15 @@
 # yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
 name: Build Live ISOs
 
+# One workflow run produces the ISOs for every channel and attaches them to a
+# single GitHub release, so the page a reader lands on has a file to download
+# instead of an artifact that expires after a week. The release is named from
+# the three facts that identify an ISO: the Fedora release inside it, the image
+# build number, and the day it was built.
+#
+# Naming is `<fedora>-<build>-<day>` in the tag and in the file name, e.g.
+#   tag:   iso-44-12-2026.12.04
+#   file:  floatblue-44-12-2026.12.04-stable.iso
 on:
   workflow_dispatch:
 
@@ -17,7 +26,7 @@ jobs:
   build-iso:
     runs-on: ubuntu-latest
     permissions:
-      contents: read
+      contents: write
       packages: write
     strategy:
       fail-fast: false
@@ -82,6 +91,27 @@ jobs:
             --build-arg ISO_LABEL="${{ matrix.label }}" \
             -t localhost/payload:latest installer/
 
+      # The Fedora release comes out of the payload image, not out of a guess:
+      # the installer is built on the channel's own base, so `%fedora` there is
+      # the release the ISO will boot into.
+      - name: Name the ISO and its release
+        id: name
+        run: |
+          set -euo pipefail
+          fedora="$(sudo podman run --rm localhost/payload:latest rpm -E %fedora | tr -dc '0-9')"
+          if [[ -z "$fedora" ]]; then
+            echo "error: could not read the Fedora release from localhost/payload:latest" >&2
+            exit 1
+          fi
+          day="$(date -u +%Y.%m.%d)"
+          build="${{ github.run_number }}"
+          echo "fedora=$fedora" >> "$GITHUB_OUTPUT"
+          echo "day=$day" >> "$GITHUB_OUTPUT"
+          echo "build=$build" >> "$GITHUB_OUTPUT"
+          echo "release=iso-${fedora}-${build}-${day}" >> "$GITHUB_OUTPUT"
+          echo "title=Floatblue ISOs — Fedora ${fedora}, build ${build}, ${day}" >> "$GITHUB_OUTPUT"
+          echo "iso=floatblue-${fedora}-${build}-${day}-${{ matrix.tag }}.iso" >> "$GITHUB_OUTPUT"
+
       - name: Show disk space
         if: always()
         run: |
@@ -95,7 +125,7 @@ jobs:
         id: build
         with:
           image-ref: localhost/payload:latest
-          iso-dest: ${{ matrix.name }}-${{ matrix.tag }}-live-amd64.iso
+          iso-dest: ${{ steps.name.outputs.iso }}
 
       - name: Move ISOs to Upload Directory
         id: upload-directory
@@ -110,10 +140,49 @@ jobs:
           (cd ${ISO_UPLOAD_DIR} && sha256sum ${ISO_NAME} | tee ${ISO_NAME}-CHECKSUM)
           echo "iso-upload-dir=${ISO_UPLOAD_DIR}" >> $GITHUB_OUTPUT
 
-      - name: Upload ISOs and Checksum to Job Artifacts
+      # The three channel jobs share one release. Each one creates it if it is
+      # not there yet — two of them losing that race is expected and harmless —
+      # then uploads its own ISO into it.
+      - name: Publish the ISO in a GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="${{ steps.name.outputs.release }}"
+          notes="$(cat <<EOF
+          Live installer ISOs for every Floatblue channel, built from the image
+          published on the same day. Each file is named after the Fedora release
+          inside it, the image build number and the day it was built.
+
+          ${{ matrix.name }}-${{ matrix.tag }}: ghcr.io/${{ steps.repo_owner_case.outputs.lowercase }}/${{ matrix.name }}:${{ matrix.tag }}
+
+          Check a download with: sha256sum -c <file>-CHECKSUM
+          Write the ISO to a USB stick with Fedora Media Writer, or boot it in a VM.
+          Already on Fedora Atomic? sudo bootc switch ghcr.io/${{ steps.repo_owner_case.outputs.lowercase }}/${{ matrix.name }}:${{ matrix.tag }}
+          EOF
+          )"
+          if ! gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$tag" --repo "$GITHUB_REPOSITORY" \
+              --title "${{ steps.name.outputs.title }}" \
+              --notes "$notes" --latest || true
+          fi
+          for attempt in 1 2 3 4 5; do
+            if gh release upload "$tag" --repo "$GITHUB_REPOSITORY" --clobber \
+              "${{ github.workspace }}/upload/"*.iso \
+              "${{ github.workspace }}/upload/"*.iso-CHECKSUM; then
+              echo "published ${{ steps.name.outputs.iso }} in $tag"
+              exit 0
+            fi
+            echo "release $tag not ready yet (attempt $attempt); retrying in 10s"
+            sleep 10
+          done
+          echo "error: could not upload the ISO to release $tag" >&2
+          exit 1
+
+      - name: Keep the ISO as a job artifact as well
         uses: actions/upload-artifact@v7
         with:
-          name: ${{ matrix.name }}-${{ matrix.tag }}-live
+          name: ${{ steps.name.outputs.iso }}
           path: ${{ github.workspace }}/upload
           if-no-files-found: error
           retention-days: 7
