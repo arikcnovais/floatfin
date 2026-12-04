@@ -143,26 +143,23 @@ jobs:
 
           # GitHub rejects a release asset of 2 GB or more (the API answers
           # "size must be less than 2147483648"), and a live ISO is bigger than
-          # that. Compress it; if the compressed file is still too large, split
-          # it into parts that each fit, and say how to put it back together.
+          # that. Splitting rather than compressing is deliberate: the ISO is
+          # squashfs with zstd inside, so compressing it again saves almost
+          # nothing and spends twenty minutes doing it, while a split is one
+          # pass over the file and needs no extra tool on the reader's side to
+          # end up with the original image.
           LIMIT=2000000000
-          PART=1800000000
           if [[ $(stat -c%s "${ISO_NAME}") -ge ${LIMIT} ]]; then
-              zstd -T0 -19 --rm "${ISO_NAME}" -o "${ISO_NAME}.zst"
-              ISO_NAME="${ISO_NAME}.zst"
               sha256sum "${ISO_NAME}" | tee "${ISO_NAME}-CHECKSUM"
-              if [[ $(stat -c%s "${ISO_NAME}") -ge ${PART} ]]; then
-                  split -b 1800M -d -a 2 "${ISO_NAME}" "${ISO_NAME}.part-"
-                  rm -f "${ISO_NAME}"
-                  {
-                      echo "This ISO was larger than one GitHub release asset, so it ships in parts."
-                      echo "Reassemble it with:"
-                      echo "  cat ${ISO_NAME}.part-* > ${ISO_NAME}"
-                      echo "  zstd -d ${ISO_NAME}"
-                      echo "  sha256sum -c ${ISO_NAME}-CHECKSUM"
-                  } > "${ISO_NAME}-PARTS.txt"
-                  sha256sum "${ISO_NAME}".part-* | tee "${ISO_NAME}-PARTS-CHECKSUM"
-              fi
+              split -b 1900M -d -a 2 "${ISO_NAME}" "${ISO_NAME}.part-"
+              rm -f "${ISO_NAME}"
+              {
+                  echo "This ISO is larger than one GitHub release asset (2 GB), so it ships in parts."
+                  echo "Reassemble and check it with:"
+                  echo "  cat ${ISO_NAME}.part-* > ${ISO_NAME}"
+                  echo "  sha256sum -c ${ISO_NAME}-CHECKSUM"
+              } > "${ISO_NAME}-PARTS.txt"
+              sha256sum "${ISO_NAME}".part-* | tee "${ISO_NAME}-PARTS-CHECKSUM"
           fi
           echo "iso-upload-dir=${ISO_UPLOAD_DIR}" >> $GITHUB_OUTPUT
 
