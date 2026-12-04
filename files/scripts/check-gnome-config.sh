@@ -231,14 +231,21 @@ for icon in floatblue io.github.floatblue.ControlCentre io.github.floatblue.Mate
     [[ -s "$ICONS_DIR/hicolor/48x48/apps/$icon.png" ]] \
         || fail "the $icon icon is missing"
 done
-# The boot screen is Fedora's own spinner theme, exactly as it ships: Floatblue
-# does not restyle the splash, so the only way it can break is a missing theme,
-# a missing plugin or a plymouthd.conf that names something else.
+# The boot screen is Fedora's spinner theme with the watermark replaced by the
+# Floatblue mark: the frames, the plugin and the theme file are the
+# distribution's, only the branding is ours. It can break three ways, and all
+# three are silent at build time: a missing theme, a missing plugin, or a
+# plymouthd.conf that names something else.
 PLYMOUTH="${PLYMOUTH_DIR:-/usr/share/plymouth/themes}"
 SPINNER="$PLYMOUTH/spinner"
 [[ -r "$SPINNER/spinner.plymouth" ]] \
-    || fail "Fedora's spinner theme is missing (install plymouth-theme-spinner)"
-[[ -s "$SPINNER/watermark.png" ]] || fail "the spinner theme has no watermark"
+    || fail "the spinner theme is missing (install plymouth-theme-spinner)"
+# Both names are checked: the theme draws watermark.png, and the Silverblue
+# based images look for silverblue-watermark.png first.
+for mark in watermark.png silverblue-watermark.png; do
+    [[ -s "$SPINNER/$mark" ]] \
+        || fail "the spinner theme has no $mark (the Floatblue mark is missing from the splash)"
+done
 [[ -s "$SPINNER/animation-0001.png" ]] || fail "the spinner theme has no frames"
 PLYMOUTH_PLUGIN=""
 for candidate in "${PLYMOUTH_PLUGIN_DIR:-/usr/lib64/plymouth}/two-step.so" \

@@ -87,8 +87,12 @@ for image in "${images[@]}"; do
         two-step)
             # lock.png, entry.png and bullet.png are what two-step loads before
             # it will show anything; throbber-* is the boot spinner.
+            # The watermark is the one file Floatblue brands, and both names
+            # have to survive into the image: the theme asks for watermark.png,
+            # the Silverblue base asks for silverblue-watermark.png.
             assets+=(
                 "usr/share/plymouth/themes/${theme}/watermark.png"
+                "usr/share/plymouth/themes/${theme}/silverblue-watermark.png"
                 "usr/share/plymouth/themes/${theme}/lock.png"
                 "usr/share/plymouth/themes/${theme}/entry.png"
                 "usr/share/plymouth/themes/${theme}/bullet.png"

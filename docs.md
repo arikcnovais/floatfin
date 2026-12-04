@@ -172,12 +172,16 @@ asks for authorisation through the normal polkit dialog when it installs.
 
 ## The boot splash
 
-The boot screen is Fedora's own **spinner**, exactly as the distribution ships
-it: the material spinner in `plymouth-theme-spinner`, drawn by Plymouth's
-`two-step` plugin, with Fedora's frames and watermark. Floatblue does not
-restyle the splash. The image installs the theme and the plugin and selects the
-theme in `/etc/plymouth/plymouthd.conf`, which is what the initramfs and the
-shutdown screen both read.
+The boot screen is the **spinner**: the material spinner and frames that
+`plymouth-theme-spinner` ships, drawn by Plymouth's `two-step` plugin, with one
+file replaced. A new distribution cannot open with someone else's branding, so
+`/usr/share/plymouth/themes/spinner/watermark.png` and its Silverblue-named
+twin `silverblue-watermark.png` hold the Floatblue mark, rendered from
+`files/art/floatblue-logo.png` at the 192x192 the theme expects. Everything
+else — the spinner frames, the dialog art, the plugin, the theme file — is the
+distribution's, untouched. The theme is selected in
+`/etc/plymouth/plymouthd.conf`, which is what the initramfs and the shutdown
+screen both read.
 
 ```bash
 plymouth-set-default-theme -R spinner   # the spinner (the default)
@@ -185,10 +189,9 @@ plymouth-set-default-theme -l          # every theme on this machine
 ```
 
 `files/scripts/verify-splash-initramfs.sh` opens the rebuilt image after the
-dracut module and fails the build when the theme, the `two-step` plugin or the
-`Theme=` line is missing; a silent fallback to the text splash is otherwise
-only visible at the next boot. The boot screen belongs to Fedora on purpose:
-one fewer thing of our own to keep alive.
+dracut module and fails the build when the theme, the `two-step` plugin, the
+`Theme=` line or either watermark is missing; a silent fallback to the text
+splash, or to Fedora's mark, is otherwise only visible at the next boot.
 
 ## Languages
 

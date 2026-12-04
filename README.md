@@ -13,15 +13,16 @@ the boot menu and `sudo bootc rollback` returns to it.
 ## What it includes
 
 - **Desktop**: GNOME with a dock, Flat Remix in eight accents (light and dark),
-  the blue icon set, 26 wallpapers, Inter and JetBrains Mono, and five
-  one-command layouts.
+  the blue icon set, 26 wallpapers, Inter and JetBrains Mono, five one-command
+  layouts, and a boot splash carrying the Floatblue mark.
 - **Apps**: Firefox, Ptyxis, Files, LibreOffice, Thunderbird, VSCodium, GIMP,
   Inkscape, OBS Studio, Steam, Heroic, Lutris, RetroArch, plus Bazaar, Flatseal
   and Warehouse for software.
 - **Security**: AIDE, auditd, rkhunter, Lynis, ClamAV, YARA, Suricata, OpenSCAP,
   nmap, Wireshark, firejail, and kernel hardening adapted from
   [secureblue](https://secureblue.dev): hardened sysctls, a blacklist of unused
-  kernel modules, no core dumps and randomised Wi-Fi MAC addresses.
+  kernel modules, no core dumps, and MAC addresses hidden while scanning for
+  Wi-Fi.
 - **Tools**: `floatblue` for themes, wallpapers, layouts, updates and a system
   check; a GTK4 control centre, Appearance app and first-login tour.
 - **Shell**: fish, Starship, eza, bat, ripgrep, fzf, zoxide, helix, btop.
