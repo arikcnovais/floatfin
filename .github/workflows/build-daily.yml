@@ -3,11 +3,14 @@ on:
   schedule:
     - cron: "00 7 * * *" # build at 7:00 UTC every day
   push:
+    # Dependency bumps land on their own branches; only main produces images.
+    branches: [main]
     paths-ignore: # don't rebuild if only stuff the workflow doesn't run has changed
       - "**.md"
       - "/*.sh"
       - "installer/**"
       - "website/**"
+      - ".github/workflows/pages.yml"
 
   pull_request:
   workflow_dispatch: # allow manually triggering builds
@@ -19,6 +22,10 @@ concurrency:
 jobs:
   daily-image-builds:
     name: Build Custom Image
+    # Dependabot pull requests get no repository secrets, so the build cannot
+    # sign and always fails there; the bump is still checked by its own
+    # workflow run on the branch's push.
+    if: github.actor != 'dependabot[bot]'
     # Pinned to the same Ubuntu LTS runner Aeropulse 7 builds on.
     runs-on: ubuntu-24.04
     permissions:
