@@ -74,6 +74,23 @@ Home is untouched. Verify a published image with:
 cosign verify --key cosign.pub ghcr.io/floatingskies/floatblue:stable
 ```
 
+## Where the code lives
+
+The project is published by [Float Labs](https://github.com/float-labs-devel) as
+separate repositories:
+
+| Repository | What is in it |
+| :--- | :--- |
+| [floatblue](https://github.com/float-labs-devel/floatblue) | this repository: the recipes, modules, workflows, installer and the site |
+| [floatblue-apps](https://github.com/float-labs-devel/floatblue-apps) | the nine GTK4 apps, their desktop entries and icons, the translation catalogues |
+| [yogurt](https://github.com/float-labs-devel/yogurt) | the command line (it was the `floatblue` command; that name still works) |
+| [floatblue-components](https://github.com/float-labs-devel/floatblue-components) | the desktop payload: GNOME defaults, helper scripts, wallpapers, boot and greeter files |
+
+Until the image build pulls them as submodules, this repository carries a copy
+of each under `files/`, so a build never depends on another repository being
+reachable. Change the copy here when you change a component, and mirror it to
+the component's repository.
+
 ## Build
 
 ```bash
