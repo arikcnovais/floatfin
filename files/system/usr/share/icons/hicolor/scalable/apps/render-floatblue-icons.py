@@ -1,11 +1,12 @@
 #!/usr/bin/python3
 """Draw the Floatblue app icons: the Floatblue mark, plus the app's object.
 
-Every icon in the suite is one picture: a rounded square in Floatblue's blue,
-the object that says what the app does, and the real Floatblue logo as a badge
-in the bottom-right corner. The object is drawn flat, in Flat Remix's palette,
-so an icon reads as part of the desktop theme; the badge is the same PNG the
-launcher, the pixmaps and the website use, so the mark is never redrawn.
+Every icon in the suite is one picture: the real Floatblue logo, whole and
+uncropped, and the object that says what the app does standing next to it,
+overlapping the blue disc a little. The object is drawn flat, in Flat Remix's
+palette, so an icon reads as part of the desktop theme; the mark is the same PNG
+the launcher, the pixmaps and the website use, so it is never redrawn, and no
+lookalike tile stands in for it.
 
 Only Floatblue's own apps are drawn here. Third-party applications ship their
 own icons with their packages and Flatpaks, and those are left alone: an image
@@ -43,12 +44,18 @@ FLAT = {
     "green": "#8ec63f",
 }
 
-# The tile, and the mark's badge.
-TILE_TOP = "#3d8bff"
-TILE_BOTTOM = "#1c63d6"
-BADGE_CENTRE = 380
-BADGE_RADIUS = 74
-BADGE_SIZE = 124
+# The mark is the logo itself: whole, at 288 of the 512 pixels, on the right,
+# with the app's object to its left.
+LOGO_SIZE = 288
+LOGO_X = SIZE - LOGO_SIZE - 16
+LOGO_Y = (SIZE - LOGO_SIZE) // 2
+
+# The objects are drawn in their own 512 square, so they are shrunk to stand
+# beside the mark without hiding it.
+GLYPH_SCALE = 0.54
+GLYPH_SIZE = round(SIZE * GLYPH_SCALE)
+GLYPH_X = 6
+GLYPH_Y = (SIZE - GLYPH_SIZE) // 2
 
 SHADOW = "#1a2228"
 SHADOW_ALPHA = "0.22"
@@ -198,53 +205,58 @@ def element(role: str, spec: str) -> str:
 
 
 def markup(shapes: list[tuple[str, str]]) -> str:
+    """The app's object on its own, in a blank 512 square.
+
+    The mark is not drawn here: the logo PNG is composited beside this drawing,
+    so the icon carries the real artwork instead of a tile that imitates it.
+    """
     body = "".join(element(role, spec) for role, spec in shapes)
-    tile = (
-        f'<defs><linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">'
-        f'<stop offset="0" stop-color="{TILE_TOP}"/>'
-        f'<stop offset="1" stop-color="{TILE_BOTTOM}"/></linearGradient></defs>'
-        f'<rect x="0" y="0" width="{SIZE}" height="{SIZE}" rx="112" fill="url(#tile)"/>'
-    )
-    # The object sits a little high and left of centre so the badge has room.
-    object_group = f'<g transform="translate(38 26) scale(0.86)">{body}</g>'
-    badge = (
-        f'<circle cx="{BADGE_CENTRE}" cy="{BADGE_CENTRE}" r="{BADGE_RADIUS}" '
-        f'fill="#ffffff"/>'
-    )
     return (
         '<?xml version="1.0" encoding="UTF-8"?>'
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{SIZE}" height="{SIZE}" '
-        f'viewBox="0 0 {SIZE} {SIZE}">{tile}{object_group}{badge}</svg>'
+        f'viewBox="0 0 {SIZE} {SIZE}">{body}</svg>'
     )
 
 
 def render_master(name: str, shapes: list[tuple[str, str]], work: Path) -> Path:
     source = work / f"{name}.svg"
     source.write_text(markup(shapes), encoding="utf-8")
-    artwork = work / f"{name}-art.png"
+    drawing = work / f"{name}-object.png"
     result = subprocess.run(
-        ["magick", "-background", "none", str(source), "-resize", f"{SIZE}x{SIZE}", str(artwork)],
+        ["magick", "-background", "none", str(source),
+         "-resize", f"{GLYPH_SIZE}x{GLYPH_SIZE}", str(drawing)],
         capture_output=True, check=False,
     )
     if result.returncode != 0:
         raise SystemExit(f"could not render {name}: {result.stderr.decode()}")
 
-    logo = work / f"{name}-logo.png"
-    offset = BADGE_CENTRE - BADGE_SIZE // 2
+    mark = work / f"{name}-mark.png"
     result = subprocess.run(
-        ["magick", str(artwork),
-         "(", str(LOGO), "-resize", f"{BADGE_SIZE}x{BADGE_SIZE}", ")",
-         "-geometry", f"+{offset}+{offset}", "-compose", "over", "-composite",
-         str(logo)],
+        ["magick", str(LOGO), "-resize", f"{LOGO_SIZE}x{LOGO_SIZE}", str(mark)],
         capture_output=True, check=False,
     )
     if result.returncode != 0:
-        raise SystemExit(f"could not place the mark on {name}: {result.stderr.decode()}")
+        raise SystemExit(f"could not prepare the mark for {name}: {result.stderr.decode()}")
 
-    # One tight shadow under the tile, so it lifts off a flat dock.
+    # The mark goes down whole, then the object stands in front of its left edge:
+    # the disc is never cropped, and the app still reads at a glance.
+    composed = work / f"{name}-composed.png"
+    result = subprocess.run(
+        ["magick", "-size", f"{SIZE}x{SIZE}", "xc:none",
+         "(", str(mark), ")", "-geometry", f"+{LOGO_X}+{LOGO_Y}",
+         "-compose", "over", "-composite",
+         "(", str(drawing), ")", "-geometry", f"+{GLYPH_X}+{GLYPH_Y}",
+         "-compose", "over", "-composite",
+         str(composed)],
+        capture_output=True, check=False,
+    )
+    if result.returncode != 0:
+        raise SystemExit(f"could not assemble {name}: {result.stderr.decode()}")
+
+    # One tight shadow under the mark, so it lifts off a flat dock.
     shadow = work / f"{name}-shadow.png"
     subprocess.run(
-        ["magick", str(logo), "-fill", SHADOW, "-colorize", "100",
+        ["magick", str(mark), "-fill", SHADOW, "-colorize", "100",
          "-channel", "A", "-blur", SHADOW_BLUR,
          "-evaluate", "multiply", SHADOW_ALPHA, "+channel", str(shadow)],
         capture_output=True, check=False,
@@ -254,7 +266,7 @@ def render_master(name: str, shapes: list[tuple[str, str]], work: Path) -> Path:
         ["magick", "-size", f"{SIZE}x{SIZE}", "xc:none",
          "(", str(shadow), "-geometry", SHADOW_OFFSET, ")",
          "-compose", "over", "-composite",
-         str(logo), "-compose", "over", "-composite", str(shaded)],
+         str(composed), "-compose", "over", "-composite", str(shaded)],
         capture_output=True, check=False,
     )
     if result.returncode != 0:

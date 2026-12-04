@@ -180,11 +180,10 @@ The boot screen is the **spinner**: the material spinner and frames that
 `plymouth-theme-spinner` ships, drawn by Plymouth's `two-step` plugin, with one
 file replaced. A new distribution cannot open with someone else's branding, so
 `/usr/share/plymouth/themes/spinner/watermark.png` and its Silverblue-named
-twin `silverblue-watermark.png` hold the Floatblue mark: a 144x144 disc centred
-on the 192x192 canvas the theme expects, the same share of the canvas the
-Distribution's own mark occupies, so it sits in the splash at the same size as
-the logo it replaces. Both files are rendered from `files/art/floatblue-logo.png`.
-Everything
+twin `silverblue-watermark.png` hold the Floatblue mark: a 112x112 disc centred
+on the 192x192 canvas the theme expects, so it sits on the splash a little
+smaller than the mark it replaces (a filled disc reads heavier than a thin
+glyph). Both files are rendered from `files/art/floatblue-logo.png`. Everything
 else — the spinner frames, the dialog art, the plugin, the theme file — is the
 distribution's, untouched. The theme is selected in
 `/etc/plymouth/plymouthd.conf`, which is what the initramfs and the shutdown
@@ -369,11 +368,14 @@ GTK and for Flatpak apps; both inherit from Papirus and Adwaita, so a missing
 icon falls back instead of going blank. Shipping all eight colours would add
 about 120 MB for an icon set nobody switches.
 
-The apps that need an icon of their own get one drawn in Flat Remix's hand:
-full-bleed objects on a 512 grid with one flat accent. `render-floatblue-icons.py`
-in `hicolor/scalable/apps` holds the drawings and writes every PNG size. The
-distribution mark is different: it is `floatblue-logo.png` itself, copied to the
-pixmaps, the launcher icon, the website and the terminal card by
+The apps that need an icon of their own get one drawn in Flat Remix's hand: the
+real Floatblue logo, whole and uncropped on the right of the canvas, with the
+app's own object — a calculator, a notepad, the appearance panel — standing left
+of it and overlapping its edge. There is no invented tile behind them: the disc
+is the mark itself, so an app icon and the launcher icon are visibly the same
+brand. `render-floatblue-icons.py` in `hicolor/scalable/apps` holds the drawings
+and writes every PNG size. `floatblue-logo.png` is also copied to the pixmaps,
+the launcher icon, the website and the terminal card by
 `render-floatblue-art.py`, so the branding is never redrawn.
 
 ## Security tools
@@ -648,10 +650,10 @@ has to: the shell stylesheet is compiled into
 `/usr/share/gnome-shell/gnome-shell-theme.gresource`, and the distribution ships
 one with its own theme and wallpaper inside.
 
-Floatblue's image rebuilds that bundle from Flat Remix's shell and a darkened copy of
-`brazil-lencois-maranhenses-day.jpg` (55% brightness, so the password field stays
-readable over it), so the login screen matches the desktop before anyone signs
-in. The greeter's own widgets use Flat Remix too: `/etc/dconf/profile/gdm` loads
+Floatblue's image rebuilds that bundle from Flat Remix's shell and a darkened copy
+of `kali-cubes.jpg` (65% brightness, so the password field stays readable over
+it), so the login screen matches the desktop's theme before anyone signs in, on
+the cubes rather than on a photograph. The greeter's own widgets use Flat Remix too: `/etc/dconf/profile/gdm` loads
 `/etc/dconf/db/gdm.d`, which sets `gtk-theme='Flat-Remix-GTK-Blue-Dark'`, Flat Remix icons and
 Inter. On a running system:
 
@@ -737,12 +739,14 @@ floatblue wallpaper set wallhaven-0q7jgl.jpg --recolour
 The colour is a choice of its own, so the wallpaper never changes it; a
 recolour with `floatblue wallpaper set --recolour` only makes sure the desktop
 matches the colour already chosen. The default is
-`brazil-lencois-maranhenses-day.jpg`: the desktop, the lock screen and the login
-all start there, and `wallpaper default` returns to it after you have picked
-something else. `wallpaper set` and `wallpaper next`
-change the desktop and the lock screen; the greeter follows only when you run
-`floatblue gdm apply`, and `floatblue gdm reset` puts it back on the lake. Nothing
-is locked, so **Settings → Appearance** works exactly the same way. Night light
+`brazil-lencois-maranhenses-day.jpg`: the desktop and the lock screen start
+there, and `wallpaper default` returns to it after you have picked something
+else. The login screen is the one exception: it starts on a darkened
+`kali-cubes.jpg`, because a full-bleed graphic sits behind the password field
+better than a photograph does. `wallpaper set` and `wallpaper next` change the
+desktop and the lock screen; the greeter follows only when you run
+`floatblue gdm apply`, and `floatblue gdm reset` puts it back on the cubes.
+Nothing is locked, so **Settings → Appearance** works exactly the same way. Night light
 is GNOME's own setting, so it also appears in **Settings → Displays**. Keyboard layouts use `gsettings` on
 `org.gnome.desktop.input-sources`, which is what GNOME Settings edits.
 

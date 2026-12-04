@@ -12,7 +12,7 @@
 # stylesheet for Flat Remix's, appends the login background rule, packs it
 # again and installs it. The picture is darkened on the way in: the desktop
 # wallpaper keeps its brightness, and the login screen reads the same file at
-# 55%, so the name and the password field stay readable over it. The greeter's
+# 65%, so the name and the password field stay readable over it. The greeter's
 # widgets use Flat Remix as well, through /etc/dconf/profile/gdm and
 # gtk-theme='Flat-Remix-GTK-Blue-Dark'. Unpacking the shipped file (rather than building one
 # from the theme directory alone) is what keeps every resource the shell looks
@@ -32,7 +32,7 @@ set -euo pipefail
 THEME_DIR="${FLOATBLUE_GDM_THEME_DIR:-/usr/share/themes/Flat-Remix-Dark}"
 GRESOURCE="${FLOATBLUE_GRESOURCE:-/usr/share/gnome-shell/gnome-shell-theme.gresource}"
 BACKUP="$GRESOURCE.floatblue-orig"
-WALLPAPER="${FLOATBLUE_DEFAULT_WALLPAPER:-/usr/share/backgrounds/floatblue/floatblue-default.jpg}"
+WALLPAPER="${FLOATBLUE_DEFAULT_WALLPAPER:-/usr/share/backgrounds/floatblue/kali-cubes.jpg}"
 PREFIX="/org/gnome/shell/theme"
 MODE=apply
 
@@ -110,7 +110,8 @@ EOF
 }
 
 # The greeter draws the picture full-bleed behind the login dialog, so the
-# bundled copy is darkened while the wallpaper on the desktop is not.
+# bundled copy is darkened while the wallpaper on the desktop is not. 65% keeps
+# the cubes readable while the name and password fields stay legible over them.
 darken_wallpaper() {
     local source="$1" destination="$2"
 
@@ -120,8 +121,8 @@ import sys
 from PIL import Image, ImageEnhance
 
 image = Image.open(sys.argv[1]).convert("RGB")
-# 55% keeps the picture recognisable and the dialog text legible.
-image = ImageEnhance.Brightness(image).enhance(0.55)
+# 65% keeps the picture recognisable and the dialog text legible.
+image = ImageEnhance.Brightness(image).enhance(0.65)
 image.save(sys.argv[2], "JPEG", quality=88, optimize=True)
 PY
     then
