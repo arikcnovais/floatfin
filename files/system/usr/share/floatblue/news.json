@@ -1,6 +1,21 @@
 {
   "releases": [
     {
+      "version": "2026.12.2",
+      "date": "December 2026",
+      "title": "Team tags, a real mark everywhere, and a colourful terminal",
+      "items": [
+        "Three team tags join the channels: red-team adds ettercap, dsniff, medusa, sslscan, swaks, SNMP, LDAP and crack; blue-team adds logwatch, psacct, dcfldd, the OpenSCAP helpers and a Jinja/pandas/WeasyPrint report chain; purple-team has both plus checksec and bpftrace. Each writes its name to /etc/floatblue/team.",
+        "Every channel and every team tag has a MacBook variant: macbook, stable-macbook, gts-macbook and the three team macbook tags, with the Broadcom Wi-Fi and FaceTime HD drivers.",
+        "The boot splash carries the Floatblue mark now, 112 pixels inside the theme's 192 canvas, in both names the spinner theme and the Silverblue base look for.",
+        "The app icons are the Flat Remix icon for each app with the real Floatblue logo in the corner, and no invented tile. GNOME's About page shows the roundel instead of the torn white mask it used to get.",
+        "The login screen opens on Kali's cubes darkened to 65%, so the password field stays readable.",
+        "The terminal is colourful: blue for the prompt and directories, green for branches and executables, yellow for uncommitted work, red for errors, violet for project versions, and matching fish syntax highlighting. fastfetch keeps the keys blue and the values in the terminal's own colour.",
+        "The setup tour now offers the eight Flat Remix accents and the desktop layout it was missing, and it is fully translated into all five languages.",
+        "The hardening no longer randomises the address a Wi-Fi connection uses and keeps rp_filter loose, because a machine could not join its own network with secureblue's client defaults."
+      ]
+    },
+    {
       "version": "2026.12.1",
       "date": "December 2026",
       "title": "Floatblue, and a black and white terminal",

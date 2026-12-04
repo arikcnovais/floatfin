@@ -287,8 +287,9 @@ from i18n_extra import STRINGS as _extra  # noqa: E402
 from i18n_extra_ru_uk import STRINGS as _extra_ru_uk  # noqa: E402
 from i18n_extra_dialogs import STRINGS as _dialogs  # noqa: E402
 from i18n_extra_dialogs_ru_uk import STRINGS as _dialogs_ru_uk  # noqa: E402
+from i18n_extra_tour import STRINGS as _tour  # noqa: E402
 
-_merge(_extra, _extra_ru_uk, _dialogs, _dialogs_ru_uk)
+_merge(_extra, _extra_ru_uk, _dialogs, _dialogs_ru_uk, _tour)
 
 
 def language() -> str:

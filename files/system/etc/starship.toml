@@ -1,10 +1,14 @@
 # Floatblue Starship prompt for bash, zsh and fish.
 #
-# One prompt in every shell, and it is black and white on purpose: the terminal
-# is where you read output, so the prompt stays out of the way and colour in the
-# terminal belongs to the program you are running. The card, the splash and the
-# icons follow the same rule, so nothing in Floatblue competes with a build log or
-# a failing test for attention.
+# One prompt in every shell, and it is the same eight accents the desktop uses:
+# the prompt name is Floatblue's blue, the directory is white, the branch is
+# green, work in progress is yellow, a clean tree is quiet, and the languages
+# are violet. Colour here is a label, not decoration: each one means the same
+# thing in every shell, over SSH and in a plain terminal.
+#
+# The palette follows the desktop accent rather than a fixed colour, so a
+# terminal set to Flat Remix Green with the blue prompt still reads as one
+# system: blue is the mark, the rest is state.
 #
 # The shell integration reads this file through STARSHIP_CONFIG only when the
 # user has no ~/.config/starship.toml of their own, so a personal prompt still
@@ -17,87 +21,93 @@
 
 add_newline = false
 command_timeout = 1000
-palette = "mono"
+palette = "floatblue"
 
 # Starship's `os` module only accepts its own fixed list of operating systems
 # in `[os.symbols]`, and `Floatblue` is not one of them: a custom key there is a
 # hard config error that makes Starship fall back to its default prompt. The
 # name is therefore part of the format string itself, which renders in every
 # shell, over SSH and in the Linux console without a Nerd Font.
-format = """[floatblue](bold bright-white) $username$hostname$directory$git_branch$git_status\
+format = """[floatblue](bold blue) $username$hostname$directory$git_branch$git_status\
 $python$nodejs$rust$golang$java$docker_context\
 $cmd_duration$line_break$character"""
 
-# Three steps of grey and nothing else: white for what you are looking at,
-# grey for where you are, dim for the extras.
-[palettes.mono]
-bright = "#ffffff"
+[palettes.floatblue]
+blue = "#3d8bff"
+sky = "#35c6e8"
+green = "#8ec63f"
+yellow = "#f9de69"
+red = "#e1564c"
+violet = "#a98bff"
+white = "#ffffff"
 grey = "#a1a7ad"
 dim = "#6b7178"
 
 [username]
 show_always = false
-style_user = "bold bright-white"
-style_root = "bold bright-white"
+style_user = "bold blue"
+style_root = "bold red"
 format = "[$user]($style)"
 
 [hostname]
 ssh_only = true
-style = "bright-white"
+style = "sky"
 format = " on [$hostname]($style)"
 
 [directory]
 truncation_length = 3
 truncate_to_repo = true
-style = "bold bright-white"
-repo_root_style = "bold bright-white"
+style = "bold white"
+repo_root_style = "bold blue"
 read_only = " [ro]"
 format = "[$path]($style)[$read_only]($read_only_style)"
 
 [git_branch]
 symbol = ""
-style = "bold bright-white"
+style = "bold green"
 format = " on [$branch]($style)"
 
+# A clean tree says nothing; a dirty one says what is dirty, in warning yellow.
 [git_status]
-style = "bold bright-white"
-format = "[$all_status$ahead_behind]($style)"
+style = "bold yellow"
+format = " [$all_status$ahead_behind]($style)"
+disabled = false
 
 [cmd_duration]
 min_time = 2000
 show_milliseconds = false
-style = "bold grey"
+style = "bold dim"
 format = " took [$duration]($style)"
 
 [python]
-style = "grey"
+style = "violet"
 format = "[py $version ]($style)"
 detect_extensions = ["py", "ipynb"]
 
 [nodejs]
-style = "grey"
+style = "green"
 format = "[node $version ]($style)"
 
 [rust]
-style = "grey"
+style = "yellow"
 format = "[rust $version ]($style)"
 
 [golang]
-style = "grey"
+style = "sky"
 format = "[go $version ]($style)"
 
 [java]
-style = "grey"
+style = "red"
 format = "[java $version ]($style)"
 
 [docker_context]
-style = "dim"
+style = "sky"
 format = "[docker $context ]($style)"
 
 [time]
 disabled = true
 
 [character]
-success_symbol = "[❯](bold bright-white)"
-error_symbol = "[❯](bold white)"
+success_symbol = "[❯](bold blue)"
+error_symbol = "[❯](bold red)"
 vimcmd_symbol = "[❮](bold grey)"

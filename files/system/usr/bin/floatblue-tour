@@ -41,7 +41,13 @@ CONFIG_DIR = Path(GLib.get_user_config_dir()) / "floatblue"
 STATE_FILE = CONFIG_DIR / "settings.conf"
 MARKER = CONFIG_DIR / "tour.done"
 
-MODES = ["Follow the system", "Dark", "Light"]
+# The eight Flat Remix accents the image ships, in the order `floatblue theme
+# color` lists them.
+ACCENTS = ("blue", "cyan", "green", "orange", "red", "teal", "violet", "yellow")
+
+# Shown as-is in a combo row, so these are translated where they are used: the
+# catalogue is read after this module is imported.
+MODES = ("Follow the system", "Dark", "Light")
 LAYOUTS = (
     ("gnome", "GNOME", "A compact dock that hides itself; buttons on the right"),
     ("macos", "macOS", "Dock always visible along the bottom; buttons on the left"),
@@ -51,7 +57,7 @@ LAYOUTS = (
 )
 MODE_VALUES = {0: "auto", 1: "dark", 2: "light"}
 EXTENSIONS = (
-    ("user-theme", "User Themes", "Loads the Material shell stylesheet"),
+    ("user-theme", "User Themes", "Loads the Flat Remix shell stylesheet"),
     ("dash-to-dock", "Dash to Dock", "The bottom dock"),
     ("appindicator", "AppIndicator", "Tray icons for modern apps"),
     ("caffeine", "Caffeine", "Keep the screen awake on request"),
@@ -230,7 +236,6 @@ class Window(Adw.ApplicationWindow):
         )
         toolbar.set_content(self.stack)
 
-        self.preset_values = self._presets()
         self._add_page("intro", self._intro_page())
         self._add_page("model", self._model_page())
         self._add_page("apps", self._apps_page())
@@ -257,11 +262,14 @@ class Window(Adw.ApplicationWindow):
     def _intro_page(self) -> Gtk.Widget:
         page = note_page(
             _("Welcome to Floatblue"),
-            "GNOME, with Material You colours taken from your wallpaper. "
-            "This is not a normal Fedora install, so the next page explains "
-            "how it updates and where apps come from. After that you pick the "
-            "colours, decide whether this machine should skip animations, and "
-            "turn the dock and tray extensions on or off.",
+            _(
+                "GNOME with Flat Remix: eight accents, each with a light and a "
+                "dark sheet, and the dock, the tray and the login screen follow "
+                "it. This is not a normal Fedora install, so the next page "
+                "explains how it updates and where apps come from. After that "
+                "you pick the accent, decide whether this machine should skip "
+                "animations, and turn the dock and tray extensions on or off."
+            ),
         )
         return page
 
@@ -269,31 +277,41 @@ class Window(Adw.ApplicationWindow):
         page = Adw.PreferencesPage()
         group = Adw.PreferencesGroup(
             title=_("How this system works"),
-            description="Two ideas explain almost every surprise on an immutable "
-            "desktop.",
+            description=_(
+                "Two ideas explain almost every surprise on an immutable "
+                "desktop."
+            ),
         )
         group.add(Adw.ActionRow(
-            title="The system is one image",
-            subtitle="An update downloads a whole new image and restarts into "
-            "it. The previous one stays in the boot menu, so rollback is a "
-            "keypress, not a reinstall.",
+            title=_("The system is one image"),
+            subtitle=_(
+                "An update downloads a whole new image and restarts into it. "
+                "The previous one stays in the boot menu, so rollback is a "
+                "keypress, not a reinstall."
+            ),
         ))
         group.add(Adw.ActionRow(
-            title="Your files are not the system",
-            subtitle="/home is untouched by an update. Documents, settings and "
-            "the theme in ~/.themes survive every image.",
+            title=_("Your files are not the system"),
+            subtitle=_(
+                "/home is untouched by an update. Documents, settings and your "
+                "own shell and theme files survive every image."
+            ),
         ))
         group.add(Adw.ActionRow(
-            title="Apps come from Flatpak first",
-            subtitle="Software and Warehouse install Flatpaks: they update on "
-            "their own, independent of the image. A Fedora package is layered "
-            "on top only when no Flatpak exists, and it stays until you remove "
-            "it.",
+            title=_("Apps come from Flatpak first"),
+            subtitle=_(
+                "Bazaar and Warehouse install Flatpaks: they update on their "
+                "own, independent of the image. A Fedora package is layered on "
+                "top only when no Flatpak exists, and it stays until you remove "
+                "it."
+            ),
         ))
         group.add(Adw.ActionRow(
-            title="Nothing here needs a terminal",
-            subtitle="Floatblue Appearance and the Control Centre run the same "
-            "commands, so a GUI action and a command line one are identical.",
+            title=_("Nothing here needs a terminal"),
+            subtitle=_(
+                "Floatblue Appearance and the Control Centre run the same "
+                "commands, so a GUI action and a command line one are identical."
+            ),
         ))
         page.add(group)
         return page
@@ -312,7 +330,7 @@ class Window(Adw.ApplicationWindow):
 
         self.flatpak_icons: dict[str, Gtk.Image] = {}
         for app_id, name, subtitle in FLATPAKS:
-            row = Adw.ActionRow(title=name, subtitle=subtitle)
+            row = Adw.ActionRow(title=name, subtitle=_(subtitle))
             icon = Gtk.Image(icon_name="folder-download-symbolic")
             row.add_prefix(icon)
             status = Gtk.Label(label=_("Not installed"))
@@ -363,31 +381,27 @@ class Window(Adw.ApplicationWindow):
         page = Adw.PreferencesPage()
         group = Adw.PreferencesGroup(
             title=_("Colours"),
-            description="Material You derives a palette from one wallpaper. "
-            "GTK apps change straight away; the panel finishes at your next "
-            "login.",
+            description=_(
+                "One of the eight Flat Remix accents the image ships, each with "
+                "a light and a dark sheet. GTK apps change straight away; the "
+                "panel and the login screen finish at your next login."
+            ),
         )
 
-        self.mode_row = Adw.ComboRow(title="Mode", model=Gtk.StringList.new(MODES))
+        self.mode_row = Adw.ComboRow(
+            title=_("Mode"),
+            model=Gtk.StringList.new([_(mode) for mode in MODES]),
+        )
         self.mode_row.connect("notify::selected", self._on_mode_changed)
         group.add(self.mode_row)
 
-        from_wallpaper = Adw.ButtonRow(title="Take the colours from my wallpaper")
-        from_wallpaper.add_css_class("suggested-action")
-        from_wallpaper.connect("activated", self._on_wallpaper_colours)
-        group.add(from_wallpaper)
-
-        self.preset_row = Adw.ComboRow(
-            title="Or a shipped palette",
-            subtitle="Ready-made palettes that need no matugen",
-            model=Gtk.StringList.new(self.preset_values or ["No presets found"]),
+        self.accent_row = Adw.ComboRow(
+            title=_("Accent"),
+            subtitle=_("What the highlight, the dock and the panel are drawn in"),
+            model=Gtk.StringList.new([_(name.title()) for name in ACCENTS]),
         )
-        self.preset_row.set_sensitive(bool(self.preset_values))
-        group.add(self.preset_row)
-
-        apply_preset = Adw.ButtonRow(title="Apply this palette")
-        apply_preset.connect("activated", self._on_apply_preset)
-        group.add(apply_preset)
+        self.accent_row.connect("notify::selected", self._on_accent_changed)
+        group.add(self.accent_row)
 
         page.add(group)
         return page
@@ -401,15 +415,17 @@ class Window(Adw.ApplicationWindow):
         page = Adw.PreferencesPage()
         group = Adw.PreferencesGroup(
             title=_("Desktop layout"),
-            description="Pick the shape you already know. The dock changes now. "
-            "Dash to Panel and Tiling Assistant ship turned off, and only the "
-            "shape that needs one switches it on.",
+            description=_(
+                "Pick the shape you already know. The dock changes now. Dash to "
+                "Panel and Tiling Assistant ship turned off, and only the shape "
+                "that needs one switches it on."
+            ),
         )
 
         self.layout_buttons: dict[str, Gtk.Button] = {}
         current = state_get("desktop_layout")
         for name, title, subtitle in LAYOUTS:
-            row = Adw.ActionRow(title=title, subtitle=subtitle)
+            row = Adw.ActionRow(title=_(title), subtitle=_(subtitle))
             button = Gtk.Button(
                 label=_("In use") if name == current else _("Apply"),
                 valign=Gtk.Align.CENTER,
@@ -428,7 +444,9 @@ class Window(Adw.ApplicationWindow):
     def _on_apply_layout(self, _button: Gtk.Button, name: str) -> None:
         ok, output = run("appearance", "layout", name)
         if not ok:
-            self.notify(output.splitlines()[-1] if output else "the layout did not apply")
+            self.notify(
+                output.splitlines()[-1] if output else _("the layout did not apply")
+            )
             return
         self.notify(_("Desktop layout: {value}").format(value=name))
         for other, button in self.layout_buttons.items():
@@ -439,24 +457,28 @@ class Window(Adw.ApplicationWindow):
         page = Adw.PreferencesPage()
         group = Adw.PreferencesGroup(
             title=_("Speed"),
-            description="Animations are the first thing to go on older hardware.",
+            description=_("Animations are the first thing to go on older hardware."),
         )
 
         total = memory_gb()
-        subtitle = "Disables GNOME and dock animations"
+        subtitle = _("Disables GNOME and dock animations")
         if total and total < 4.5:
-            subtitle = (
-                f"This machine reports {total:.1f} GB of memory, so turning "
-                "this on is worth it"
-            )
-        self.performance_row = Adw.SwitchRow(title="Performance mode", subtitle=subtitle)
+            subtitle = _(
+                "This machine reports {memory:.1f} GB of memory, so turning this "
+                "on is worth it"
+            ).format(memory=total)
+        self.performance_row = Adw.SwitchRow(
+            title=_("Performance mode"), subtitle=subtitle
+        )
         self.performance_row.connect("notify::active", self._on_performance_toggled)
         group.add(self.performance_row)
 
         group.add(Adw.ActionRow(
-            title="You can change this later",
-            subtitle="Appearance and the Control Centre both have the switch, "
-            "and `floatblue performance off` undoes it.",
+            title=_("You can change this later"),
+            subtitle=_(
+                "Appearance and the Control Centre both have the switch, and "
+                "`floatblue performance off` undoes it."
+            ),
         ))
 
         page.add(group)
@@ -466,16 +488,18 @@ class Window(Adw.ApplicationWindow):
         page = Adw.PreferencesPage()
         group = Adw.PreferencesGroup(
             title=_("Extensions"),
-            description="These are what make Floatblue look and behave like "
-            "Floatblue. Turn off anything you do not want.",
+            description=_(
+                "These are what make Floatblue look and behave like Floatblue. "
+                "Turn off anything you do not want."
+            ),
         )
 
         installed = shutil.which("gnome-extensions") is not None
         for short, label, subtitle in EXTENSIONS:
-            row = Adw.SwitchRow(title=label, subtitle=subtitle)
+            row = Adw.SwitchRow(title=_(label), subtitle=_(subtitle))
             if not installed:
                 row.set_sensitive(False)
-                row.set_subtitle("gnome-extensions is missing on this system")
+                row.set_subtitle(_("gnome-extensions is missing on this system"))
             row.connect("notify::active", self._on_extension_toggled, short)
             group.add(row)
             self.extension_rows[short] = row
@@ -487,20 +511,23 @@ class Window(Adw.ApplicationWindow):
         page = Adw.PreferencesPage()
         group = Adw.PreferencesGroup(
             title=_("That is the setup"),
-            description="Everything you chose is applied. Nothing here is "
-            "permanent.",
+            description=_(
+                "Everything you chose is applied. Nothing here is permanent."
+            ),
         )
         group.add(Adw.ActionRow(
-            title="Where to go next",
-            subtitle="The Control Centre has updates, rollback, the firewall, "
-            "Android apps and the offline guide.",
+            title=_("Where to go next"),
+            subtitle=_(
+                "The Control Centre has updates, rollback, the firewall, "
+                "Android apps and the offline guide."
+            ),
         ))
-        open_centre = Adw.ButtonRow(title="Open the Floatblue Control Centre")
+        open_centre = Adw.ButtonRow(title=_("Open the Floatblue Control Centre"))
         open_centre.add_css_class("suggested-action")
         open_centre.connect("activated", self._on_open_centre)
         group.add(open_centre)
 
-        open_appearance = Adw.ButtonRow(title="Open Floatblue Appearance")
+        open_appearance = Adw.ButtonRow(title=_("Open Floatblue Appearance"))
         open_appearance.connect("activated", self._on_open_appearance)
         group.add(open_appearance)
 
@@ -536,20 +563,21 @@ class Window(Adw.ApplicationWindow):
 
     # State
 
-    def _presets(self) -> list[str]:
-        for directory in (
-            Path.home() / ".themes" / "Material-Gnome" / "themes",
-            Path("/usr/share/themes/Material-Gnome/themes"),
-        ):
-            if directory.is_dir():
-                return sorted(item.stem for item in directory.glob("*.json"))
-        return []
-
     def _sync_colours(self) -> None:
         scheme = gsettings_get("org.gnome.desktop.interface", "color-scheme")
         self.mode_row.handler_block_by_func(self._on_mode_changed)
         self.mode_row.set_selected({"prefer-dark": 1, "prefer-light": 2}.get(scheme, 0))
         self.mode_row.handler_unblock_by_func(self._on_mode_changed)
+
+        # The GTK theme carries the accent in its name: Flat-Remix-GTK-Blue-Dark.
+        theme = gsettings_get("org.gnome.desktop.interface", "gtk-theme") or ""
+        parts = theme.split("-")
+        accent = parts[3].lower() if len(parts) > 3 else ACCENTS[0]
+        self.accent_row.handler_block_by_func(self._on_accent_changed)
+        self.accent_row.set_selected(
+            ACCENTS.index(accent) if accent in ACCENTS else ACCENTS.index("blue")
+        )
+        self.accent_row.handler_unblock_by_func(self._on_accent_changed)
 
     def _sync_performance(self) -> None:
         animations = gsettings_get("org.gnome.desktop.interface", "enable-animations")
@@ -582,7 +610,9 @@ class Window(Adw.ApplicationWindow):
         if not reason:
             self.banner.set_revealed(False)
             return
-        self.banner.set_title(f"Log out once to finish: {reason}")
+        self.banner.set_title(
+            _("Log out once to finish: {reason}").format(reason=reason)
+        )
         self.banner.set_revealed(True)
 
     def _sync_flatpaks(self, *, notify: bool = False) -> None:
@@ -721,38 +751,28 @@ class Window(Adw.ApplicationWindow):
         self.notify(last_line)
 
     def _on_mode_changed(self, _row: Adw.ComboRow, _params: object) -> None:
-        mode = MODE_VALUES.get(self.mode_row.get_selected(), "auto")
+        index = self.mode_row.get_selected()
+        mode = MODE_VALUES.get(index, "auto")
         ok, output = run("theme", "mode", mode)
-        if not ok:
-            self.report(ok, output, "")
-            return
-        # The palette is generated per mode, so the stylesheet has to be
-        # rendered again for the choice to show up in the shell files.
-        ok, output = run("theme", "apply")
-        self.report(ok, output, f"Mode: {mode}")
+        label = _(MODES[index]) if 0 <= index < len(MODES) else mode
+        self.report(ok, output, _("Mode: {value}").format(value=label))
 
-    def _on_wallpaper_colours(self, _row: Adw.ButtonRow) -> None:
-        self.notify("Generating colours…")
-        ok, output = run("theme", "apply")
-        self.report(ok, output, "Colours generated from the wallpaper")
-
-    def _on_apply_preset(self, _row: Adw.ButtonRow) -> None:
-        index = self.preset_row.get_selected()
-        if not self.preset_values or index == Gtk.INVALID_LIST_POSITION:
-            self.notify("No palette selected")
+    def _on_accent_changed(self, _row: Adw.ComboRow, _params: object) -> None:
+        index = self.accent_row.get_selected()
+        if index == Gtk.INVALID_LIST_POSITION or index >= len(ACCENTS):
             return
-        if index >= len(self.preset_values):
-            return
-        name = self.preset_values[index]
-        ok, output = run("theme", "preset", name)
-        self.report(ok, output, f"Palette {name} applied")
+        name = ACCENTS[index]
+        ok, output = run("theme", "color", name)
+        self.report(ok, output, _("Accent: {value}").format(value=_(name.title())))
 
     def _on_performance_toggled(self, row: Adw.SwitchRow, _params: object) -> None:
         ok, output = run("performance", "on" if row.get_active() else "off")
         if ok:
-            self.notify("Performance mode on" if row.get_active() else "Animations on")
+            self.notify(
+                _("Performance mode on") if row.get_active() else _("Animations on")
+            )
         else:
-            self.notify(output.splitlines()[-1] if output else "That did not work")
+            self.notify(output.splitlines()[-1] if output else _("That did not work"))
 
     def _on_extension_toggled(
         self, row: Adw.SwitchRow, _params: object, short: str
@@ -763,17 +783,19 @@ class Window(Adw.ApplicationWindow):
             row.handler_block_by_func(self._on_extension_toggled)
             row.set_active(not row.get_active())
             row.handler_unblock_by_func(self._on_extension_toggled)
-            self.notify(output.splitlines()[-1] if output else "That did not work")
+            self.notify(output.splitlines()[-1] if output else _("That did not work"))
 
     def _on_logout(self, _banner: Adw.Banner) -> None:
         dialog = Adw.MessageDialog(
             transient_for=self,
-            heading="Log out now?",
-            body="Save your work first. The new colours and layout appear when "
-            "you sign back in.",
+            heading=_("Log out now?"),
+            body=_(
+                "Save your work first. The new colours and layout appear when "
+                "you sign back in."
+            ),
         )
-        dialog.add_response("cancel", "Cancel")
-        dialog.add_response("logout", "Log out")
+        dialog.add_response("cancel", _("Cancel"))
+        dialog.add_response("logout", _("Log out"))
         dialog.set_response_appearance("logout", Adw.ResponseAppearance.DESTRUCTIVE)
 
         def on_response(dialog: Adw.MessageDialog, response: str) -> None:

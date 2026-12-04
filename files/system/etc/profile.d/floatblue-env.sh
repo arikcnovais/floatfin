@@ -35,14 +35,15 @@ else
 
     # Modern CLI defaults.
     #
-    # Black and white: the prompt (starship), the listing (eza) and the picker
-    # (fzf) use white, grey and dim only, so the colour on screen is whatever
-    # the program you ran decided to print. bat reads the terminal palette
-    # through the ansi theme instead of imposing colours of its own.
+    # Colour with a job: the listing (eza) keeps directories blue and
+    # executables green, the picker (fzf) highlights in the same blue the prompt
+    # uses, and bat reads the terminal palette through the ansi theme instead of
+    # imposing colours of its own. Nothing recolours the output of the program
+    # you ran; a build log stays a build log.
     BAT_THEME="${BAT_THEME:-ansi}"
     EZA_ICON_SPACING="${EZA_ICON_SPACING:-2}"
-    EZA_COLORS="${EZA_COLORS:-di=1;37:ex=1;97:ln=1;37:fi=37:pi=90:so=90:bd=90:cd=90:or=1;37:ur=4;37:uw=4;37:ue=4;37}"
-    FZF_DEFAULT_OPTS="${FZF_DEFAULT_OPTS:---height 40% --layout=reverse --border=rounded --info=inline --color=fg:7,bg:0,hl:15,fg+:15,bg+:0,hl+:15,info:8,border:8,prompt:7,pointer:15,marker:15,spinner:8,header:7}"
+    EZA_COLORS="${EZA_COLORS:-di=1;34:ex=1;32:ln=1;36:fi=37:pi=33:so=35:bd=33:cd=33:or=1;31:ur=4;33:uw=4;33:ue=4;31:sn=36}"
+    FZF_DEFAULT_OPTS="${FZF_DEFAULT_OPTS:---height 40% --layout=reverse --border=rounded --info=inline --color=fg:7,bg:0,hl:12,fg+:15,bg+:0,hl+:12,info:14,border:8,prompt:12,pointer:12,marker:11,spinner:14,header:6}"
     export BAT_THEME EZA_ICON_SPACING EZA_COLORS FZF_DEFAULT_OPTS
 
     # Keep man pages readable in any terminal.

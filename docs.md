@@ -143,8 +143,8 @@ chosen colour on the very first boot, log out and back in once.
 
 ## The welcome tour
 
-The first login opens **Floatblue Setup**, a six-step wizard that changes
-things rather than only describing them. In about two minutes:
+The first login opens **Floatblue Setup**, a wizard that changes things rather
+than only describing them. In about two minutes:
 
 1. **How updates work** — the system is one image, an update replaces it, the
    previous deployment stays in the boot menu, and `/home` is never touched.
@@ -154,12 +154,21 @@ things rather than only describing them. In about two minutes:
    Warehouse and Mission Center, each with its real state. If the first login
    is still downloading them the page says so and follows along; if not, one
    button installs what is missing and the progress bar reports it.
-4. **Colours** — follow the system, dark or light, then generate the palette
-   from the wallpaper or pick a shipped one.
-5. **Speed** — performance mode, pre-selected on machines with less than about
+4. **Colours** — the eight Flat Remix accents and follow the system, dark or
+   light. Whatever GTK theme is in use is read back, so the page opens on the
+   accent the desktop is actually showing.
+5. **Desktop layout** — GNOME, macOS, Windows, Tiling or Android, the same
+   five choices Appearance has.
+6. **Speed** — performance mode, pre-selected on machines with less than about
    4.5 GB of memory.
-6. **Extensions** — User Themes, Dash to Dock, AppIndicator, Caffeine and Just
+7. **Extensions** — User Themes, Dash to Dock, AppIndicator, Caffeine and Just
    Perfection, each with a switch.
+8. **Finishing** — a banner instead of a guess when a change needs a logout.
+
+Every string on those pages is translated in Portuguese (Brazil), Spanish,
+Japanese, Russian and Ukrainian, including the layout descriptions, the accent
+names and the logout dialog; the catalogue is
+`/usr/share/floatblue/i18n_extra_tour.py`.
 
 It writes `~/.config/floatblue/tour.done` when it finishes or is skipped, so it
 opens once. To see it again, use **Launch the tour again** in the Control
@@ -243,16 +252,20 @@ but includes full light stylesheets.
 
 ### The terminal
 
-The terminal is black and white on purpose. The Starship prompt uses three greys
-(white for the working directory and the branch, grey for the project versions,
-dim for the rest), `eza` lists files in the same ramp, and fastfetch prints the
-Floatblue floatblue as text next to the machine's details. Nothing in the prompt
-competes with the program you are running: a compiler warning or a failing test
-is the only thing that stands out, which is what you want in a terminal.
+The terminal is colourful, and every colour has a job. The Starship prompt puts
+`floatblue` in the mark's blue, the directory in white, the branch in green,
+uncommitted work in yellow, a crash in red, and each project version in its own
+hue; `eza` keeps directories blue, executables green and links cyan; fzf
+highlights in the same blue; fish's own syntax highlighting follows the same
+palette, so a command reads blue on cyan on yellow before you run it. `bat` runs
+with `BAT_THEME=ansi`, so it follows the terminal palette instead of imposing
+one of its own.
 
-`BAT_THEME=ansi` makes `bat` follow the terminal palette instead of imposing
-its own colours, and fzf is set to the same greys. A theme of your own wins:
-`~/.config/starship.toml` is read before `/etc/starship.toml`.
+fastfetch prints the Floatblue mark next to the machine's details with the keys
+in that blue and the values in the terminal's own foreground: white on a dark
+theme, black on a light one, so the card stays readable either way. A theme of
+your own still wins: `~/.config/starship.toml` is read before
+`/etc/starship.toml`.
 
 The prompt is the same in bash, zsh and fish. The daily helpers are named after
 the command, so they are easy to remember and cannot collide with a package:

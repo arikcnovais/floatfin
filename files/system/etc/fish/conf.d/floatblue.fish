@@ -10,15 +10,39 @@ set -gx VISUAL nano
 set -gx PAGER less
 set -gx LESS -R
 set -gx MANPAGER 'less -R'
-# Black and white: the prompt, the listing and the picker use white, grey and
-# dim only, so the colour on screen is what the program you ran printed.
+# Colour with a job: directories blue, executables green, links cyan, and the
+# picker highlighting in the prompt's blue. Nothing here recolours the output of
+# the program you ran.
 set -gx BAT_THEME ansi
 set -gx EZA_ICON_SPACING 2
-set -gx EZA_COLORS 'di=1;37:ex=1;97:ln=1;37:fi=37:pi=90:so=90:bd=90:cd=90:or=1;37:ur=4;37:uw=4;37:ue=4;37'
-set -gx FZF_DEFAULT_OPTS '--height 40% --layout=reverse --border=rounded --info=inline --color=fg:7,bg:0,hl:15,fg+:15,bg+:0,hl+:15,info:8,border:8,prompt:7,pointer:15,marker:15,spinner:8,header:7'
+set -gx EZA_COLORS 'di=1;34:ex=1;32:ln=1;36:fi=37:pi=33:so=35:bd=33:cd=33:or=1;31:ur=4;33:uw=4;33:ue=4;31:sn=36'
+set -gx FZF_DEFAULT_OPTS '--height 40% --layout=reverse --border=rounded --info=inline --color=fg:7,bg:0,hl:12,fg+:15,bg+:0,hl+:12,info:14,border:8,prompt:12,pointer:12,marker:11,spinner:14,header:6'
 
 if status is-interactive
     set -g fish_greeting ""
+
+    # Fish's own syntax highlighting, in the Floatblue palette: commands blue,
+    # arguments cyan, strings yellow, errors red, comments dim, and the
+    # autosuggestion in the same grey the prompt uses for extras.
+    set -g fish_color_normal normal
+    set -g fish_color_command brblue
+    set -g fish_color_param cyan
+    set -g fish_color_quote yellow
+    set -g fish_color_redirection brcyan
+    set -g fish_color_end brcyan
+    set -g fish_color_error brred
+    set -g fish_color_comment brblack
+    set -g fish_color_operator brcyan
+    set -g fish_color_escape bryellow
+    set -g fish_color_autosuggestion brblack
+    set -g fish_color_cwd brblue
+    set -g fish_color_cwd_root brred
+    set -g fish_color_valid_path --underline
+    set -g fish_color_selection --background=brblack
+    set -g fish_color_search_match --background=brblue
+    set -g fish_pager_color_prefix brcyan
+    set -g fish_pager_color_completion normal
+    set -g fish_pager_color_description brblack
 
     # Short names
     # The same set as bash and zsh. `abbr` expands in place, so the command that

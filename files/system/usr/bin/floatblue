@@ -106,7 +106,7 @@ usage() {
 Usage: floatblue <command> [arguments]
 
 New here? These four answer most first questions:
-  floatblue tour           Guided setup: wallpaper, colours, layout, apps
+  floatblue tour           Guided setup: colours, layout, apps
   floatblue shortcuts      The keyboard shortcut sheet, paged and searchable
   floatblue doctor         Check the theme, the shell and the extensions
   floatblue centre         Updates, firewall, Flatpaks, services and the guide
@@ -758,7 +758,7 @@ appearance_fonts() {
 
 # Accent colour
 #
-# GNOME 47 and later let the user pick an accent in Settings. Material has to
+# GNOME 47 and later let the user pick an accent in Settings. Flat Remix has to
 # follow that choice instead of the wallpaper, in the mode the session is really
 # showing: the same red is a different tone in light and in dark.
 
@@ -1251,7 +1251,7 @@ session_status() {
 session_reload() {
     reload_shell_theme
     pending_clear
-    printf 'Asked GNOME Shell to reload the Material stylesheet.\n'
+    printf 'Asked GNOME Shell to reload the Flat Remix stylesheet.\n'
     printf 'If the panel still looks old, log out once: floatblue session logout\n'
 }
 
@@ -1350,7 +1350,7 @@ extensions_show() {
             printf '  off      %-22s %s\n' "$title" "$subtitle"
         fi
     done <<'EOF'
-user-theme@gnome-shell-extensions.gcampax.github.com|User Themes|Loads the Material shell stylesheet
+user-theme@gnome-shell-extensions.gcampax.github.com|User Themes|Loads the Flat Remix shell stylesheet
 appindicatorsupport@rgcjonas.gmail.com|AppIndicator|Tray icons for modern apps
 dash-to-dock@micxgx.gmail.com|Dash to Dock|The Floatblue bottom dock
 caffeine@patapon.info|Caffeine|Keep the screen awake on request

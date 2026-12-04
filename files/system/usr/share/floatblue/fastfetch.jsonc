@@ -11,7 +11,7 @@
   "display": {
     "separator": "  ",
     "color": {
-      "keys": "#ffffff"
+      "keys": "#3d8bff"
     }
   },
   "modules": [
@@ -19,91 +19,91 @@
       "type": "title",
       "format": "Floatblue · {user-name}@{host-name}",
       "color": {
-        "user": "#ffffff",
+        "user": "#3d8bff",
         "at": "#6b7178",
-        "host": "#a1a7ad"
+        "host": "#ffffff"
       }
     },
     "break",
     {
       "type": "os",
       "key": "OS",
-      "keyColor": "#ffffff",
+      "keyColor": "#3d8bff",
       "format": "{pretty-name}"
     },
     {
       "type": "kernel",
       "key": "Kernel",
-      "keyColor": "#ffffff",
+      "keyColor": "#3d8bff",
       "format": "{1} {2}"
     },
     {
       "type": "host",
       "key": "Machine",
-      "keyColor": "#ffffff"
+      "keyColor": "#3d8bff"
     },
     {
       "type": "uptime",
       "key": "Uptime",
-      "keyColor": "#a1a7ad"
+      "keyColor": "#35c6e8"
     },
     {
       "type": "packages",
       "key": "Packages",
-      "keyColor": "#a1a7ad"
+      "keyColor": "#35c6e8"
     },
     "break",
     {
       "type": "cpu",
       "key": "CPU",
-      "keyColor": "#ffffff"
+      "keyColor": "#3d8bff"
     },
     {
       "type": "gpu",
       "key": "GPU",
-      "keyColor": "#ffffff"
+      "keyColor": "#3d8bff"
     },
     {
       "type": "memory",
       "key": "Memory",
-      "keyColor": "#ffffff"
+      "keyColor": "#3d8bff"
     },
     {
       "type": "disk",
       "key": "Disk",
-      "keyColor": "#ffffff",
+      "keyColor": "#3d8bff",
       "hideFS": "overlay"
     },
     {
       "type": "localip",
       "key": "Network",
-      "keyColor": "#a1a7ad"
+      "keyColor": "#35c6e8"
     },
     "break",
     {
       "type": "shell",
       "key": "Shell",
-      "keyColor": "#a1a7ad"
+      "keyColor": "#35c6e8"
     },
     {
       "type": "terminal",
       "key": "Terminal",
-      "keyColor": "#a1a7ad"
+      "keyColor": "#35c6e8"
     },
     {
       "type": "wm",
       "key": "WM",
-      "keyColor": "#a1a7ad"
+      "keyColor": "#35c6e8"
     },
     {
       "type": "display",
       "key": "Display",
-      "keyColor": "#a1a7ad"
+      "keyColor": "#35c6e8"
     },
     {
       "type": "battery",
       "key": "Battery",
-      "keyColor": "#a1a7ad"
+      "keyColor": "#35c6e8"
     }
   ]
 }
