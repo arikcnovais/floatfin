@@ -131,13 +131,39 @@ jobs:
         id: upload-directory
         shell: bash
         run: |
+          set -euo pipefail
           ISO_UPLOAD_DIR=${{ github.workspace }}/upload
           ISO_PATH=${{ steps.build.outputs.iso-dest }}
           ISO_NAME=$(basename ${ISO_PATH})
 
           mkdir -p ${ISO_UPLOAD_DIR}
           mv ${ISO_PATH} ${ISO_UPLOAD_DIR}
-          (cd ${ISO_UPLOAD_DIR} && sha256sum ${ISO_NAME} | tee ${ISO_NAME}-CHECKSUM)
+          cd ${ISO_UPLOAD_DIR}
+          sha256sum ${ISO_NAME} | tee ${ISO_NAME}-CHECKSUM
+
+          # GitHub rejects a release asset of 2 GB or more (the API answers
+          # "size must be less than 2147483648"), and a live ISO is bigger than
+          # that. Compress it; if the compressed file is still too large, split
+          # it into parts that each fit, and say how to put it back together.
+          LIMIT=2000000000
+          PART=1800000000
+          if [[ $(stat -c%s "${ISO_NAME}") -ge ${LIMIT} ]]; then
+              zstd -T0 -19 --rm "${ISO_NAME}" -o "${ISO_NAME}.zst"
+              ISO_NAME="${ISO_NAME}.zst"
+              sha256sum "${ISO_NAME}" | tee "${ISO_NAME}-CHECKSUM"
+              if [[ $(stat -c%s "${ISO_NAME}") -ge ${PART} ]]; then
+                  split -b 1800M -d -a 2 "${ISO_NAME}" "${ISO_NAME}.part-"
+                  rm -f "${ISO_NAME}"
+                  {
+                      echo "This ISO was larger than one GitHub release asset, so it ships in parts."
+                      echo "Reassemble it with:"
+                      echo "  cat ${ISO_NAME}.part-* > ${ISO_NAME}"
+                      echo "  zstd -d ${ISO_NAME}"
+                      echo "  sha256sum -c ${ISO_NAME}-CHECKSUM"
+                  } > "${ISO_NAME}-PARTS.txt"
+                  sha256sum "${ISO_NAME}".part-* | tee "${ISO_NAME}-PARTS-CHECKSUM"
+              fi
+          fi
           echo "iso-upload-dir=${ISO_UPLOAD_DIR}" >> $GITHUB_OUTPUT
 
       # The three channel jobs share one release. Each one creates it if it is
@@ -168,8 +194,7 @@ jobs:
           fi
           for attempt in 1 2 3 4 5; do
             if gh release upload "$tag" --repo "$GITHUB_REPOSITORY" --clobber \
-              "${{ github.workspace }}/upload/"*.iso \
-              "${{ github.workspace }}/upload/"*.iso-CHECKSUM; then
+              "${{ github.workspace }}/upload/"*; then
               echo "published ${{ steps.name.outputs.iso }} in $tag"
               exit 0
             fi
