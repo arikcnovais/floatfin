@@ -27,20 +27,12 @@ modules:
         - vulkan-tools
 
   # The zram and earlyoom configuration ships with the rest of /etc through
-  # features/system-files.yml.
-  - type: script
-    snippets:
-      - |
-        set -euo pipefail
-        systemctl enable earlyoom.service >/dev/null 2>&1 || true
-        systemctl enable thermald.service >/dev/null 2>&1 || true
-        # Either provider may ship in a given base image; enable whichever is
-        # present. tuned-ppd is Fedora's current ppd-service implementation.
-        systemctl enable power-profiles-daemon.service >/dev/null 2>&1 || true
-        systemctl enable tuned-ppd.service >/dev/null 2>&1 || true
-        for unit in earlyoom.service zram-generator.service; do
-            if [[ -e "/usr/lib/systemd/system/$unit" ]] || systemctl list-unit-files "$unit" >/dev/null 2>&1; then
-                echo "low-end: $unit available"
-            fi
-        done
-        echo 'Low-memory and thermal defaults installed.'
+  # features/system-files.yml. BlueBuild's systemd module writes the same
+  # symlinks the old shell did, and fails the build if a unit it names is
+  # missing, which is the point: a typo should not ship silently.
+  - type: systemd
+    system:
+      enabled:
+        - earlyoom.service
+        - thermald.service
+        - tuned-ppd.service

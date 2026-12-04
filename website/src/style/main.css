@@ -1,0 +1,46 @@
+/*
+ * The site is Tailwind 4 with the Flat Remix palette, the same colours the
+ * desktop uses, so the page and the image agree on what blue means.
+ *
+ * flat-remix.css is the upstream CSS library (MIT, daniruiz): it sets the base
+ * typography, links, code and form colours, and its --fr-* tokens follow light
+ * and dark on their own. Tailwind handles layout and spacing on top of it.
+ */
+
+@import 'tailwindcss';
+@import './flat-remix.css';
+
+@theme {
+  --color-fb-blue: #367bf0;
+  --color-fb-blue-dark: #265ab1;
+  --color-fb-ink: #2d303b;
+  --color-fb-paper: #fafafa;
+  --color-fb-teal: #19a187;
+  --color-fb-red: #b8174c;
+  --color-fb-yellow: #c98a00;
+  --font-sans: 'Roboto', system-ui, 'Inter', 'Segoe UI', 'Noto Sans', Arial, sans-serif;
+  --font-mono: ui-monospace, 'JetBrains Mono', 'Roboto Mono', Consolas, monospace;
+}
+
+/* The library paints the body; this layer only adds what a landing page needs. */
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 5rem;
+}
+
+body {
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: var(--color-fb-blue);
+  color: #fff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}

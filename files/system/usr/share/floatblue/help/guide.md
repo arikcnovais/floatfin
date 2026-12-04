@@ -48,8 +48,6 @@ Floatblue Appearance (`floatblue-material`) is the GTK4 window for the look:
 - Light, dark or follow the system.
 - Desktop layouts: GNOME, macOS, Windows or Android, which move the dock
   and the window buttons together.
-- The boot splash: the braille floatblue in a circle, and a spinner in the
-  Floatblue colours.
 - Top bar style.
 - Night light and performance mode.
 - A contrast check for the palette the wallpaper produced.

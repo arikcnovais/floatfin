@@ -24,7 +24,6 @@ WALLPAPER_FILE="${WALLPAPER_FILE:-/usr/share/backgrounds/floatblue/floatblue-def
 WALLPAPER_DIR="${WALLPAPER_DIR:-/usr/share/backgrounds/floatblue}"
 BACKGROUNDS_XML="${BACKGROUNDS_XML:-/usr/share/gnome-background-properties/floatblue.xml}"
 PIXMAP="${PIXMAP:-/usr/share/pixmaps/floatblue.png}"
-ASCII_ART="${ASCII_ART:-/usr/share/floatblue/ascii.txt}"
 ANSI_LOGO="${ANSI_LOGO:-/usr/share/floatblue/logo.ansi}"
 KEYBINDS_FILE="${KEYBINDS_FILE:-/usr/share/floatblue/keybinds.txt}"
 APP="${APP:-/usr/bin/floatblue-material}"
@@ -209,10 +208,6 @@ fi
 
 [[ -s "$PIXMAP" ]] || fail "$PIXMAP is missing or empty"
 [[ -s "$ASCII_ART" ]] || fail "$ASCII_ART is missing or empty"
-# fastfetch prints this file as the card, so it has to look like the mark.
-if [[ -s "$ASCII_ART" ]] && ! grep -q . "$ASCII_ART"; then
-    fail "$ASCII_ART has no art in it"
-fi
 # The card fastfetch actually prints is the coloured one, read as raw text: a
 # file without 24-bit colour sequences would show the mark flat, or not at all.
 if [[ ! -s "$ANSI_LOGO" ]]; then

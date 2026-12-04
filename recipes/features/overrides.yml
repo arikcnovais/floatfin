@@ -1,61 +1,49 @@
 # yaml-language-server: $schema=https://schema.blue-build.org/module-stage-list-v1.json
-# Final image policy: enable the services Floatblue expects, switch off the ones
-# that only slow boot, then stamp the OS identity and verify the desktop.
-# Every systemd action is guarded so a renamed unit cannot fail the build.
+# Final image policy: the services Floatblue expects, then the OS identity and
+# a last check of the desktop.
+#
+# Units are declared with BlueBuild's systemd module, the same one Universal
+# Blue and Bluefin use, instead of a shell loop that guessed whether a unit
+# existed. The module writes the symlinks with `systemctl enable` and stops the
+# build if a name is wrong, which is what a guard was hiding.
 modules:
+  - type: systemd
+    system:
+      enabled:
+        # Session, containers and remote administration
+        - gdm.service
+        - sshd.socket
+        - podman.socket
+        - cockpit.socket
+        # Updates and housekeeping
+        - rpm-ostreed-automatic.timer
+        - flatpak-system-update.timer
+        - flatpak-appstream-refresh.service
+        - fstrim.timer
+        # Hardware
+        - bluetooth.service
+        - firewalld.service
+        - tuned-ppd.service
+        # First boot: switch existing accounts to fish, then never run again.
+        - floatblue-set-shell.service
+      disabled:
+        # Nothing in Floatblue waits for the network during boot.
+        - NetworkManager-wait-online.service
+    user:
+      enabled:
+        # First login of every user: desktop defaults, shell theme, extensions
+        # and Flatpak theme access.
+        - floatblue-theme-setup.service
+        # Once per image version: one notification with the release notes.
+        - floatblue-news.service
+        # Every login: clear the "log out to finish" marker once the new session
+        # has loaded the stylesheet, so the banner cannot outlive its change.
+        - floatblue-session-refresh.service
+
   - type: script
     snippets:
       - |
         set -euo pipefail
-
-        unit_exists() {
-            [[ -e "/usr/lib/systemd/system/$1" || -e "/etc/systemd/system/$1" ]] \
-                || [[ -e "/usr/lib/systemd/user/$1" || -e "/etc/systemd/user/$1" ]]
-        }
-
-        enable_unit() {
-            if unit_exists "$1"; then
-                systemctl enable "$1" >/dev/null 2>&1 || true
-            fi
-        }
-
-        disable_unit() {
-            if unit_exists "$1"; then
-                systemctl disable "$1" >/dev/null 2>&1 || true
-            fi
-        }
-
-        # GNOME display manager, containers, Cockpit and automatic updates
-        enable_unit gdm.service
-        enable_unit sshd.socket
-        enable_unit podman.socket
-        enable_unit cockpit.socket
-        enable_unit rpm-ostreed-automatic.timer
-        enable_unit flatpak-system-update.timer
-        enable_unit flatpak-appstream-refresh.service
-        enable_unit fstrim.timer
-        enable_unit bluetooth.service
-        enable_unit earlyoom.service
-        enable_unit tuned-ppd.service
-        enable_unit power-profiles-daemon.service
-        enable_unit firewalld.service
-        # First boot: switch existing accounts to fish, then never run again.
-        enable_unit floatblue-set-shell.service
-        # First login of every user: set the desktop defaults, enable the shell
-        # theme and extensions, grant Flatpak theme access.
-        systemctl --global enable floatblue-theme-setup.service >/dev/null 2>&1 || true
-        # Once per image version: one notification with the release notes.
-        systemctl --global enable floatblue-news.service >/dev/null 2>&1 || true
-        # Every login: clear the "log out to finish" marker once the new session
-        # has loaded the stylesheet, so the banner cannot outlive its change.
-        systemctl --global enable floatblue-session-refresh.service >/dev/null 2>&1 || true
-
-        # Nothing in Floatblue waits for the network during boot
-        disable_unit NetworkManager-wait-online.service
-        disable_unit tailscaled.service
-        disable_unit docker.service
-        disable_unit docker.socket
-
         systemctl set-default graphical.target >/dev/null 2>&1 || true
 
         # Two entries are installed but not meant for the app grid: Qt6
@@ -85,7 +73,7 @@ modules:
             update-desktop-database /usr/share/applications >/dev/null 2>&1 || true
         fi
 
-        echo "Floatblue service policy applied."
+        echo "Floatblue desktop entries and caches updated."
 
   - type: script
     scripts:

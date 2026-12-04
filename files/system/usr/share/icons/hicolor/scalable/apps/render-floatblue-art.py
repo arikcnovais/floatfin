@@ -45,13 +45,6 @@ PIXMAP_SIZES = {
 }
 WHITE_PIXMAP_SIZES = {"fedora_whitelogo_med.png": (300, 125)}
 
-# Braille cell: bit -> (column, row) inside the 2x4 cell.
-DOTS = {
-    0x01: (0, 0), 0x02: (0, 1), 0x04: (0, 2), 0x40: (0, 3),
-    0x08: (1, 0), 0x10: (1, 1), 0x20: (1, 2), 0x80: (1, 3),
-}
-
-
 def run(*arguments: str, stdout: bool = False) -> bytes:
     result = subprocess.run([str(IMAGE), *arguments], capture_output=True, check=False)
     if result.returncode != 0:
@@ -95,24 +88,6 @@ def pixmap(path: Path, width: int, height: int, white: bool = False) -> None:
     run("-size", f"{width}x{height}", "xc:none", str(temporary),
         "-gravity", "center", "-compose", "over", "-composite", str(path))
     temporary.unlink(missing_ok=True)
-
-
-def braille_art(columns: int = 26, rows: int = 11) -> str:
-    """The white mark as braille dots: 2x4 pixels per character."""
-    width, height = columns * 2, rows * 4
-    data = run(*mask_arguments(width, height), "-depth", "8", "gray:-",
-               stdout=True)
-    lines = []
-    for row in range(rows):
-        line = []
-        for column in range(columns):
-            code = 0
-            for bit, (x, y) in DOTS.items():
-                if data[(row * 4 + y) * width + column * 2 + x] > 96:
-                    code |= bit
-            line.append(chr(0x2800 + code))
-        lines.append("".join(line).rstrip())
-    return "\n".join(lines) + "\n"
 
 
 def ansi_art(columns: int = 26, rows: int = 12) -> str:
@@ -185,7 +160,6 @@ def main() -> int:
     badge.unlink(missing_ok=True)
 
     SHARE.mkdir(parents=True, exist_ok=True)
-    (SHARE / "ascii.txt").write_text(braille_art(), encoding="utf-8")
     (SHARE / "logo.ansi").write_text(ansi_art(), encoding="utf-8")
 
     print(f"Rendered the Floatblue mark from {SOURCE.name}")

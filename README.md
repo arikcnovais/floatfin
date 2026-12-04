@@ -8,7 +8,8 @@ Built with [BlueBuild](https://blue-build.org). A personal project, not a
 distribution — no company, no affiliation with Fedora or Universal Blue.
 
 **[User guide](docs.md)** covers the desktop, the `floatblue` command, the
-appearance app, updates and troubleshooting.
+appearance app, updates and troubleshooting. The website is at
+<https://floatingskies.github.io/floatblue/>.
 
 ## What it is
 
