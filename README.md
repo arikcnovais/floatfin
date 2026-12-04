@@ -41,6 +41,24 @@ The full command reference and the wallpaper credits are in
 All three carry the same desktop; they differ only in how fast the Fedora base
 moves.
 
+## Team tags
+
+Built on `latest`, each one adds its side of a security exercise to the same
+desktop and writes the tag to `/etc/floatblue/team`:
+
+| Tag | What it adds |
+| :--- | :--- |
+| `red-team` | Pentesting: ettercap, dsniff, medusa, sslscan, swaks, SNMP, LDAP, crack |
+| `blue-team` | Defending and reporting: logwatch, psacct, dcfldd, OpenSCAP helpers, a Jinja/pandas/WeasyPrint report chain |
+| `purple-team` | Both of the above, plus checksec and bpftrace |
+
+## MacBook tags
+
+Every channel and every team tag has a MacBook variant: `macbook` (latest),
+`stable-macbook`, `gts-macbook`, `red-team-macbook`, `blue-team-macbook` and
+`purple-team-macbook`. They add the Broadcom Wi-Fi and FaceTime HD drivers, and
+are `linux/amd64` only.
+
 ## Install
 
 From any Fedora Atomic, bootc or Universal Blue system:

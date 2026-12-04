@@ -1,0 +1,57 @@
+# yaml-language-server: $schema=https://schema.blue-build.org/module-stage-list-v1.json
+# The purple team tag: the same machine runs the exercise and writes it up.
+#
+# This is the red team list and the blue team list in one image, plus the two
+# tools that only make sense when both sides sit on the same host: checksec
+# reads a binary's mitigations while the red team is looking at an exploit, and
+# bpftrace traces what actually happened on the box while it was "under attack".
+#
+# Every package was checked against the Fedora 45 repository with
+# `dnf repoquery --available`, and the build fails if one is missing afterwards.
+modules:
+  - type: dnf
+    install:
+      skip-unavailable: true
+      packages:
+        # --- Attack: the red team extras --------------------------------
+        - ettercap
+        - dsniff
+        - medusa
+        - sslscan
+        - swaks
+        - net-snmp-utils
+        - python3-ldap3
+        - crack
+
+        # --- Defend: the blue team extras ------------------------------
+        - logwatch
+        - psacct
+        - dcfldd
+        - openscap-utils
+        - python3-yara
+        - python3-pandas
+        - python3-jinja2
+        - python3-weasyprint
+
+        # --- Both sides at once ----------------------------------------
+        - checksec # which binary hardenings an exploit has to get past
+        - bpftrace # live tracing of a system that is being attacked
+
+  - type: script
+    snippets:
+      - |
+        set -euo pipefail
+        missing=0
+        for pkg in ettercap dsniff medusa sslscan swaks net-snmp-utils \
+            python3-ldap3 crack logwatch psacct dcfldd openscap-utils \
+            python3-yara python3-pandas python3-jinja2 python3-weasyprint \
+            checksec bpftrace; do
+            if ! rpm -q --quiet "$pkg"; then
+                echo "error: purple team package missing after install: $pkg" >&2
+                missing=1
+            fi
+        done
+        (( missing == 0 )) || exit 1
+        install -d -m 755 /etc/floatblue
+        printf '%s\n' purple >/etc/floatblue/team
+        echo "Purple team toolset installed; /etc/floatblue/team records the tag."

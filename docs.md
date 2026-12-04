@@ -49,9 +49,13 @@ sudo bootc switch ghcr.io/floatingskies/floatblue:stable
 systemctl reboot
 ```
 
-`latest` is the other channel; it follows every successful build. `macbook` is
-`latest` plus the drivers a MacBook Air needs (see below). Your home directory is
-not touched. The previous deployment stays in the boot menu.
+`latest` is the other channel; it follows every successful build. On top of
+`latest` sit three team tags — `red-team`, `blue-team` and `purple-team` — and
+every channel and team has a MacBook variant: `macbook` (latest),
+`stable-macbook`, `gts-macbook`, `red-team-macbook`, `blue-team-macbook` and
+`purple-team-macbook`, which add the drivers a MacBook Air needs (see below).
+Your home directory is not touched. The previous deployment stays in the boot
+menu.
 
 If you are on a non-bootc rpm-ostree system (an older Fedora Silverblue):
 
@@ -394,6 +398,26 @@ Tools that are not in Fedora -- sqlmap, nikto, Metasploit, Burp, ZAP, Ghidra,
 bettercap, SecLists -- are deliberately absent rather than pulled from a
 third-party repository that would break on an immutable base; run them in a
 container or a Boxes guest.
+
+### Team tags
+
+That list ships on every channel. Three tags add the layer above it, and each
+one records itself in `/etc/floatblue/team`, so a machine knows which tag it is:
+
+- **`red-team`** (`features/red-team.yml`): ettercap and dsniff for layer 2,
+  medusa for authentication, sslscan for TLS, swaks for SMTP, net-snmp-utils and
+  python3-ldap3 for SNMP and directory queries, plus crack.
+- **`blue-team`** (`features/blue-team.yml`): logwatch for the daily digest,
+  psacct for what ran and for how long, dcfldd for hashed forensic images,
+  openscap-utils for the report helpers, and python3-yara, python3-pandas,
+  python3-jinja2 and python3-weasyprint to turn scanner output into a PDF.
+- **`purple-team`** (`features/purple-team.yml`): both lists, plus checksec for
+  binary mitigations and bpftrace for tracing a host that is being attacked.
+
+Each feature checks every package with `rpm -q` after installing and fails the
+build if one is missing, so a tag never ships a toolset with holes in it. All of
+them were checked against the Fedora 45 repository with
+`dnf repoquery --available`; the team tags ride `latest` for that reason.
 
 ## Desktop layouts
 
@@ -1183,6 +1207,13 @@ dconf defaults, `floatblue` syntax and the GTK4 app compilation are all verified
 recipes/
   floatblue-gts.yml                             the GTS channel (slowest base)
   floatblue-stable.yml / floatblue-latest.yml   the Fedora 44 and newest channels
+  floatblue-red-team.yml                        the three team tags, on latest
+  floatblue-blue-team.yml
+  floatblue-purple-team.yml
+  floatblue-macbook.yml                         latest plus the MacBook drivers
+  floatblue-stable-macbook.yml                  the same for 44, gts and each team
+  floatblue-gts-macbook.yml
+  floatblue-{red,blue,purple}-team-macbook.yml
   features/
     floatblue.yml          the module list every channel shares
     gnome-desktop.yml     GNOME session tools, extensions, first-party apps
@@ -1191,6 +1222,11 @@ recipes/
     gaming.yml            Steam, launchers, RetroArch
     low-end.yml           zram, earlyoom, power profiles
     overrides.yml         services, OS identity, build checks
+    red-team.yml          the offensive extras the red and purple tags add
+    blue-team.yml         the evidence, inventory and reporting extras
+    purple-team.yml       both lists, plus checksec and bpftrace
+    macbook-drivers.yml   the Broadcom and FaceTime HD step every macbook tag
+                          shares
     ...                   codecs, fonts, terminal, devops, brew, cockpit,
                           virtualization, integration, universal-blue
 files/

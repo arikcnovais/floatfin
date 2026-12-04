@@ -1,0 +1,12 @@
+# yaml-language-server: $schema=https://schema.blue-build.org/module-stage-list-v1.json
+# The MacBook Air piece shared by every macbook tag (macbook, stable-macbook,
+# gts-macbook and the three team macbook tags).
+#
+# macbook-setup.sh builds the Broadcom Wi-Fi module and, when RPM Fusion has it
+# for the release, the FaceTime HD camera module, against the kernel the image
+# ships. The recipe that includes this file still has to run the initramfs
+# module and verify-splash-initramfs.sh afterwards, in that order.
+modules:
+  - type: script
+    scripts:
+      - macbook-setup.sh
