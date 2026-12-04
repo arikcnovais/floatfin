@@ -79,13 +79,129 @@ files: floatblue-44-12-2026.12.04-gts.iso
        floatblue-44-12-2026.12.04-latest.iso
 ```
 
-Take the newest from
-[Releases](https://github.com/floatingskies/floatblue/releases), verify it, and
-write it to a USB stick:
+A live image is several gigabytes, and GitHub refuses a release asset of 2 GB
+or more, so each ISO ships **split into numbered parts** of about 1.9 GB. A part
+is a slice of a file, not an image: renaming `…part-00` to `.iso` gives you a
+1.9 GB fragment under a name that looks bootable, nothing can install from it,
+and writing it to a stick just erases the stick. Join the slices first.
+
+There are two layouts on the releases page. Look at the asset names before you
+start:
+
+| Assets | What they are | Builds |
+| :--- | :--- | :--- |
+| `NAME.iso.part-00`, `-01`, … | the image, sliced | newer builds |
+| `NAME.iso.zst.part-00`, `-01`, … | a zstd archive, sliced | earlier builds, and the releases published before the split change |
+
+Reassembling briefly needs the parts, the joined archive and the image at the
+same time, so keep about three times the image size free; the newest images are around
+7 GB, so plan for about 20 GB and delete the parts once the checksum passes.
+
+#### 1. Reassemble the parts
+
+Put every part of one channel in the same folder, open a terminal there, and
+join them in numbered order.
+
+**Raw parts** (`…iso.part-NN`):
 
 ```bash
-sha256sum -c floatblue-44-12-2026.12.04-stable.iso-CHECKSUM
-sudo dd if=floatblue-44-12-2026.12.04-stable.iso of=/dev/sdX bs=4M status=progress oflag=sync
+cat floatblue-49-30-2026.12.05-stable.iso.part-* > floatblue-49-30-2026.12.05-stable.iso
+```
+
+**Compressed parts** (`…iso.zst.part-NN`), which is what the current releases
+have:
+
+```bash
+cat floatblue-44-29-2026.12.04-gts.iso.zst.part-* > floatblue-44-29-2026.12.04-gts.iso.zst
+zstd -d --rm -f floatblue-44-29-2026.12.04-gts.iso.zst   # writes the .iso, deletes the archive
+```
+
+The `part-*` glob is safe because the parts are zero padded: `part-00`, `part-01`,
+… `part-10` sort correctly. On Windows, `cmd.exe` has no glob, so `copy /b`
+concatenates in the order you list — list every part, in order:
+
+```bat
+copy /b floatblue-44-29-2026.12.04-gts.iso.zst.part-00+floatblue-44-29-2026.12.04-gts.iso.zst.part-01+floatblue-44-29-2026.12.04-gts.iso.zst.part-02+floatblue-44-29-2026.12.04-gts.iso.zst.part-03 floatblue-44-29-2026.12.04-gts.iso.zst
+```
+
+Then decompress with [7-Zip](https://7-zip.org) (*Extract here*) or `zstd -d` if
+you have it. Files joined with `copy /b` are byte-for-byte the same as with `cat`.
+
+#### 2. Check what you got
+
+The checksums say what they cover in their name; check the parts before joining
+and the image after:
+
+```bash
+# raw parts
+sha256sum -c floatblue-49-30-2026.12.05-stable.iso-PARTS-CHECKSUM
+sha256sum -c floatblue-49-30-2026.12.05-stable.iso-CHECKSUM
+
+# compressed parts
+sha256sum -c floatblue-44-29-2026.12.04-gts.iso.zst-PARTS-CHECKSUM  # each part
+sha256sum -c floatblue-44-29-2026.12.04-gts.iso.zst-CHECKSUM        # the archive
+sha256sum -c floatblue-44-29-2026.12.04-gts.iso-CHECKSUM            # the image, after decompressing
+```
+
+On macOS use `shasum -a 256 -c`. If the parts check but the joined file does not,
+they were concatenated out of order or one is missing: download again instead of
+retrying the write.
+
+#### 3. Write it to a stick
+
+Every tool below wants the single reassembled `.iso`. Each one erases the target
+stick, so pick the right device.
+
+**Fedora Media Writer** (Linux, Windows, macOS) — *Select .iso file* → the
+reassembled file → *Write*. It writes the image as-is, so the result is exactly
+the ISO you checked.
+
+**balenaEtcher** (Linux, Windows, macOS) — *Flash from file* → the `.iso` →
+*Select target* → *Flash*. Etcher refuses a device smaller than the image, which
+is a useful sanity check when you are not sure the join worked.
+
+**Rufus** (Windows) — *Device* → *Select* → the `.iso` → *START*. If Rufus asks
+between ISO and DD mode, take **DD** when the stick does not boot in ISO mode;
+this is a hybrid image and DD writes it byte for byte.
+
+**Ventoy** (Linux, Windows) — nothing is written per image: install Ventoy on the
+stick once, then copy the `.iso` onto its data partition like any file and pick
+it from the Ventoy menu. Its exFAT partition has no 4 GB file limit, so the
+joined image fits; this is the easiest option when you keep several ISOs around.
+
+**`dd`** — the classic, and the one that punishes a wrong device name:
+
+```bash
+lsblk                                   # find the stick; /dev/sdb, not /dev/sdb1
+sudo dd if=floatblue-44-29-2026.12.04-gts.iso of=/dev/sdX bs=4M status=progress oflag=sync conv=fsync
+```
+
+```bash
+# macOS: unmount first and write to the raw device
+diskutil list
+diskutil unmountDisk /dev/diskN
+sudo dd if=floatblue-44-29-2026.12.04-gts.iso of=/dev/rdiskN bs=1m
+```
+
+The whole disk, never a partition: `of=/dev/sdb` works, `of=/dev/sdb1` produces
+something that will not boot.
+
+#### 4. Inspect or boot without a stick
+
+To look inside the image, mount it read-only — this never produces anything
+bootable, it only shows the files:
+
+```bash
+udisksctl loop-setup -f floatblue-44-29-2026.12.04-gts.iso   # prints the /dev/loopN
+udisksctl mount -b /dev/loop0p1                              # the ISO9660 partition
+```
+
+On Windows, right-click the `.iso` → *Mount*; on macOS, `hdiutil attach
+floatblue-…iso`. To boot it without writing anything, hand the file to a virtual
+machine:
+
+```bash
+qemu-system-x86_64 -enable-kvm -m 4096 -cdrom floatblue-44-29-2026.12.04-gts.iso
 ```
 
 The live session is a normal GNOME desktop with Anaconda. Install with the

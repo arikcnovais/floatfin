@@ -179,8 +179,23 @@ jobs:
 
           ${{ matrix.name }}-${{ matrix.tag }}: ghcr.io/${{ steps.repo_owner_case.outputs.lowercase }}/${{ matrix.name }}:${{ matrix.tag }}
 
-          Check a download with: sha256sum -c <file>-CHECKSUM
-          Write the ISO to a USB stick with Fedora Media Writer, or boot it in a VM.
+          A live image is bigger than the 2 GB GitHub allows per asset, so each
+          ISO ships in parts of about 1.9 GB. A part is not an image: renaming it
+          to .iso will not boot, and joining is one command.
+
+            cat <file>.part-* > <file>          # Linux, macOS
+            copy /b <file>.part-00+<file>.part-01 <file>   # Windows
+
+          If the parts end in .iso.zst.part-NN, join them the same way and then
+          decompress the archive with zstd or 7-Zip. The <file>-PARTS.txt asset
+          repeats this with the exact names of this build.
+
+          Check it before writing, with Fedora Media Writer, balenaEtcher, Rufus,
+          dd or a Ventoy stick:
+            sha256sum -c <file>-CHECKSUM
+
+          Mounting the ISO only lets you look inside; the installer needs the USB
+          stick or a virtual machine. Full instructions: docs.md, "Live ISO".
           Already on Fedora Atomic? sudo bootc switch ghcr.io/${{ steps.repo_owner_case.outputs.lowercase }}/${{ matrix.name }}:${{ matrix.tag }}
           EOF
           )"
