@@ -176,8 +176,11 @@ The boot screen is the **spinner**: the material spinner and frames that
 `plymouth-theme-spinner` ships, drawn by Plymouth's `two-step` plugin, with one
 file replaced. A new distribution cannot open with someone else's branding, so
 `/usr/share/plymouth/themes/spinner/watermark.png` and its Silverblue-named
-twin `silverblue-watermark.png` hold the Floatblue mark, rendered from
-`files/art/floatblue-logo.png` at the 192x192 the theme expects. Everything
+twin `silverblue-watermark.png` hold the Floatblue mark: a 144x144 disc centred
+on the 192x192 canvas the theme expects, the same share of the canvas the
+Distribution's own mark occupies, so it sits in the splash at the same size as
+the logo it replaces. Both files are rendered from `files/art/floatblue-logo.png`.
+Everything
 else — the spinner frames, the dialog art, the plugin, the theme file — is the
 distribution's, untouched. The theme is selected in
 `/etc/plymouth/plymouthd.conf`, which is what the initramfs and the shutdown
