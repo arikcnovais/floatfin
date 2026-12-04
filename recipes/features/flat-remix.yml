@@ -7,6 +7,11 @@
 # first boot, and Papirus stays installed as the package fallback so a failed
 # download costs the accent, not the desktop.
 #
+# flat-remix-gtk ships sources, not themes, so the script renders the GTK
+# sheets itself: sassc comes from the list below, and inkscape, optipng and
+# make are installed for that step and removed again once the themes are
+# written. Between them they add a few minutes to the build, not to the image.
+#
 # python3-gobject, gtk4 and libadwaita are what the floatblue-material GTK4 app
 # needs. They are already present on a GNOME base; listing them documents the
 # dependency and keeps the build honest on a future base.
