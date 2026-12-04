@@ -1,0 +1,15 @@
+Flat Remix app icons, from the Flat-Remix-Blue-Dark theme
+=======================================================
+
+The PNGs here are the Flat Remix icons for the apps Floatblue ships, rasterised
+at 512 from the theme's own SVGs so that the app icons can be composed at build
+time without an SVG renderer. They are the same artwork the Flat Remix icon
+theme installs into /usr/share/icons, and they are not modified.
+
+  Flat-Remix-Blue-Dark        Daniel Ruiz de Toledo and contributors
+    https://github.com/daniruiz/flat-remix          CC-BY-NC-SA 4.0
+
+Flat Remix as a whole is non-commercial: it may be used, shared and adapted, but
+not sold, and shared copies keep these credits and licences. render-floatblue-icons.py
+in /usr/share/icons/hicolor/scalable/apps puts one of these objects next to the
+Floatblue mark to build each app icon.

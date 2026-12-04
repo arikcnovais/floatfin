@@ -368,15 +368,19 @@ GTK and for Flatpak apps; both inherit from Papirus and Adwaita, so a missing
 icon falls back instead of going blank. Shipping all eight colours would add
 about 120 MB for an icon set nobody switches.
 
-The apps that need an icon of their own get one drawn in Flat Remix's hand: the
-real Floatblue logo, whole and uncropped on the right of the canvas, with the
-app's own object — a calculator, a notepad, the appearance panel — standing left
-of it and overlapping its edge. There is no invented tile behind them: the disc
-is the mark itself, so an app icon and the launcher icon are visibly the same
-brand. `render-floatblue-icons.py` in `hicolor/scalable/apps` holds the drawings
-and writes every PNG size. `floatblue-logo.png` is also copied to the pixmaps,
-the launcher icon, the website and the terminal card by
-`render-floatblue-art.py`, so the branding is never redrawn.
+The apps that need an icon of their own get a composition rather than a new
+drawing: the Flat Remix icon that says what the app does — the calculator, the
+notepad, the appearance swatches — sits slightly low and right of centre, and
+the real Floatblue logo, whole and uncropped, holds the top-left corner. Both
+halves are files that already exist, so an app icon cannot drift away from the
+theme it sits in or from the mark the launcher uses, and there is no invented
+tile behind them. The Flat Remix halves are vendored at 512 in
+`/usr/share/floatblue/icons/objects`, which lets `render-floatblue-icons.py` in
+`hicolor/scalable/apps` write every PNG size without an SVG renderer.
+`floatblue-logo.png` is also copied to the pixmaps, the launcher icon, the
+website and the terminal card by `render-floatblue-art.py`; the pixmap GNOME's
+About page asks for gets the roundel itself, where a thresholded white mask used
+to arrive on screen torn and transparent.
 
 ## Security tools
 

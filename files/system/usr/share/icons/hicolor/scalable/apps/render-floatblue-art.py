@@ -6,9 +6,10 @@ blue roundel with the twin mark. This script copies it to every slot that wants
 a brand mark -- the pixmaps GDM and GNOME look up, the launcher icon, the
 website, the social card -- and derives the terminal card from the same file.
 
-Nothing here redraws or restyles the logo: the only thing derived from it is the
-white shape of the mark, which is what the terminal card and the pixmap slots on
-a dark background need.
+Nothing here redraws or restyles the logo, and nothing is derived from it with a
+threshold or a mask: every slot, including the ones that used to want a white
+silhouette for a dark background, gets the roundel as it is. A derived white
+mask was what put a torn, transparent logo on GNOME's About panel.
 
 App icons are not drawn here. Each Floatblue app keeps the Flat Remix style icon
 that shows what it does (a notebook, a calculator, a clock), drawn by
@@ -42,8 +43,14 @@ PIXMAP_SIZES = {
     "fedora-logo.png": (500, 204),
     "fedora-logo-small.png": (150, 61),
     "fedora-logo-sprite.png": (500, 204),
+    # The white slot: GNOME's About panel and the dark-background consumers ask
+    # for this name, and they get the roundel too, not a thresholded mask.
+    "fedora_whitelogo_med.png": (300, 125),
+    # What gnome-control-center resolves for the logo on its About page.
+    "distributor-logo.png": (512, 512),
 }
-WHITE_PIXMAP_SIZES = {"fedora_whitelogo_med.png": (300, 125)}
+# The icon-theme slot the same About page falls back to.
+DISTRIBUTOR_ICON = "distributor-logo"
 
 def run(*arguments: str, stdout: bool = False) -> bytes:
     result = subprocess.run([str(IMAGE), *arguments], capture_output=True, check=False)
@@ -52,39 +59,17 @@ def run(*arguments: str, stdout: bool = False) -> bytes:
     return result.stdout
 
 
-def mask_arguments(width: int, height: int) -> list[str]:
-    """The white mark as a black-and-white image, at the size asked for.
-
-    The mark sits in the middle of the roundel and the roundel's rim is bright
-    enough to survive a plain threshold, so the outer 16% is cropped first.
-    """
-    return [
-        str(SOURCE), "-resize", f"{width * 2}x{height * 2}!", "-gravity",
-        "center", "-crop", "84%x84%+0+0", "+repage", "-resize",
-        f"{width}x{height}!", "-colorspace", "gray", "-threshold", "92%",
-        "-morphology", "Open", "Diamond:1",
-    ]
-
-
-def mark(path: Path, size: int, white: bool = False) -> None:
-    """The logo itself, or just the white mark inside it.
-
-    The mark is the only part of the picture whose red channel is bright: the
-    roundel behind it is blue. Separating that channel isolates the shape
-    without redrawing anything.
-    """
+def mark(path: Path, size: int) -> None:
+    """The logo itself, scaled to the slot."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    if white:
-        run(*mask_arguments(size, size), "-transparent", "black", str(path))
-    else:
-        run(str(SOURCE), "-resize", f"{size}x{size}", str(path))
+    run(str(SOURCE), "-resize", f"{size}x{size}", str(path))
 
 
-def pixmap(path: Path, width: int, height: int, white: bool = False) -> None:
+def pixmap(path: Path, width: int, height: int) -> None:
     """The logo centred in a transparent canvas of the slot's own shape."""
     side = max(16, round(min(width, height) * 0.96))
     temporary = path.with_suffix(".mark.png")
-    mark(temporary, side, white=white)
+    mark(temporary, side)
     run("-size", f"{width}x{height}", "xc:none", str(temporary),
         "-gravity", "center", "-compose", "over", "-composite", str(path))
     temporary.unlink(missing_ok=True)
@@ -136,11 +121,12 @@ def main() -> int:
     for size in SIZES:
         mark(ICON_ROOT / f"{size}x{size}" / "apps" / "floatblue.png", size)
 
+    # The About panel asks the icon theme for this name before the pixmap.
+    for size in SIZES:
+        mark(ICON_ROOT / f"{size}x{size}" / "apps" / f"{DISTRIBUTOR_ICON}.png", size)
+
     for name, (width, height) in PIXMAP_SIZES.items():
         pixmap(PIXMAPS / name, width, height)
-
-    for name, (width, height) in WHITE_PIXMAP_SIZES.items():
-        pixmap(PIXMAPS / name, width, height, white=True)
 
     mark(REPO / "branding" / "floatblue.png", 1024)
     mark(REPO / "website" / "assets" / "img" / "floatblue.png", 512)
