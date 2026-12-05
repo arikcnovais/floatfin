@@ -120,8 +120,10 @@ Simple Scan.
 
 Notes, Calculator, Clocks and Web Apps are Floatblue's own:
 
-- Notes keeps Markdown files in `~/Documents/Floatblue Notes` with a live
-  preview, search and autosave.
+- Notes is a text editor: it keeps Markdown files in `~/Documents/Floatblue
+  Notes`, opens any text or source file with syntax highlighting, shows a live
+  Markdown preview (F9), finds inside the file, and opens a terminal (Ctrl+`)
+  in the file's folder. Autosave, rename and Save a copy are in the menu.
 - Calculator has a keypad and a scientific strip, keeps history between
   sessions and converts units.
 - Clocks has world clocks, a timer and a stopwatch.
@@ -220,6 +222,50 @@ of eselect modules with a single `ego` command. Funtoo closed in 2025, so the
 box is a Gentoo tree with that tooling kept working by `/usr/bin/ego`: `ego
 sync`, `ego profile`, `ego query` and `ego doc`, with `epro` as the shortcut
 for `ego profile`. `floatblue funtoo` tells the rest.
+
+## Developer experience (dx)
+
+The `dx` tag adds the toolchains the everyday image leaves out, in the spirit of
+bluefin-dx and aurora-dx: GCC, Clang, make, CMake, Meson and Ninja; Node.js with
+npm and pnpm; .NET/C#; Python with pip and mypy; Go; Rust; the GTK4,
+libadwaita and GtkSourceView headers; Android platform-tools; Godot and Blender.
+Podman and distrobox are already there, so no Docker daemon is added.
+
+```
+yogurt dx
+```
+
+prints the version of each toolchain and says which ones this image has.
+`dotnet workload install android` adds the MAUI/Android workloads; Android
+Studio comes from the JetBrains Toolbox Flatpak.
+
+## Security tools and the lab
+
+Every channel carries the native toolset: nmap, Wireshark, Suricata, Impacket,
+Hydra, Hashcat, radare2, YARA, ClamAV, Lynis, OpenSCAP and the rest. The
+`red-team`, `blue-team` and `purple-team` tags add their layer on top, and the
+`dx` tag adds the developer toolchains.
+
+The tools Fedora does not package are reached through `yogurt lab`:
+Metasploit, Caldera, Atomic Red Team, Sliver, BloodHound, Garak, Stratus Red
+Team, Wazuh, Splunk, Elastic, TheHive, MISP, Zeek and Volatility.
+
+```
+yogurt lab list
+yogurt lab run metasploit
+yogurt lab shell
+yogurt lab rules
+```
+
+The first run asks you to type `authorized`. **This is not a toy.** Use these
+tools only on systems you own or have written permission to test. A scan of a
+network you do not administer is not "just looking", and it may be illegal
+where you are. The full notice is in `yogurt lab rules`.
+
+The image also carries a corporate hardening baseline: an auditd rule set
+(`/etc/audit/rules.d/60-floatblue.rules`), hardened sshd defaults, firewalld,
+and the AD/FreeIPA identity packages. usbguard and fapolicyd are installed but
+left off until an administrator decides a policy.
 
 ## Firewall and privacy
 

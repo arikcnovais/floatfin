@@ -113,6 +113,14 @@ systemd-firstboot --timezone UTC
 # /run is of course a tmpfs, but set with quite a small size.
 # ostree needs quite a lot of space on /var/tmp for temporary files so /run is not enough.
 # Mount a larger tmpfs to /var/tmp at boot time to avoid this issue.
+#
+# The unit file is quoted, so it keeps `%%`; systemd expands that to the literal
+# `%` that tmpfs wants. Do not "fix" it to a single `%`: systemd would then read
+# `%,` as a specifier and refuse the unit. The previous version of this unit also
+# used x-systemd.graceful-option=usrquota, which only exists in systemd 258 and
+# newer; on an older base the option reaches tmpfs, the mount fails, and the
+# install writes its payload into the small /run overlay until it reports "No
+# space left on device" - the exact failure this unit exists to prevent.
 rm -rf /var/tmp
 mkdir /var/tmp
 cat >/etc/systemd/system/var-tmp.mount <<'EOF'
@@ -123,12 +131,36 @@ Description=Larger tmpfs for /var/tmp on live system
 What=tmpfs
 Where=/var/tmp
 Type=tmpfs
-Options=size=50%%,nr_inodes=1m,x-systemd.graceful-option=usrquota
+Options=size=50%%,mode=1777,nr_inodes=1m
 
 [Install]
 WantedBy=local-fs.target
 EOF
 systemctl enable var-tmp.mount
+
+# A live session has no business writing a persistent journal. Without this,
+# systemd-journald keeps /var/log/journal inside the RAM-backed overlay and a
+# long install fills the filesystem it is writing the payload to. Keep a small
+# volatile journal so `journalctl -b` still works while installing.
+mkdir -p /etc/systemd/journald.conf.d
+cat >/etc/systemd/journald.conf.d/40-floatblue-live.conf <<'EOF'
+[Journal]
+Storage=volatile
+RuntimeMaxUse=128M
+RuntimeMaxFileSize=16M
+SystemMaxUse=128M
+SystemMaxFileSize=16M
+ForwardToSyslog=no
+EOF
+
+# A crashed installer process must not leave a core dump the size of RAM in the
+# overlay either. journald is already capped, so route dumps there.
+mkdir -p /etc/systemd/coredump.conf.d
+cat >/etc/systemd/coredump.conf.d/40-floatblue-live.conf <<'EOF'
+[Coredump]
+Storage=journal
+ProcessSizeMax=0
+EOF
 
 # Mount /var/lib/flatpak as readonly.
 # This is in order to ensure the files dont get tainted when installing them in disk.

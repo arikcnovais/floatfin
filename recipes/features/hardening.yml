@@ -1,0 +1,72 @@
+# yaml-language-server: $schema=https://schema.blue-build.org/module-stage-list-v1.json
+# Corporate hardening on top of the desktop toolset.
+#
+# The intent is the layer an administrator would otherwise add by hand on a
+# managed fleet: a documented audit trail, an options-hardened SSH server, a
+# host firewall that is clean on first boot, USB and binary policy tools that
+# are installed but deliberately not switched on until the owner decides, and
+# the identity plumbing to join a directory.
+#
+# Nothing here changes a default that could lock a user out. Services that can
+# block input (usbguard, fapolicyd) are installed and documented, not enabled:
+# an image may not decide that a keyboard is untrusted.
+modules:
+  - type: dnf
+    install:
+      skip-unavailable: true
+      packages:
+        # Audit and integrity
+        - audit
+        - audispd-plugins
+        - aide
+        - rsyslog
+        - logrotate
+        - chrony
+        # Host firewall and device policy
+        - firewalld
+        - usbguard
+        - fapolicyd
+        # Disk and boot secrets
+        - tpm2-tools
+        - tpm2-tss
+        - clevis
+        - clevis-luks
+        - clevis-dracut
+        - cryptsetup
+        # Smart cards and PKCS#11
+        - opensc
+        - pcsc-lite
+        - pcsc-lite-ccid
+        # Directory identity: the corporate AD/FreeIPA path
+        - sssd
+        - sssd-ad
+        - sssd-ipa
+        - sssd-krb5
+        - realmd
+        - adcli
+        - oddjob
+        - oddjob-mkhomedir
+        - samba-common-tools
+        - krb5-workstation
+        # Policy inspection
+        - policycoreutils-python-utils
+        - setools-console
+
+  - type: script
+    snippets:
+      - |
+        set -euo pipefail
+        missing=0
+        for pkg in audit firewalld sssd realmd adcli usbguard fapolicyd \
+            tpm2-tools clevis-luks opensc; do
+            if ! rpm -q --quiet "$pkg"; then
+                echo "error: hardening package missing after install: $pkg" >&2
+                missing=1
+            fi
+        done
+        (( missing == 0 )) || exit 1
+        test -r /etc/audit/rules.d/60-floatblue.rules \
+            || { echo 'error: audit baseline missing' >&2; exit 1; }
+        test -r /etc/ssh/sshd_config.d/60-floatblue-hardening.conf \
+            || { echo 'error: sshd hardening drop-in missing' >&2; exit 1; }
+        echo "Hardening baseline installed; usbguard and fapolicyd stay off until enabled."

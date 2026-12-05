@@ -59,6 +59,25 @@ def pending_reason() -> str:
     return ""
 
 
+def team_tag() -> str:
+    try:
+        return Path("/etc/floatblue/team").read_text(encoding="utf-8").strip()
+    except OSError:
+        return ""
+
+
+def launch_terminal(command: str) -> None:
+    """Open a terminal for a fixed command, never for free text."""
+    if shutil.which("ptyxis"):
+        launch(["ptyxis", "--", "bash", "-lc", command])
+    elif shutil.which("gnome-terminal"):
+        launch(["gnome-terminal", "--", "bash", "-lc", command])
+    elif shutil.which("kgx"):
+        launch(["kgx", "--", "bash", "-lc", command])
+    else:
+        launch(["bash", "-lc", command])
+
+
 def android_state() -> str:
     """One line about Waydroid for the row subtitle."""
     if shutil.which("waydroid") is None:
@@ -370,6 +389,7 @@ class Window(Adw.ApplicationWindow):
              self._maintenance_group()),
             ("startup", "Startup", "system-run-symbolic", self._startup_group()),
             ("tools", "Tools", "applications-utilities-symbolic", self._tools_group()),
+            ("security", "Security", "security-high-symbolic", self._security_group()),
         ):
             page = Adw.PreferencesPage()
             page.set_margin_bottom(24)
@@ -574,6 +594,82 @@ class Window(Adw.ApplicationWindow):
 
         return group
 
+    def _security_group(self) -> Adw.PreferencesGroup:
+        group = Adw.PreferencesGroup(
+            title=_("Security lab"),
+            description=_(
+                "The red and blue team tool stacks. Authorised use only: a real "
+                "toolset, not a demo."
+            ),
+        )
+
+        notice = Adw.ActionRow(
+            title=_("Authorised use only"),
+            subtitle=_(
+                "Use these tools only on systems you own or have written permission "
+                "to test. Read the scope before the first scan."
+            ),
+        )
+        notice.add_css_class("property")
+        group.add(notice)
+
+        team = team_tag()
+        tag_row = Adw.ActionRow(
+            title=_("This image"),
+            subtitle=(
+                _("Team tag: {team}").format(team=team) if team
+                else _("Everyday desktop; install a team tag for the native tools")
+            ),
+        )
+        group.add(tag_row)
+
+        list_row = Adw.ActionRow(
+            title=_("The catalogue"),
+            subtitle=_("Metasploit, Caldera, Sliver, BloodHound, Wazuh, TheHive, MISP, Volatility and the rest"),
+        )
+        list_button = Gtk.Button(label=_("List tools"), valign=Gtk.Align.CENTER)
+        list_button.connect("clicked", self._on_open_lab_list)
+        list_row.add_suffix(list_button)
+        list_row.set_activatable_widget(list_button)
+        group.add(list_row)
+
+        shell_row = Adw.ActionRow(
+            title=_("Kali shell"),
+            subtitle=_("A throwaway container with ~/Security mounted at /work"),
+        )
+        shell_button = Gtk.Button(label=_("Open"), valign=Gtk.Align.CENTER)
+        shell_button.connect("clicked", self._on_open_lab_shell)
+        shell_row.add_suffix(shell_button)
+        shell_row.set_activatable_widget(shell_button)
+        group.add(shell_row)
+
+        rules_row = Adw.ActionRow(
+            title=_("Read the rules"),
+            subtitle=_("What authorised use means, and what the lab helper will not do for you"),
+        )
+        rules_button = Gtk.Button(label=_("Open"), valign=Gtk.Align.CENTER)
+        rules_button.add_css_class("flat")
+        rules_button.connect("clicked", self._on_open_lab_rules)
+        rules_row.add_suffix(rules_button)
+        rules_row.set_activatable_widget(rules_button)
+        group.add(rules_row)
+
+        hardening = Adw.ActionRow(
+            title=_("Hardening baseline"),
+            subtitle=_("Audit rules, hardened sshd defaults and the identity packages"),
+        )
+        hardening_button = Gtk.Button(label=_("Show"), valign=Gtk.Align.CENTER)
+        hardening_button.add_css_class("flat")
+        hardening_button.connect(
+            "clicked", self._on_open_tool,
+            ["xdg-open", "/etc/audit/rules.d/60-floatblue.rules"],
+        )
+        hardening.add_suffix(hardening_button)
+        hardening.set_activatable_widget(hardening_button)
+        group.add(hardening)
+
+        return group
+
     # Helpers
 
     def notify(self, message: str) -> None:
@@ -599,6 +695,23 @@ class Window(Adw.ApplicationWindow):
         self.confirm(heading, body, label, run_action)
 
     # Actions
+
+    def _on_open_lab_list(self, _button: Gtk.Button) -> None:
+        launch_terminal("yogurt lab list; printf '\\nPress Enter to close…'; read -r _")
+
+    def _on_open_lab_shell(self, _button: Gtk.Button) -> None:
+        self.confirm(
+            _("Start a Kali container?"),
+            _(
+                "The lab asks for authorisation inside the terminal. Use it only on "
+                "systems you own or have written permission to test."
+            ),
+            "Start",
+            lambda: launch_terminal("yogurt lab shell"),
+        )
+
+    def _on_open_lab_rules(self, _button: Gtk.Button) -> None:
+        launch_terminal("yogurt lab rules; printf '\\nPress Enter to close…'; read -r _")
 
     def _on_check_updates(self, _row: Adw.ButtonRow) -> None:
         self.notify(_("Checking for updates…"))

@@ -1,0 +1,337 @@
+#!/usr/bin/bash
+# Floatblue security lab: one gate in front of the tools that can get someone
+# into trouble.
+#
+# The catalogue lives in /usr/share/floatblue/security/lab.tsv and says, per
+# tool, which backend runs it: a command the image already ships, a package
+# installed on demand in Kali rolling, a published container image, a Python
+# tool in its own virtualenv, a Git repository, a GitHub release binary, or a
+# server stack the user has to run themselves.
+#
+# Design rules:
+#   - nothing starts without an explicit authorisation confirmation (or
+#     FLOATBLUE_AUTHORIZED=1 for scripted, already-reviewed runs);
+#   - containers run without new privileges and mount only ~/Security;
+#   - nothing is installed into the immutable base, so an update never has to
+#     resolve a third-party package again;
+#   - no command is built from free text: the tool id comes from the catalogue.
+#
+# This helper is deliberately small. It is not a sandbox, and it is not a
+# substitute for reading the scope of an engagement.
+
+set -euo pipefail
+
+readonly LAB_CATALOG="${FLOATBLUE_LAB_CATALOG:-/usr/share/floatblue/security/lab.tsv}"
+readonly LAB_NOTICE="${FLOATBLUE_LAB_NOTICE:-/usr/share/floatblue/security/AUTHORIZED-USE.md}"
+readonly LAB_HOME="${XDG_DATA_HOME:-$HOME/.local/share}/floatblue/lab"
+readonly WORKSPACE="${FLOATBLUE_LAB_WORKSPACE:-$HOME/Security}"
+readonly KALI_IMAGE="${FLOATBLUE_LAB_KALI_IMAGE:-docker.io/kalilinux/kali-rolling:latest}"
+
+die() { printf 'lab: %s\n' "$*" >&2; exit 1; }
+
+warning() {
+    cat <<'EOF'
+  Floatblue security lab — authorised use only.
+  Use these tools only on systems you own or have written permission to test.
+  This is a real toolset, not a toy. `yogurt lab rules` explains what that means.
+EOF
+}
+
+confirm() {
+    [[ "${FLOATBLUE_AUTHORIZED:-}" == "1" ]] && return 0
+    [[ -t 0 ]] || die "no terminal to confirm authorisation; set FLOATBLUE_AUTHORIZED=1 after reading 'yogurt lab rules'"
+    warning
+    printf '\n'
+    printf 'Type "authorized" to confirm you have permission for the targets you will use: '
+    local answer=""
+    read -r answer || true
+    [[ "$answer" == "authorized" ]] || die "not confirmed; nothing was started"
+    printf '\n'
+}
+
+need_catalog() {
+    [[ -r "$LAB_CATALOG" ]] || die "catalogue missing: $LAB_CATALOG (is this a Floatblue image?)"
+}
+
+# lookup <id> -> prints "backend<TAB>label<TAB>hint", or fails.
+lookup() {
+    need_catalog
+    awk -F'\t' -v id="$1" '
+        /^#/ || NF < 5 { next }
+        $1 == id { print $3 "\t" $4 "\t" $5; found = 1; exit }
+        END { exit found ? 0 : 1 }
+    ' "$LAB_CATALOG"
+}
+
+native_state() {
+    local backend="$1" command_name
+    case "$backend" in
+        native:*) command_name="${backend#native:}" ;;
+        native-multi:*) command_name="${backend#native-multi:}secretsdump" ;;
+        *) return 0 ;;
+    esac
+    if command -v "$command_name" >/dev/null 2>&1; then
+        printf 'installed'
+    else
+        printf 'missing'
+    fi
+}
+
+cmd_list() {
+    need_catalog
+    local group="${1:-}"
+    local id tool_group backend label hint state
+    printf '%-16s %-10s %-9s %s\n' "TOOL" "GROUP" "STATE" "WHAT IT IS"
+    while IFS=$'\t' read -r id tool_group backend label hint; do
+        [[ -z "${id:-}" ]] && continue
+        [[ -n "$group" && "$tool_group" != "$group" ]] && continue
+        state="$(native_state "$backend")"
+        [[ -z "$state" ]] && state="on demand"
+        printf '%-16s %-10s %-9s %s\n' "$id" "$tool_group" "$state" "$label — $hint"
+    done < <(awk -F'\t' '!/^#/ && NF >= 5 { print }' "$LAB_CATALOG")
+    cat <<'EOF'
+
+Run one with:  yogurt lab run <tool> [--live] [-- arguments]
+  --live   give the container the host network (needed for a C2 listener or
+           anything that must accept an inbound connection); narrow it to your
+           lab interface yourself.
+  Server stacks (Wazuh, MISP, Sentinel) print their setup steps rather than
+  starting half a stack. Native tools come from the team tags.
+EOF
+}
+
+cmd_run() {
+    local id="${1:-}"
+    [[ -n "$id" ]] || die "usage: yogurt lab run <tool> [--live] [-- arguments]"
+    shift || true
+
+    local live=0
+    local -a tool_args=()
+    while (($#)); do
+        case "$1" in
+            --live) live=1 ;;
+            --) shift; tool_args=("$@"); break ;;
+            *) tool_args+=("$1") ;;
+        esac
+        shift
+    done
+
+    local entry backend label hint
+    entry="$(lookup "$id")" || die "unknown tool '$id' (try: yogurt lab list)"
+    backend="${entry%%$'\t'*}"
+    entry="${entry#*$'\t'}"
+    label="${entry%%$'\t'*}"
+    hint="${entry#*$'\t'}"
+
+    confirm
+    printf 'Floatblue lab: %s — %s\n\n' "$label" "$hint"
+
+    mkdir -p "$LAB_HOME" "$WORKSPACE"
+
+    local kind="${backend%%:*}"
+    local spec="${backend#*:}"
+    case "$kind" in
+        native)
+            command -v "$spec" >/dev/null 2>&1 \
+                || die "$spec is not installed; switch to a team tag that carries it"
+            exec "$spec" "${tool_args[@]}"
+            ;;
+        native-multi)
+            if ((${#tool_args[@]} == 0)); then
+                printf 'Commands available under %s*:\n' "$spec"
+                compgen -c | grep -E "^${spec//./\\.}" | sort -u | sed 's/^/  /'
+                printf '\nRun one with: yogurt lab run %s <command> [arguments]\n' "$id"
+                return 0
+            fi
+            local sub="${spec}${tool_args[0]}"
+            command -v "$sub" >/dev/null 2>&1 \
+                || die "$sub is not installed (Fedora's python3-impacket provides these)"
+            exec "$sub" "${tool_args[@]:1}"
+            ;;
+        kali)
+            local package="${spec%%/*}"
+            local binary="$package"
+            [[ "$spec" == */* ]] && binary="${spec#*/}"
+            local -a network=(--network=bridge)
+            (( live )) && network=(--network=host)
+            command -v podman >/dev/null 2>&1 || die "podman is not installed"
+            printf 'Kali rolling container; the package is cached for this run only.\n'
+            exec podman run --rm -it \
+                --hostname floatblue-lab \
+                --security-opt no-new-privileges \
+                "${network[@]}" \
+                -v "$WORKSPACE:/work:z" \
+                -v "floatblue-lab-apt:/var/cache/apt/archives" \
+                -w /work \
+                "$KALI_IMAGE" \
+                bash -lc "
+                    set -e
+                    if ! command -v $(printf '%q' "$binary") >/dev/null 2>&1; then
+                        apt-get update -qq
+                        DEBIAN_FRONTEND=noninteractive apt-get install -y -qq $(printf '%q' "$package") >/dev/null
+                    fi
+                    exec $(printf '%q' "$binary") \"\$@\"
+                " _ "${tool_args[@]}"
+            ;;
+        image)
+            command -v podman >/dev/null 2>&1 || die "podman is not installed"
+            local -a network=(--network=bridge)
+            (( live )) && network=(--network=host)
+            printf 'Image: %s\n' "$spec"
+            exec podman run --rm -it \
+                --hostname floatblue-lab \
+                --security-opt no-new-privileges \
+                "${network[@]}" \
+                -v "$WORKSPACE:/work:z" \
+                -w /work \
+                "$spec" "${tool_args[@]}"
+            ;;
+        venv)
+            local package="${spec%%/*}"
+            local binary="$package"
+            [[ "$spec" == */* ]] && binary="${spec#*/}"
+            local venv="$LAB_HOME/venv-$package"
+            if [[ ! -x "$venv/bin/python" ]]; then
+                printf 'Creating the %s virtualenv in %s…\n' "$package" "$venv"
+                python3 -m venv "$venv"
+            fi
+            if [[ ! -x "$venv/bin/$binary" ]]; then
+                "$venv/bin/pip" install --quiet --upgrade "$package"
+            fi
+            exec "$venv/bin/$binary" "${tool_args[@]}"
+            ;;
+        git)
+            local name
+            name="$(basename "$spec" .git)"
+            local checkout="$LAB_HOME/src/$name"
+            if [[ -d "$checkout/.git" ]]; then
+                git -C "$checkout" pull --ff-only || true
+            else
+                mkdir -p "$LAB_HOME/src"
+                git clone --depth 1 "$spec" "$checkout"
+            fi
+            printf 'Repository: %s\n\n' "$checkout"
+            printf 'Read its README before running a test; the tests are the tool.\n'
+            ;;
+        download)
+            local api="https://api.github.com/repos/$spec/releases/latest"
+            local arch="x86_64"
+            [[ "$(uname -m)" == "aarch64" ]] && arch="arm64"
+            local url
+            url="$(curl -fsSL "$api" | python3 -c '
+                import json, sys
+                release = json.load(sys.stdin)
+                arch = sys.argv[1]
+                for asset in release.get("assets", []):
+                    name = asset["name"]
+                    if arch in name and ("Linux" in name or "linux" in name):
+                        print(asset["browser_download_url"])
+                        break
+            ' "$arch")" || true
+            [[ -n "$url" ]] || die "no Linux $arch release found for $spec"
+            mkdir -p "$LAB_HOME/bin" "$LAB_HOME/src/$id"
+            printf 'Downloading %s\n' "$url"
+            curl -fL --retry 2 -o "$LAB_HOME/src/$id/archive" "$url"
+            case "$url" in
+                *.tar.gz|*.tgz)
+                    tar -xzf "$LAB_HOME/src/$id/archive" -C "$LAB_HOME/src/$id"
+                    local found
+                    found="$(find "$LAB_HOME/src/$id" -type f -perm -u+x \! -name '*.sh' | head -1)"
+                    [[ -n "$found" ]] || die "archive did not contain a runnable $id binary"
+                    install -m 755 "$found" "$LAB_HOME/bin/$id"
+                    ;;
+                *)
+                    install -m 755 "$LAB_HOME/src/$id/archive" "$LAB_HOME/bin/$id"
+                    ;;
+            esac
+            printf 'Installed to %s/bin/%s\n' "$LAB_HOME" "$id"
+            exec "$LAB_HOME/bin/$id" "${tool_args[@]}"
+            ;;
+        guide)
+            printf 'This one is a service stack, not a single command.\n\n'
+            printf '  %s\n\n' "$spec"
+            printf 'Run it on a dedicated host or guest, give it a real database and\n'
+            printf 'disable the sample data before it sees production traffic.\n'
+            ;;
+        *)
+            die "unknown backend '$kind' for '$id'"
+            ;;
+    esac
+}
+
+cmd_shell() {
+    confirm
+    command -v podman >/dev/null 2>&1 || die "podman is not installed"
+    mkdir -p "$WORKSPACE"
+    printf 'Kali rolling shell. /work is %s.\n' "$WORKSPACE"
+    exec podman run --rm -it \
+        --hostname floatblue-lab \
+        --security-opt no-new-privileges \
+        --network=bridge \
+        -v "$WORKSPACE:/work:z" \
+        -w /work \
+        "$KALI_IMAGE" bash
+}
+
+cmd_rules() {
+    [[ -r "$LAB_NOTICE" ]] || die "notice missing: $LAB_NOTICE"
+    if [[ -t 1 ]] && command -v less >/dev/null 2>&1; then
+        less "$LAB_NOTICE"
+    else
+        cat "$LAB_NOTICE"
+    fi
+}
+
+cmd_check() {
+    printf 'Catalogue: %s\n' "$LAB_CATALOG"
+    local tools
+    tools="$(awk -F'\t' '!/^#/ && NF >= 5 { count++ } END { print count + 0 }' "$LAB_CATALOG" 2>/dev/null || echo 0)"
+    printf 'Tools:     %s\n' "$tools"
+    printf 'Workdir:   %s\n' "$WORKSPACE"
+    for tool in podman python3 git curl; do
+        if command -v "$tool" >/dev/null 2>&1; then
+            printf '%-9s %s\n' "$tool" "$(command -v "$tool")"
+        else
+            printf '%-9s missing\n' "$tool"
+        fi
+    done
+    printf '\nNative tools from the team tags:\n'
+    local id group backend
+    while IFS=$'\t' read -r id group backend _; do
+        [[ "$backend" == native:* || "$backend" == native-multi:* ]] || continue
+        printf '  %-14s %s\n' "$id" "$(native_state "$backend")"
+    done < <(awk -F'\t' '!/^#/ && NF >= 5 { print $1 "\t" $2 "\t" $3 "\t" $4 }' "$LAB_CATALOG")
+    printf '\nRead: yogurt lab rules\n'
+}
+
+usage() {
+    cat <<'EOF'
+Usage: yogurt lab <command> [arguments]
+
+  list [offensive|defensive]  The catalogue: what it is and whether it is here
+  run <tool> [--live] [--]    Start one tool, after an authorisation prompt
+  shell                       A Kali rolling shell with ~/Security at /work
+  rules                       The authorised-use notice, in full
+  check                       What this host has, and where tools are kept
+
+Tools include Metasploit, Caldera, Atomic Red Team, Sliver, BloodHound,
+Impacket, Nmap, Wireshark, Garak, Stratus Red Team, Wazuh, Splunk, Elastic,
+TheHive, MISP, Zeek, Suricata and Volatility. Offensive work is allowed only
+on systems you own or are authorised in writing to test.
+EOF
+}
+
+main() {
+    local command="${1:-list}"
+    case "$command" in
+        list | ls) shift || true; cmd_list "${1:-}" ;;
+        run | start) shift || true; cmd_run "$@" ;;
+        shell | kali) cmd_shell ;;
+        rules | notice | ethics) cmd_rules ;;
+        check | doctor) cmd_check ;;
+        help | -h | --help) usage ;;
+        *) die "unknown command '$command' (try: yogurt lab help)" ;;
+    esac
+}
+
+main "$@"

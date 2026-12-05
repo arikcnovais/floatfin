@@ -29,8 +29,12 @@ modules:
         - fuse-sshfs
         # Network front-ends GNOME does not ship
         - nm-connection-editor
-        # Fonts and text
+        # Fonts and text. GtkSourceView powers the notes editor's syntax
+        # highlighting and VTE its embedded terminal; both are runtime
+        # libraries, not applications.
         - libreoffice-opensymbol-fonts
+        - gtksourceview5
+        - vte291-gtk4
         # Wayland/Qt so third-party apps inherit the theme
         - qt6-qtwayland
         - qt6-qtwayland-adwaita-decoration

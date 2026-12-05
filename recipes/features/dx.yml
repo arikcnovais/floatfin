@@ -1,0 +1,122 @@
+# yaml-language-server: $schema=https://schema.blue-build.org/module-stage-list-v1.json
+# The developer-experience tag (dx), modelled on bluefin-dx and aurora-dx:
+# the toolchains a working developer expects on first boot instead of after an
+# afternoon of layering, plus the game-development and mobile pieces the
+# upstream DX images leave to the user.
+#
+# The base image is immutable, so everything here is either an RPM the Fedora
+# repositories already carry or comes from the terminal layer: no Docker
+# daemon is installed, Podman and distrobox are already in devops.yml, and the
+# editor is VSCodium from Flathub. A language toolchain that needs its own
+# package manager (pip, npm, pnpm, dotnet) keeps its caches in $HOME, which
+# survives every image update.
+#
+# Everything is opt-in: the dx recipes add this file on top of floatblue.yml,
+# the everyday image is unchanged.
+modules:
+  - type: dnf
+    install:
+      skip-unavailable: true
+      packages:
+        # --- Compilers and build systems ---------------------------------
+        - gcc
+        - gcc-c++
+        - make
+        - cmake
+        - meson
+        - ninja-build
+        - pkgconf-pkg-config
+        - clang
+        - lld
+        - lldb
+        - autoconf
+        - automake
+        - libtool
+        - patch
+
+        # --- Node.js and TypeScript --------------------------------------
+        # Fedora 43 names Node 22 `nodejs`, Fedora 44/45 also ship
+        # `nodejs22`; listing both lets skip-unavailable pick the pair the
+        # channel actually has. pnpm is packaged; npm is the fallback.
+        - nodejs
+        - nodejs-npm
+        - nodejs22
+        - nodejs22-npm
+        - pnpm
+
+        # --- .NET and C# -------------------------------------------------
+        # `dotnet` lives in Fedora, not in a Microsoft repository. 10.0 is
+        # the current LTS; skip-unavailable keeps an older base building.
+        - dotnet-sdk-10.0
+        - dotnet-sdk-9.0
+
+        # --- Python ------------------------------------------------------
+        - python3-devel
+        - python3-pip
+        - python3-virtualenv
+        - python3-pytest
+        - python3-mypy
+
+        # --- Go and Rust -------------------------------------------------
+        - golang
+        - rust
+        - cargo
+
+        # --- Native GNOME / GTK development ------------------------------
+        # The three libraries every Floatblue app and the notes editor use.
+        - gtk4-devel
+        - libadwaita-devel
+        - gtksourceview5-devel
+        - libsecret-devel
+        - json-glib-devel
+
+        # --- Mobile ------------------------------------------------------
+        # Android platform-tools (adb, fastboot) plus the emulator host pieces
+        # Waydroid already needs. Android Studio itself is not redistributable
+        # in Fedora; install it with the JetBrains Toolbox Flatpak.
+        - android-tools
+        - libvirt-daemon-kvm
+
+        # --- Game development -------------------------------------------
+        # Godot for 2D/3D and Blender for assets. Steam and the runtime
+        # libraries come from gaming.yml, so a game can be built and played on
+        # the same machine.
+        - godot
+        - blender
+
+        # --- Everyday developer utilities --------------------------------
+        - httpie
+        - sqlite
+        - tree
+        - bc
+        - jq
+        - yq
+        - ShellCheck
+        - git
+        - git-lfs
+
+  # The image records that it is a dx build, the same way the team tags record
+  # themselves in /etc/floatblue/team. `yogurt dx` reads this marker.
+  - type: script
+    snippets:
+      - |
+        set -euo pipefail
+        install -d -m 755 /etc/floatblue
+        printf '%s\n' dx >/etc/floatblue/edition
+
+        missing=0
+        for tool in node npm pnpm dotnet godot gcc g++ cargo go adb cmake \
+            meson ninja pkg-config; do
+            if ! command -v "$tool" >/dev/null 2>&1; then
+                echo "warning: dx toolchain missing after install: $tool" >&2
+                missing=1
+            fi
+        done
+        # Fedora packages the full set on x86_64; on arm64 some toolchains
+        # (notably .NET) are not built yet, so the tag documents the gap
+        # instead of failing an otherwise useful image.
+        if (( missing != 0 )) && [[ "$(uname -m)" == "x86_64" ]]; then
+            echo "The dx tag would ship an incomplete toolchain on x86_64; failing the build." >&2
+            exit 1
+        fi
+        echo "Developer experience toolchain installed; /etc/floatblue/edition says dx."

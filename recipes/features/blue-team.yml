@@ -14,7 +14,8 @@
 #
 # Every package was checked against the Fedora 45 repository with
 # `dnf repoquery --available`, and the build fails if one is missing afterwards.
-# stacer, osquery, Zeek, Snort and Velociraptor are not in Fedora and stay out.
+# stacer, osquery, Zeek, Snort and Velociraptor are not in Fedora; `yogurt lab`
+# covers Zeek and the server stacks from containers or their own setup steps.
 modules:
   - type: dnf
     install:

@@ -13,7 +13,7 @@ the boot menu and `sudo bootc rollback` returns to it.
 ## What it includes
 
 - **Desktop**: GNOME with a dock, Flat Remix in eight accents (light and dark),
-  the blue icon set, 26 wallpapers, Inter and JetBrains Mono, five one-command
+  the blue icon set, 39 wallpapers, Inter and JetBrains Mono, five one-command
   layouts, and a boot splash carrying the Floatblue mark.
 - **Apps**: Firefox, Ptyxis, Files, LibreOffice, Thunderbird, VSCodium, GIMP,
   Inkscape, OBS Studio, Steam, Heroic, Lutris, RetroArch, plus Bazaar, Flatseal
@@ -22,7 +22,8 @@ the boot menu and `sudo bootc rollback` returns to it.
   nmap, Wireshark, firejail, and kernel hardening adapted from
   [secureblue](https://secureblue.dev): hardened sysctls, a blacklist of unused
   kernel modules, no core dumps, and MAC addresses hidden while scanning for
-  Wi-Fi.
+  Wi-Fi. A corporate layer adds an audit baseline, hardened SSH defaults and the
+  AD/FreeIPA identity packages.
 - **Tools**: `floatblue` for themes, wallpapers, layouts, updates and a system
   check; a GTK4 control centre, Appearance app and first-login tour.
 - **Shell**: fish, Starship, eza, bat, ripgrep, fzf, zoxide, helix, btop.
@@ -51,6 +52,13 @@ desktop and writes the tag to `/etc/floatblue/team`:
 | `red-team` | Pentesting: ettercap, dsniff, medusa, sslscan, swaks, SNMP, LDAP, crack |
 | `blue-team` | Defending and reporting: logwatch, psacct, dcfldd, OpenSCAP helpers, a Jinja/pandas/WeasyPrint report chain |
 | `purple-team` | Both of the above, plus checksec and bpftrace |
+| `dx` | Developer experience: Node/TypeScript, .NET/C#, Python, Go, Rust, GTK, Android, Godot and Blender |
+
+The larger red and blue team stacks -- Metasploit, Caldera, Sliver, BloodHound,
+Wazuh, TheHive, MISP, Volatility and the rest -- are reached through
+`yogurt lab`, which asks for authorisation before it starts anything and keeps
+the tools in containers. **This is not a toy:** use them only on systems you own
+or have written permission to test.
 
 ## MacBook tags
 

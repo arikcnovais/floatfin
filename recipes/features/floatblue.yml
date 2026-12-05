@@ -15,6 +15,7 @@ modules:
   - from-file: features/flat-remix.yml
   - from-file: features/desktop-apps.yml
   - from-file: features/security.yml
+  - from-file: features/hardening.yml
   - from-file: features/codecs.yml
   - from-file: features/fonts.yml
   - from-file: features/terminal.yml

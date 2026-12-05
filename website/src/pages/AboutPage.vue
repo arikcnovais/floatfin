@@ -28,7 +28,7 @@ import { faq, repos, site, workflows } from '../content'
             packages, and Floatblue adds on top of them instead of holding them back.
           </p>
           <p>
-            Images are built daily for twelve recipes, validated on every pull request, split into
+            Images are built daily for fourteen recipes, validated on every pull request, split into
             content-based layers with chunkah, signed with cosign, and published to
             <code>{{ site.image }}</code>.
           </p>

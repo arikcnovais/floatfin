@@ -1,0 +1,40 @@
+# Floatblue security lab catalogue.
+#
+# Columns, tab separated:
+#   id  group  backend  label  hint
+#
+# backends:
+#   native:<command>          a command already installed by the image
+#   native-multi:<prefix>     one binary per sub-command, e.g. impacket-*
+#   kali:<apt>[/<binary>]     installed on demand inside Kali rolling
+#   image:<image>             a published container image
+#   venv:<package>[/<binary>] a Python tool in a persistent virtualenv
+#   git:<url>                 a repository cloned under the lab home
+#   download:<owner/repo>     the latest release binary from GitHub
+#   guide:<url>               a server stack you run yourself; prints the steps
+#
+# Nothing here is auto-started. `yogurt lab run` asks for authorisation first.
+
+# --- Offensive -------------------------------------------------------------
+metasploit	offensive	kali:metasploit-framework/msfconsole	Metasploit Framework	Exploit development and execution against your own lab targets
+caldera	offensive	image:docker.io/mitre/caldera:latest	MITRE Caldera	Autonomous adversary emulation driven by MITRE ATT&CK
+atomic-red-team	offensive	git:https://github.com/redcanaryco/atomic-red-team.git	Atomic Red Team	Small atomic TTP tests that validate a detection
+sliver	offensive	kali:sliver/sliver-server	Sliver	Open-source command-and-control for adversary simulation
+bloodhound	offensive	kali:bloodhound.py/bloodhound-python	BloodHound collector	Map privilege relationships and attack paths in Active Directory
+nmap	offensive	native:nmap	Nmap	Host discovery, port scanning and service detection
+impacket	offensive	native-multi:impacket-	Impacket	SMB, MSRPC, Kerberos and the rest of the AD toolchain
+wireshark	offensive	native:wireshark	Wireshark	Capture and inspect traffic on a network you own
+tshark	defensive	native:tshark	Wireshark (tshark)	Inspect a capture from the terminal during a triage
+stratus-red-team	offensive	download:DataDog/stratus-red-team	Stratus Red Team	Offensive techniques aimed at cloud environments (AWS)
+garak	offensive	venv:garak/garak	Garak	Adversarial testing of large language models
+
+# --- Defensive -------------------------------------------------------------
+wazuh	defensive	guide:https://documentation.wazuh.com/current/quickstart.html	Wazuh	SIEM, XDR and file integrity monitoring for endpoints and servers
+splunk	defensive	image:docker.io/splunk/splunk:latest	Splunk	Log collection, indexing and search for a SOC
+sentinel	defensive	guide:https://learn.microsoft.com/azure/sentinel/	Microsoft Sentinel	Cloud SIEM and SOAR; a hosted Azure service, not a local daemon
+elastic-siem	defensive	image:docker.elastic.co/elasticsearch/elasticsearch:8.15.0	Elastic SIEM	Large-scale log analysis and threat hunting on the Elastic Stack
+thehive	defensive	image:docker.io/strangebee/thehive:6	TheHive	Case, task and investigation management for incident response
+misp	defensive	guide:https://www.misp-project.org/download/	MISP	Threat-intelligence sharing and IoC correlation
+zeek	defensive	kali:zeek/zeek	Zeek	Turn network traffic into structured, queryable logs
+suricata	defensive	native:suricata	Suricata	High-performance IDS/IPS and network security monitoring
+volatility	defensive	venv:volatility3/vol	Volatility	Memory forensics: processes, connections and hidden artefacts in a RAM image

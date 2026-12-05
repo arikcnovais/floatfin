@@ -5,8 +5,9 @@
 # repositories with `dnf repoquery --available` and exists in both, so the
 # GTS channel (44) and the latest channel (45) install the same list. Tools
 # that only exist outside Fedora -- sqlmap, nikto, Metasploit, Burp, ZAP,
-# Ghidra, bettercap, SecLists -- are left out on purpose rather than pulled
-# from a third-party repository that would break on an immutable base.
+# Ghidra, bettercap, SecLists -- are not layered in from a third-party
+# repository; `yogurt lab` runs them in containers instead (see
+# files/system/usr/share/floatblue/security/lab.tsv).
 #
 # The list is split the way a security person works: blue team, red team,
 # purple team, crypto and identity, and the kernel/runtime tools both sides
@@ -33,6 +34,9 @@ modules:
         - firejail # per-application sandbox
         - fail2ban # ban hosts that keep failing to log in
         - ssdeep # fuzzy hashing for malware triage
+        - libewf # expert-witness image format
+        - python3-pefile # PE headers and imports, from a script
+        - python3-capstone # disassembly engine behind the Python tools
         - sleuthkit # filesystem forensics
         - foremost # file carving
         - binwalk # firmware and embedded image analysis

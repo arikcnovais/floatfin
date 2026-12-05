@@ -58,6 +58,16 @@ export const features = [
     tag: 'Apps',
   },
   {
+    title: 'A security lab, with a gate',
+    body: 'The red and blue team stacks are real tools, launched through an authorised-use prompt and kept in containers, not installed as root daemons. This is not a toy.',
+    tag: 'Security',
+  },
+  {
+    title: 'A dx tag for makers',
+    body: 'Node.js and TypeScript, .NET and C#, Go, Rust, GTK headers, Android tools, Godot and Blender: one tag, no afternoon of layering packages.',
+    tag: 'Developer',
+  },
+  {
     title: 'Built to be updated',
     body: 'No Fedora package is replaced, so the next Silverblue build improves this image instead of fighting it.',
     tag: 'Base',
@@ -116,9 +126,19 @@ export const teamTags = [
   { name: 'red-team', note: 'Offensive tooling on top of stable.' },
   { name: 'blue-team', note: 'Detection and forensics on top of stable.' },
   { name: 'purple-team', note: 'Both sets, for people who switch sides.' },
+  { name: 'dx', note: 'Node/TypeScript, .NET/C#, Go, Rust, GTK, Android and game development.' },
+]
+
+export const labTools = [
+  { group: 'Red team', items: ['Metasploit', 'MITRE Caldera', 'Atomic Red Team', 'Sliver', 'BloodHound', 'Nmap', 'Impacket', 'Wireshark', 'Stratus Red Team', 'Garak'] },
+  { group: 'Blue team', items: ['Wazuh', 'Splunk', 'Microsoft Sentinel', 'Elastic SIEM', 'TheHive', 'MISP', 'Zeek', 'Suricata', 'Volatility'] },
 ]
 
 export const wallpapers = [
+  { slug: 'abstract-blobs', label: 'Blobs' },
+  { slug: 'abstract-morphogenesis', label: 'Morphogenesis' },
+  { slug: 'abstract-blendpills', label: 'Blendpills' },
+  { slug: 'abstract-lcd-rainbow', label: 'LCD rainbow' },
   { slug: 'brazil-amazonia', label: 'Amazonia, Brazil' },
   { slug: 'brazil-iguacu-falls', label: 'Iguaçu Falls, Brazil' },
   { slug: 'brazil-lencois-maranhenses', label: 'Lençóis Maranhenses, Brazil' },

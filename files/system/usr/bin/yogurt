@@ -180,10 +180,18 @@ Boxes and tuning
   tune slow               The ten slowest units and the critical chain
 
 Apps
-  notes                   Markdown notebook, plain files in ~/Documents
+  notes                   Text editor: Markdown, code, preview and a terminal
   calculator              Keypad, scientific strip, history and conversions
   clocks                  World clocks, a timer and a stopwatch
   webapps                 Turn a website into an app-grid entry
+
+Developer and security
+  dx                      The developer toolchains, their versions and where they live
+  lab list                The red/blue team catalogue, and what this host has
+  lab run <tool>          Start one tool after the authorised-use prompt
+  lab shell               A Kali rolling shell with ~/Security at /work
+  lab rules               The full authorised-use notice
+  lab check               Podman, workdir and native tool state
 
 Tools
   doctor                  Check the theme, the shell, Waydroid and the system
@@ -2264,6 +2272,54 @@ tune_slow() {
     printf '\nCritical chain\n%s\n' "${chain:-  not available}"
 }
 
+dx() {
+    case "${1:-status}" in
+        "" | status | show)
+            printf 'Edition\n'
+            if [[ -r /etc/floatblue/edition ]]; then
+                printf '  %-18s %s\n' "This image" "$(cat /etc/floatblue/edition)"
+            else
+                printf '  %-18s %s\n' "This image" "desktop (no dx toolchain)"
+            fi
+            printf '\nToolchains\n'
+            local entry tool version
+            for entry in \
+                "node:node --version" \
+                "npm:npm --version" \
+                "pnpm:pnpm --version" \
+                "dotnet:dotnet --version" \
+                "python:python3 --version" \
+                "go:go version" \
+                "rust:cargo --version" \
+                "gcc:gcc --version" \
+                "cmake:cmake --version" \
+                "godot:godot --version" \
+                "blender:blender --version" \
+                "android:adb version"; do
+                tool="${entry%%:*}"
+                local command_line="${entry#*:}"
+                local binary="${command_line%% *}"
+                if command -v "$binary" >/dev/null 2>&1; then
+                    version="$(bash -c "$command_line" 2>/dev/null | head -1 || true)"
+                    printf '  %-18s %s\n' "$tool" "${version:-installed}"
+                else
+                    printf '  %-18s %s\n' "$tool" "not installed (use the dx tag)"
+                fi
+            done
+            printf '\nProjects\n'
+            printf '  %-18s %s\n' "Containers" "podman + distrobox; buildah for images"
+            printf '  %-18s %s\n' "Editor" "VSCodium (Flatpak) with the container tools"
+            printf '  %-18s %s\n' "Game engines" "Godot, Blender; Steam and MangoHud for testing"
+            printf '  %-18s %s\n' "Mobile" "adb/fastboot, Waydroid; Android Studio via JetBrains Toolbox"
+            printf '  %-18s %s\n' ".NET workloads" "dotnet workload install android, wasm-tools, maui"
+            ;;
+        help | -h | --help)
+            printf 'usage: yogurt dx [status]\n'
+            ;;
+        *) die "usage: yogurt dx [status]" ;;
+    esac
+}
+
 tune_reset() {
     [[ $EUID -eq 0 ]] || die "yogurt tune reset removes a file in /etc; run it as root"
     rm -f "$TUNE_JOURNALD"
@@ -2308,6 +2364,8 @@ main() {
         logout) shift; session_logout ;;
         reload) shift; session_reload ;;
         extensions | extension | ext) shift; extensions "$@" ;;
+        dx | developer | dev) shift; dx "$@" ;;
+        lab | security | range) shift; exec /usr/libexec/floatblue/security-lab "$@" ;;
         box | boxes | containers | distrobox) shift; box "$@" ;;
         kits | kit) shift; kits "$@" ;;
         funtoo) funtoo ;;

@@ -38,14 +38,17 @@ jobs:
         recipe:
           # gts rides Universal Blue's slowest tag, stable tracks Fedora 44 and
           # latest the newest build. The three team tags add their own toolset on
-          # top of latest, and every channel and team has a MacBook variant with
-          # the Broadcom Wi-Fi and camera drivers.
+          # top of latest, the dx tag adds the developer toolchains, and every
+          # channel and variant has a MacBook build with the Broadcom Wi-Fi and
+          # camera drivers.
           - floatblue-gts.yml
           - floatblue-stable.yml
           - floatblue-latest.yml
           - floatblue-red-team.yml
           - floatblue-blue-team.yml
           - floatblue-purple-team.yml
+          - floatblue-dx.yml
+          - floatblue-dx-macbook.yml
           - floatblue-macbook.yml
           - floatblue-stable-macbook.yml
           - floatblue-gts-macbook.yml

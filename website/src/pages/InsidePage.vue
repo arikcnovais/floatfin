@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import PageHero from '../components/PageHero.vue'
-import { apps, features, site, wallpapers } from '../content'
+import { apps, features, labTools, site, wallpapers } from '../content'
 
 const asset = (file: string) => `${import.meta.env.BASE_URL}img/${file}`
 
@@ -74,6 +74,26 @@ const mode = ref<'day' | 'night'>('day')
             <code>blue-team</code> and <code>purple-team</code> — so the everyday image stays a desktop.
           </p>
           <p>
+            The larger stack — Metasploit, Caldera, Sliver, BloodHound, Wazuh, TheHive, MISP,
+            Volatility — is reached through <code>yogurt lab</code>, which asks for authorisation,
+            pulls the tool into a container, and refuses vague answers. These are real tools: use
+            them only on machines you own or have written permission to test.
+          </p>
+          <div class="grid grid-2" style="margin: 1rem 0">
+            <div v-for="group in labTools" :key="group.group" class="card card-flat">
+              <span class="card-tag">{{ group.group }}</span>
+              <p style="display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.35rem">
+                <span
+                  v-for="item in group.items"
+                  :key="item"
+                  style="padding: 0.16rem 0.55rem; border: 1px solid var(--line); border-radius: 999px; font-size: 0.8rem"
+                >{{ item }}</span>
+              </p>
+            </div>
+          </div>
+          <p><strong>This is not a toy.</strong> Reading a scope is part of the work, and the lab
+            helper is a speed bump, not a licence.</p>
+          <p>
             <RouterLink to="/download#tags">See the channels and team tags →</RouterLink>
           </p>
         </div>
@@ -84,8 +104,9 @@ const mode = ref<'day' | 'night'>('day')
       <div class="section-head">
         <h2 class="h-section">Wallpapers</h2>
         <p>
-          Ten photographs, each shipped in a day and a night version, plus six graphic ones from Kali.
-          <code>yogurt wallpaper next</code> cycles them and can take the accent from the picture.
+          Ten photographs and eight abstract GNOME wallpapers, each shipped in a day and a night
+          version, plus twelve graphic ones from Kali. <code>yogurt wallpaper next</code> cycles them
+          and can take the accent from the picture.
         </p>
       </div>
 

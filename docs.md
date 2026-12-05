@@ -19,6 +19,8 @@ This is a personal project, not an official Fedora or Universal Blue image.
 - [Colours and theming](#colours-and-theming)
 - [Wallpapers](#wallpapers)
 - [Security tools](#security-tools)
+- [The security lab](#the-security-lab)
+- [Developer experience (dx)](#developer-experience-dx)
 - [The Floatblue Appearance app](#the-floatblue-appearance-app)
 - [Desktop layouts](#desktop-layouts)
 - [The Floatblue apps](#the-floatblue-apps)
@@ -206,6 +208,30 @@ qemu-system-x86_64 -enable-kvm -m 4096 -cdrom floatblue-44-29-2026.12.04-gts.iso
 
 The live session is a normal GNOME desktop with Anaconda. Install with the
 installer and reboot into the installed system.
+
+#### Installing: partitioning and space
+
+The storage spoke no longer needs a disk cleaned in GParted first. The ISO's
+Anaconda defaults start with `zerombr` and
+`clearpart --all --initlabel --disklabel=gpt`, so a disk with an old partition
+table, a Windows install, LVM or a BitLocker volume is re-labelled when you pick
+it as the installation target. **This erases the selected disk.** Disconnect
+drives whose data must survive.
+
+The default layout is plain partitions, not LVM: `/` grows from 15 GiB to
+70 GiB, `/boot` is 1 GiB (the size bootc needs), and `/home` takes the rest.
+LVM, Btrfs and a custom layout are still in the storage spoke; choosing one is
+supported, and the installer skips the ext4-only `/boot` label instead of
+failing at the end when `/boot` is not ext4.
+
+If an install fails with the live session running out of space, it was filling
+the RAM-backed overlay: systemd-journald was keeping a persistent
+`/var/log/journal` there, and the larger `/var/tmp` unit depended on a mount
+option that only newer systemd releases understand. Both are bounded now: the
+live journal is volatile and capped at 128 MB, and `/var/tmp` mounts with
+portable tmpfs options (`size=50%`, `mode=1777`, `nr_inodes=1m`) at half of RAM.
+The installer's own logs remain at `/tmp/anaconda.log`, `/tmp/storage.log` and
+`/tmp/program.log`.
 
 ### On an existing Fedora GNOME
 
@@ -491,15 +517,20 @@ One stylesheet per session also means a named sheet holds until you change it;
 
 ### Wallpapers
 
-The image ships 26 wallpapers in `/usr/share/backgrounds/floatblue`: twenty
-photographs and six pieces of Kali's own art, listed for the Background picker by
+The image ships 39 wallpapers in `/usr/share/backgrounds/floatblue`: twenty
+photographs, eight abstract pieces from GNOME's own background set and twelve
+pieces of Kali's own art, listed for the Background picker by
 `/usr/share/gnome-background-properties/floatblue.xml`:
 
 - ten places in four countries, each with a day and a night or dusk picture:
   the Amazon, Iguazu Falls and the Lencois Maranhenses in Brazil; Sequoia, a
   pine forest and the redwoods in the United States; a birch grove and a bamboo
   grove in China; an Australian coast and the Bungle Bungles.
-- six of Kali's own wallpapers, cropped so the Kali mark never shows.
+- four GNOME backgrounds -- Blobs, Morphogenesis, Blendpills and LCD rainbow --
+  each in a light and a dark version, cropped to 16:9. They are GNOME's art,
+  not generated images, and carry no logo.
+- twelve of Kali's own wallpapers, each cropped to a part of the frame
+  that leaves the dragon and the KALI wordmark outside the picture.
 
 The photographs come from Wikimedia Commons under their own licences, which are
 listed with the photographer and the file page in [Credits](#credits). The
@@ -547,14 +578,48 @@ both Fedora 44 and Fedora 45, so the GTS and latest channels get the same list:
 - **A lab**: libvirt, QEMU/KVM, virt-manager and podman-tui for throwaway guests.
 
 Tools that are not in Fedora -- sqlmap, nikto, Metasploit, Burp, ZAP, Ghidra,
-bettercap, SecLists -- are deliberately absent rather than pulled from a
-third-party repository that would break on an immutable base; run them in a
-container or a Boxes guest.
+bettercap, SecLists -- are not layered into the base image, so an update never
+has to resolve a third-party repository. They are reached through the lab
+helper below, in a container or a Boxes guest.
+
+### The security lab
+
+`yogurt lab` covers the larger red and blue team stacks without touching the
+immutable base. It reads `/usr/share/floatblue/security/lab.tsv` and picks the
+cheapest backend for each tool: a command the image already ships (nmap,
+Wireshark, Suricata, Impacket), a Kali rolling package installed on demand in a
+throwaway container (Metasploit, Sliver, BloodHound, Zeek), a published
+container image (Caldera, Splunk, Elasticsearch, TheHive), a pinned virtualenv
+(Garak, Volatility), a Git checkout (Atomic Red Team), a GitHub release
+(Stratus Red Team), or the official setup steps for a server stack that needs
+its own database (Wazuh, MISP, Microsoft Sentinel).
+
+```bash
+yogurt lab list                  # the catalogue and what this host has
+yogurt lab check                 # podman, workdir and native tool state
+yogurt lab run nmap -- -sV 10.0.0.0/24
+yogurt lab run metasploit        # Kali container, package installed on demand
+yogurt lab run garak             # LLM red-teaming in its own virtualenv
+yogurt lab run caldera --live    # host network, for a server that listens
+yogurt lab shell                 # a Kali shell with ~/Security at /work
+yogurt lab rules                 # the full authorised-use notice
+```
+
+**This is not a toy.** The first run of any tool prints the notice and asks you
+to type `authorized`; `FLOATBLUE_AUTHORIZED=1` skips the prompt only for a
+script that has already been reviewed. Containers run without new privileges,
+with no host filesystem beyond `~/Security`, and bridge networking unless
+`--live` is explicit. That is a speed bump, not a licence: use these tools only
+on systems you own or have written permission to test, and read the scope
+before the first packet. The full text is in
+`/usr/share/floatblue/security/AUTHORIZED-USE.md` and on the login of every
+team tag.
 
 ### Team tags
 
-That list ships on every channel. Three tags add the layer above it, and each
-one records itself in `/etc/floatblue/team`, so a machine knows which tag it is:
+That list ships on every channel. Three team tags add the layer above it, and
+each one records itself in `/etc/floatblue/team`, so a machine knows which tag
+it is:
 
 - **`red-team`** (`features/red-team.yml`): ettercap and dsniff for layer 2,
   medusa for authentication, sslscan for TLS, swaks for SMTP, net-snmp-utils and
@@ -570,6 +635,34 @@ Each feature checks every package with `rpm -q` after installing and fails the
 build if one is missing, so a tag never ships a toolset with holes in it. All of
 them were checked against the Fedora 45 repository with
 `dnf repoquery --available`; the team tags ride `latest` for that reason.
+
+## Developer experience (dx)
+
+`floatblue:dx` and `floatblue:dx-macbook` add `features/dx.yml`: the same idea
+as [bluefin-dx](https://projectbluefin.io) and aurora-dx, extended to game and
+mobile development. The everyday image stays a desktop; the tag is opt-in.
+
+- **Compilers and build tools**: GCC, Clang/LLD/LLDB, make, CMake, Meson, Ninja,
+  autotools and pkg-config.
+- **Node.js and TypeScript**: Node 22 with npm and pnpm from Fedora, so `npx tsc`
+  and a project-local TypeScript work without a global install.
+- **.NET and C#**: `dotnet-sdk-10.0` (and 9.0 where the channel has it) from
+  Fedora, not a Microsoft repository.
+- **Python, Go and Rust**: python3-devel, pip, virtualenv, pytest and mypy;
+  golang; rust and cargo.
+- **Native GNOME**: the GTK4, libadwaita, GtkSourceView, libsecret and JSON-GLib
+  headers the Floatblue apps themselves are built against.
+- **Mobile**: Android platform-tools (`adb`, `fastboot`), the KVM pieces
+  Waydroid already uses, and `dotnet workload install android` for MAUI. Android
+  Studio is installed from the JetBrains Toolbox Flatpak.
+- **Game development**: Godot 4, Blender, plus the Steam, GameMode, Gamescope
+  and MangoHud stack from the base image, so a game can be built and played on
+  the same machine.
+- **Everyday**: httpie, sqlite, jq, yq, shellcheck, git-lfs, tree, bc.
+
+`yogurt dx` prints the version of every toolchain and where the projects live.
+Container work uses the Podman and distrobox already in `features/devops.yml`;
+there is no Docker daemon and no third-party repository in the image.
 
 ## Desktop layouts
 
@@ -616,12 +709,16 @@ shipping a panel that does not match.
 
 Five GTK4/libadwaita apps are maintained with the image instead of borrowed:
 
-- **Notes** (`floatblue-notes`) — a Markdown notebook. Every note is a `.md`
-  file in `~/Documents/Floatblue Notes`, with a sidebar, search, a live preview
-  and autosave. Rename a note in place, sort by date or title, read the word
-  count while you write, and save a copy wherever you want. `Ctrl+N`, `Ctrl+F`,
-  `Ctrl+S`, `Ctrl+E` and `Ctrl+R` do what they do everywhere else. It also
-  opens `.txt` files handed to it by the desktop.
+- **Notes** (`floatblue-notes`) — a text editor, not just a notebook. The
+  sidebar lists the plain files in `~/Documents/Floatblue Notes`, but any file
+  can be opened with `Ctrl+O`: Markdown, `.txt`, and source files with
+  GtkSourceView syntax highlighting, line numbers and current-line marks. There
+  is a Markdown preview (`F9`), a find bar with wrap-around, word/line/cursor
+  counts, autosave, rename in place, sort by date or title and Save a copy.
+  ``Ctrl+` `` opens an embedded terminal (VTE) in the file's folder, so a build or
+  a test runs beside the file. `Ctrl+N`, `Ctrl+O`, `Ctrl+F`, `Ctrl+S`,
+  `Ctrl+Shift+S` and `Ctrl+R` do what they do everywhere else. It also opens
+  files handed to it by the desktop.
 - **Calculator** (`floatblue-calculator`) — a keypad with a scientific strip,
   history kept between sessions (click an entry to reuse its result), and unit
   conversion for length, mass, data, time, speed and temperature. Expressions
@@ -753,7 +850,7 @@ touches the immutable system.
 
 **Floatblue Control Centre** (`floatblue-control-centre`) covers the system side
 that usually needs a terminal on an immutable desktop. It has the same category
-sidebar as the other apps: Welcome, System, Maintenance, Startup and Tools.
+sidebar as the other apps: Welcome, System, Maintenance, Startup, Tools and Security.
 
 - Edition, kernel, architecture and the current deployment, read from
   `bootc status` (or `rpm-ostree status` on an older deployment).
@@ -958,8 +1055,9 @@ for notes, VSCodium for code, and the command-line security tools -- `nmap`,
 `masscan`, `aircrack-ng`, `hydra`, `john`, `hashcat`, `radare2`, `impacket`,
 `scapy`, Wireshark and `tcpdump`, the full list in `features/security.yml`.
 Tools that only live outside Fedora -- Metasploit, sqlmap, Burp, ZAP -- are not
-installed: they need a third-party repository, so Bazaar can install them from
-Flathub or a Distrobox image can run them without touching the base.
+layered into the base: they need a third-party repository, so `yogurt lab` runs
+them in a container, Bazaar can install them from Flathub, or a Distrobox image
+can carry them without touching the base.
 
 For the system itself, **Floatblue Control Centre** handles updates, rollbacks,
 the firewall, Flatpak maintenance, startup and the offline guide.
@@ -1432,8 +1530,16 @@ Andersson (OFL-1.1) and [JetBrains Mono](https://www.jetbrains.com/lp/mono/)
 
 The Floatblue mark is `files/art/floatblue-logo.png`, the blue roundel with the
 twin mark: the same file is the pixmap set, the launcher icon, the website logo
-and the terminal card, so the branding is never redrawn. The six Kali wallpapers
-are Kali's own art, cropped to 16:9 so the Kali badge or dragon is out of frame.
+and the terminal card, so the branding is never redrawn. The twelve Kali
+wallpapers are Kali's own art, cropped to 16:9 so the Kali badge, dragon and
+wordmark are out of frame; the 2026 additions are cut from a corner or edge of
+a 4K original, never redrawn.
+
+Eight abstract wallpapers come from GNOME's own
+[gnome-backgrounds](https://gitlab.gnome.org/GNOME/gnome-backgrounds) repository
+(CC BY-SA 3.0), cropped to 16:9 with no logo: Blobs, Morphogenesis, Blendpills
+and LCD rainbow, each in a light and a dark version. Nothing here is an
+AI-generated image.
 
 The remaining wallpapers are photographs from Wikimedia Commons, each under the
 licence named below, with the file page as the source:
@@ -1460,12 +1566,25 @@ licence named below, with the file page as the source:
 | `kali-cubes.jpg` | Kali cubes | Kali | Kali's own wallpaper art | [kali.org](https://www.kali.org/docs/policy/) |
 | `kali-grid.png` | Kali grid | Kali | Kali's own wallpaper art | [kali.org](https://www.kali.org/docs/policy/) |
 | `kali-laminaria.png` | Kali laminaria | Kali | Kali's own wallpaper art | [kali.org](https://www.kali.org/docs/policy/) |
+| `kali-cubes2.jpg` | Kali cubes 2 | Kali | Kali's own wallpaper art | [kali-wallpapers](https://gitlab.com/kalilinux/packages/kali-wallpapers/-/blob/kali/master/2026/backgrounds/kali/kali-cubes2-16x9.jpg) |
+| `kali-cubes-purple.jpg` | Kali cubes, purple | Kali | Kali's own wallpaper art | [kali-wallpapers](https://gitlab.com/kalilinux/packages/kali-wallpapers/-/blob/kali/master/2026/backgrounds/kali/kali-cubes-purple-16x9.jpg) |
+| `kali-maze.jpg` | Kali maze | Kali | Kali's own wallpaper art | [kali-wallpapers](https://gitlab.com/kalilinux/packages/kali-wallpapers/-/blob/kali/master/2025/backgrounds/kali/kali-maze-16x9.jpg) |
+| `kali-waves.jpg` | Kali waves | Kali | Kali's own wallpaper art | [kali-wallpapers](https://gitlab.com/kalilinux/packages/kali-wallpapers/-/blob/kali/master/2025/backgrounds/kali/kali-waves-16x9.png) |
+| `kali-oleo.jpg` | Kali oleo | Kali | Kali's own wallpaper art | [kali-wallpapers](https://gitlab.com/kalilinux/packages/kali-wallpapers/-/blob/kali/master/2025/backgrounds/kali/kali-oleo-16x9.png) |
 | `usa-pine-day.jpg` | Pine forest, day | Vyacheslav Argenberg | CC BY 4.0 | [Ergaki, Artists' Lake and pine forest, Sayan Mountains, Russ](https://commons.wikimedia.org/wiki/File:Ergaki,_Artists%27_Lake_and_pine_forest,_Sayan_Mountains,_Russia.jpg) |
 | `usa-pine-night.jpg` | Pine forest, night | mypubliclands | Public domain | [-mypubliclandsroadtrip 2016- Search for Solitude, Pine Fores](https://commons.wikimedia.org/wiki/File:-mypubliclandsroadtrip_2016-_Search_for_Solitude,_Pine_Forest_Range_Wilderness_(29174235536).jpg) |
 | `usa-redwood-day.jpg` | Redwood, day | National Park Service Digital Image Archives | Public domain | [Redwood National Park REDW9356.jpg](https://commons.wikimedia.org/wiki/File:Redwood_National_Park_REDW9356.jpg) |
 | `usa-redwood-night.jpg` | Redwood, fog | Michael Schweppe | CC BY-SA 2.0 | [Redwood National Park, fog in the forest](https://commons.wikimedia.org/wiki/File:Redwood_National_Park,_fog_in_the_forest.jpg) |
 | `usa-sequoia-day.jpg` | Sequoia, day | Dietmar Rabich | CC BY-SA 4.0 | [Yosemite National Park (California, USA), Mariposa Grove of ](https://commons.wikimedia.org/wiki/File:Yosemite_National_Park_(California,_USA),_Mariposa_Grove_of_Giant_Sequoias_--_2012_--_4595.jpg) |
 | `usa-sequoia-night.jpg` | Sequoia, sunset | H Matthew Howarth | CC BY-SA 2.0 | [Beetle Rock Sunset, Sequoia National Park](https://commons.wikimedia.org/wiki/File:Beetle_Rock_Sunset,_Sequoia_National_Park.jpg) |
+| `abstract-blobs-day.jpg` | Blobs, day | GNOME Project | CC BY-SA 3.0 | [gnome-backgrounds/blobs](https://gitlab.gnome.org/GNOME/gnome-backgrounds/-/blob/main/backgrounds/blobs) |
+| `abstract-blobs-night.jpg` | Blobs, night | GNOME Project | CC BY-SA 3.0 | [gnome-backgrounds/blobs](https://gitlab.gnome.org/GNOME/gnome-backgrounds/-/blob/main/backgrounds/blobs) |
+| `abstract-morphogenesis-day.jpg` | Morphogenesis, day | GNOME Project | CC BY-SA 3.0 | [gnome-backgrounds/morphogenesis](https://gitlab.gnome.org/GNOME/gnome-backgrounds/-/blob/main/backgrounds/morphogenesis) |
+| `abstract-morphogenesis-night.jpg` | Morphogenesis, night | GNOME Project | CC BY-SA 3.0 | [gnome-backgrounds/morphogenesis](https://gitlab.gnome.org/GNOME/gnome-backgrounds/-/blob/main/backgrounds/morphogenesis) |
+| `abstract-blendpills-day.jpg` | Blendpills, day | GNOME Project | CC BY-SA 3.0 | [gnome-backgrounds/blendpills](https://gitlab.gnome.org/GNOME/gnome-backgrounds/-/blob/main/backgrounds/blendpills) |
+| `abstract-blendpills-night.jpg` | Blendpills, night | GNOME Project | CC BY-SA 3.0 | [gnome-backgrounds/blendpills](https://gitlab.gnome.org/GNOME/gnome-backgrounds/-/blob/main/backgrounds/blendpills) |
+| `abstract-lcd-rainbow-day.jpg` | LCD rainbow, day | GNOME Project | CC BY-SA 3.0 | [gnome-backgrounds/lcd-rainbow](https://gitlab.gnome.org/GNOME/gnome-backgrounds/-/blob/main/backgrounds/lcd-rainbow) |
+| `abstract-lcd-rainbow-night.jpg` | LCD rainbow, night | GNOME Project | CC BY-SA 3.0 | [gnome-backgrounds/lcd-rainbow](https://gitlab.gnome.org/GNOME/gnome-backgrounds/-/blob/main/backgrounds/lcd-rainbow) |
 
 Floatblue is an unofficial personal project and is not affiliated with the
 Fedora Project or Universal Blue.

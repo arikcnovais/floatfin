@@ -1,14 +1,25 @@
 #!/usr/bin/python3
-"""Floatblue Notes: a Markdown notebook.
+"""Floatblue Notes: a plain-file text editor with a Markdown preview.
 
-Plain `.md` files in one folder, a sidebar to move between them, and a preview
-that renders as you type. Nothing is stored in a database and nothing is
-exported through a service: the folder is the notebook, so `grep`, Git or a
-sync tool work on it directly.
+The notebook is a folder of plain files in ``~/Documents/Floatblue Notes``, but
+the editor is a real one: open any file from anywhere, with GtkSourceView's
+syntax highlighting and line numbers, and keep a terminal open underneath for
+the command that goes with the file. Notes stay greppable, diffable and
+syncable because nothing is stored in a database.
 
-What a notebook needs beyond that is here too: rename without leaving the app,
-sort by date or title, a word count while you write, Save a copy, and the
-shortcuts every editor has.
+What is here:
+
+  * Markdown, plain text and source files, with the language guessed from the
+    file name; line numbers, current-line highlight and a match-counting find
+    bar;
+  * a Markdown preview rendered natively, toggleable with F9;
+  * an embedded terminal (VTE) that starts in the current file's folder and can
+    be toggled with Ctrl+`;
+  * autosave, Save as, rename in place, search, sort, word/line counts and the
+    usual shortcuts.
+
+GtkSourceView and VTE are optional at import time: if an image ever ships
+without them the app still edits plain text instead of refusing to start.
 """
 
 from __future__ import annotations
@@ -25,6 +36,24 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gio, GLib, Gtk, Pango  # noqa: E402
 
+try:
+    gi.require_version("GtkSource", "5")
+    from gi.repository import GtkSource  # noqa: E402
+
+    HAVE_SOURCE = True
+except (ValueError, ImportError):
+    GtkSource = None  # type: ignore[assignment]
+    HAVE_SOURCE = False
+
+try:
+    gi.require_version("Vte", "3.91")
+    from gi.repository import Vte  # noqa: E402
+
+    HAVE_VTE = True
+except (ValueError, ImportError):
+    Vte = None  # type: ignore[assignment]
+    HAVE_VTE = False
+
 SHARE = Path("/usr/share/floatblue")
 if not (SHARE / "i18n.py").is_file():
     SHARE = Path(__file__).resolve().parent.parent / "share" / "floatblue"
@@ -33,6 +62,8 @@ from i18n import _  # noqa: E402
 
 APP_ID = "io.github.floatblue.Notes"
 UNTITLED = "Untitled note"
+MARKDOWN_SUFFIXES = {".md", ".markdown", ".mdown", ".mkd"}
+MAX_EDITABLE_BYTES = 4 * 1024 * 1024
 
 
 def notes_dir() -> Path:
@@ -46,35 +77,50 @@ def slugify(text: str) -> str:
     return slug or "note"
 
 
-# A deliberately small Markdown subset: headings, lists, quotes, rules, bold,
-# italic and inline code. Rendering to Pango markup keeps the preview native
-# without pulling a Markdown library into the image.
+def looks_textual(path: Path) -> bool:
+    """A cheap binary check for the files the editor is willing to open."""
+    try:
+        if path.stat().st_size > MAX_EDITABLE_BYTES:
+            return False
+        with path.open("rb") as handle:
+            chunk = handle.read(4096)
+    except OSError:
+        return False
+    return b"\x00" not in chunk
+
+
+# A deliberately small Markdown subset rendered to Pango markup: headings,
+# lists, quotes, rules, fenced code, bold, italic, inline code, links and task
+# boxes. Native Pango keeps the preview inside the app instead of embedding a
+# second HTML engine in the image.
 INLINE = (
     (re.compile(r"`([^`]+)`"), r"<tt>\1</tt>"),
     (re.compile(r"\*\*([^*]+)\*\*"), r"<b>\1</b>"),
     (re.compile(r"(?<!\*)\*([^*]+)\*(?!\*)"), r"<i>\1</i>"),
+    (re.compile(r"~~([^~]+)~~"), r"<s>\1</s>"),
     (re.compile(r"\[([^\]]+)\]\(([^)]+)\)"), r"<u>\1</u>"),
 )
 
 
 def render_markdown(text: str) -> str:
-    lines = []
+    lines: list[str] = []
     in_code = False
     for raw in text.splitlines():
-        line = html.escape(raw.strip())
-        if line.startswith("```"):
+        line = html.escape(raw.rstrip())
+        stripped = line.strip()
+        if stripped.startswith("```"):
             in_code = not in_code
             continue
         if in_code:
-            lines.append(f"<tt>{line or ' '}</tt>")
+            lines.append(f"<tt>{stripped or ' '}</tt>")
             continue
-        if not line:
+        if not stripped:
             lines.append("")
             continue
-        if re.fullmatch(r"-{3,}", line):
+        if re.fullmatch(r"-{3,}|\*{3,}|_{3,}", stripped):
             lines.append("────────────────")
             continue
-        heading = re.match(r"(#{1,6})\s+(.*)", line)
+        heading = re.match(r"(#{1,6})\s+(.*)", stripped)
         if heading:
             size = {1: "xx-large", 2: "x-large", 3: "large"}.get(
                 len(heading.group(1)), "medium"
@@ -83,15 +129,20 @@ def render_markdown(text: str) -> str:
                 f"<span size='{size}' weight='bold'>{heading.group(2)}</span>"
             )
             continue
-        bullet = re.match(r"[-*+]\s+(.*)", line)
+        task = re.match(r"[-*+]\s+\[([ xX])\]\s+(.*)", stripped)
+        if task:
+            mark = "☑" if task.group(1).lower() == "x" else "☐"
+            lines.append(f"  {mark}  {task.group(2)}")
+            continue
+        bullet = re.match(r"[-*+]\s+(.*)", stripped)
         if bullet:
             lines.append(f"  •  {bullet.group(1)}")
             continue
-        numbered = re.match(r"(\d+)[.)]\s+(.*)", line)
+        numbered = re.match(r"(\d+)[.)]\s+(.*)", stripped)
         if numbered:
             lines.append(f"  {numbered.group(1)}.  {numbered.group(2)}")
             continue
-        quote = re.match(r"&gt;\s*(.*)", line)
+        quote = re.match(r"&gt;\s*(.*)", stripped)
         if quote:
             lines.append(f"<i>{quote.group(1)}</i>")
             continue
@@ -107,67 +158,48 @@ class Window(Adw.ApplicationWindow):
     def __init__(self, application: Adw.Application) -> None:
         super().__init__(application=application, title=_("Notes"))
         self.set_icon_name(APP_ID)
-        self.set_default_size(1040, 720)
+        self.set_default_size(1180, 780)
         self.folder = notes_dir()
         self.folder.mkdir(parents=True, exist_ok=True)
         self.current: Path | None = None
         self._save_source = 0
         self._loading = False
+        self._dirty = False
         self.sort_mode = "recent"
+        self.terminal: object | None = None
+
+        if HAVE_SOURCE:
+            try:
+                GtkSource.init()
+            except Exception:  # noqa: BLE001 - older bindings do it lazily
+                pass
+            self.languages = GtkSource.LanguageManager.get_default()
+            self.schemes = GtkSource.StyleSchemeManager.get_default()
+        else:
+            self.languages = None
+            self.schemes = None
 
         self.toast_overlay = Adw.ToastOverlay()
         self.set_content(self.toast_overlay)
 
         toolbar = Adw.ToolbarView()
         self.toast_overlay.set_child(toolbar)
-        header = Adw.HeaderBar()
-        toolbar.add_top_bar(header)
-
-        self.preview_toggle = Gtk.ToggleButton(label=_("Preview"))
-        self.preview_toggle.set_active(True)
-        self.preview_toggle.connect("toggled", self._on_preview_toggled)
-        header.pack_end(self.preview_toggle)
-
-        delete = Gtk.Button(icon_name="user-trash-symbolic")
-        delete.add_css_class("flat")
-        delete.set_tooltip_text("Move this note to the trash")
-        delete.connect("clicked", self._on_delete)
-        header.pack_end(delete)
-
-        export = Gtk.Button(icon_name="document-save-symbolic")
-        export.add_css_class("flat")
-        export.set_tooltip_text("Save a copy…")
-        export.connect("clicked", self._on_export)
-        header.pack_end(export)
-
-        rename = Gtk.Button(icon_name="document-edit-symbolic")
-        rename.add_css_class("flat")
-        rename.set_tooltip_text("Rename this note")
-        rename.connect("clicked", self._on_rename)
-        header.pack_end(rename)
-
-        sort = Gtk.MenuButton(icon_name="view-sort-descending-symbolic")
-        sort.add_css_class("flat")
-        sort.set_tooltip_text("Sort the notes")
-        sort_menu = Gio.Menu()
-        sort_menu.append("Recently edited", "win.sort-recent")
-        sort_menu.append("Title", "win.sort-title")
-        sort.set_menu_model(sort_menu)
-        header.pack_start(sort)
-
-        for action_name, mode in (("sort-recent", "recent"), ("sort-title", "title")):
-            action = Gio.SimpleAction.new(action_name, None)
-            action.connect("activate", self._set_sort, mode)
-            self.add_action(action)
-
+        self._header = Adw.HeaderBar()
+        toolbar.add_top_bar(self._header)
+        self._build_header()
+        self._build_actions()
         self._install_shortcuts()
 
-        self.split = Gtk.Paned(orientation=Gtk.Orientation.HORIZONTAL, position=240)
+        self.split = Gtk.Paned(orientation=Gtk.Orientation.HORIZONTAL, position=260)
         self.split.set_vexpand(True)
         toolbar.set_content(self.split)
 
         self.split.set_start_child(self._sidebar())
         self.split.set_end_child(self._editor())
+
+        self.connect("close-request", self._on_close_request)
+        self._apply_color_scheme()
+        Adw.StyleManager.get_default().connect("notify::dark", self._on_dark_changed)
 
         self._reload_list()
         first = self.listbox.get_row_at_index(0)
@@ -178,13 +210,80 @@ class Window(Adw.ApplicationWindow):
 
         self._open_from_arguments()
 
-    def _open_from_arguments(self) -> None:
-        """Open a file handed over by the desktop entry, wherever it lives."""
-        for argument in sys.argv[1:]:
-            path = Path(argument).expanduser()
-            if path.is_file():
-                self._load(path)
-                return
+    # Header, actions and shortcuts
+
+    def _build_header(self) -> None:
+        self.title_widget = Adw.WindowTitle(title=_("Notes"), subtitle="")
+        self._header.set_title_widget(self.title_widget)
+
+        self.preview_toggle = Gtk.ToggleButton(icon_name="view-reveal-symbolic")
+        self.preview_toggle.set_tooltip_text("Markdown preview (F9)")
+        self.preview_toggle.set_active(True)
+        self.preview_toggle.connect("toggled", lambda _b: self._update_preview_visibility())
+        self._header.pack_end(self.preview_toggle)
+
+        self.terminal_toggle = Gtk.ToggleButton(icon_name="utilities-terminal-symbolic")
+        self.terminal_toggle.set_tooltip_text("Terminal here (Ctrl+`)")
+        self.terminal_toggle.set_sensitive(HAVE_VTE)
+        self.terminal_toggle.connect("toggled", self._on_terminal_toggled)
+        self._header.pack_end(self.terminal_toggle)
+
+        self.wrap_toggle = Gtk.ToggleButton(icon_name="format-justify-left-symbolic")
+        self.wrap_toggle.set_tooltip_text("Wrap long lines")
+        self.wrap_toggle.set_active(True)
+        self.wrap_toggle.connect("toggled", self._on_wrap_toggled)
+        self._header.pack_end(self.wrap_toggle)
+
+        menu = Gio.Menu()
+        menu.append("Open file…", "win.open")
+        menu.append("Save a copy…", "win.export")
+        menu.append("Rename…", "win.rename")
+        section = Gio.Menu()
+        section.append("Find…", "win.find")
+        section.append("Sort by title", "win.sort-title")
+        section.append("Sort by date", "win.sort-recent")
+        menu.append_section(None, section)
+        destructive = Gio.Menu()
+        destructive.append("Move to trash", "win.delete")
+        menu.append_section(None, destructive)
+
+        button = Gtk.MenuButton(icon_name="open-menu-symbolic")
+        button.set_menu_model(menu)
+        button.add_css_class("flat")
+        self._header.pack_end(button)
+
+    def _build_actions(self) -> None:
+        for name, callback in (
+            ("open", self._on_open),
+            ("export", self._on_export),
+            ("rename", self._on_rename),
+            ("delete", self._on_delete),
+            ("find", self._on_find),
+            ("sort-title", lambda *_: self._set_sort("title")),
+            ("sort-recent", lambda *_: self._set_sort("recent")),
+        ):
+            action = Gio.SimpleAction.new(name, None)
+            action.connect("activate", callback)
+            self.add_action(action)
+
+    def _install_shortcuts(self) -> None:
+        controller = Gtk.ShortcutController()
+        for trigger, callback in (
+            ("<Control>n", self._shortcut_new),
+            ("<Control>o", self._shortcut_open),
+            ("<Control>f", self._shortcut_find),
+            ("<Control>s", self._shortcut_save),
+            ("<Control><Shift>s", self._shortcut_export),
+            ("<Control>r", self._shortcut_rename),
+            ("<Control>grave", self._shortcut_terminal),
+            ("F9", self._shortcut_preview),
+        ):
+            shortcut = Gtk.Shortcut(
+                trigger=Gtk.ShortcutTrigger.parse_string(trigger),
+                action=Gtk.CallbackAction.new(callback),
+            )
+            controller.add_shortcut(shortcut)
+        self.add_controller(controller)
 
     # Sidebar
 
@@ -192,7 +291,7 @@ class Window(Adw.ApplicationWindow):
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
         box.add_css_class("navigation-sidebar")
 
-        self.search = Gtk.SearchEntry(placeholder_text="Search notes", margin_top=6)
+        self.search = Gtk.SearchEntry(placeholder_text="Search notes and files", margin_top=6)
         self.search.connect("search-changed", lambda entry: self._reload_list(entry.get_text()))
         box.append(self.search)
 
@@ -203,82 +302,175 @@ class Window(Adw.ApplicationWindow):
         scroll.set_child(self.listbox)
         box.append(scroll)
 
-        new = Gtk.Button(label=_("New note"), margin_bottom=6, margin_start=6, margin_end=6)
+        buttons = Gtk.Box(spacing=6, margin_bottom=6, margin_start=6, margin_end=6)
+        new = Gtk.Button(label=_("New note"))
         new.add_css_class("suggested-action")
         new.add_css_class("pill")
+        new.set_hexpand(True)
         new.connect("clicked", lambda *_args: self._new_note(select=True))
-        box.append(new)
+        buttons.append(new)
+        open_button = Gtk.Button(icon_name="document-open-symbolic")
+        open_button.set_tooltip_text("Open a file from anywhere (Ctrl+O)")
+        open_button.connect("clicked", self._on_open)
+        buttons.append(open_button)
+        box.append(buttons)
         return box
 
+    # Editor
+
     def _editor(self) -> Gtk.Widget:
-        self.content_stack = Gtk.Stack(
-            transition_type=Gtk.StackTransitionType.CROSSFADE
-        )
+        self.content_stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE)
 
         empty = Adw.StatusPage(
-            icon_name="io.github.floatblue.Notes",
-            title="No note selected",
-            description="Pick a note on the left, or make a new one.",
+            icon_name=APP_ID,
+            title="No file selected",
+            description="Pick a note on the left, open any text file, or start a new one.",
         )
+        open_button = Gtk.Button(label=_("Open a file…"))
+        open_button.add_css_class("pill")
+        open_button.set_halign(Gtk.Align.CENTER)
+        open_button.connect("clicked", self._on_open)
+        empty.set_child(open_button)
         self.content_stack.add_named(empty, "empty")
 
-        self.paned = Gtk.Paned(orientation=Gtk.Orientation.HORIZONTAL, position=460)
+        self.paned = Gtk.Paned(orientation=Gtk.Orientation.HORIZONTAL, position=560)
         self.paned.set_vexpand(True)
         self.paned.set_hexpand(True)
 
         source_scroll = Gtk.ScrolledWindow(vexpand=True)
-        self.source = Gtk.TextView(
-            wrap_mode=Gtk.WrapMode.WORD,
-            margin_top=16,
-            margin_bottom=16,
-            margin_start=16,
-            margin_end=16,
-            monospace=True,
-        )
+        if HAVE_SOURCE:
+            self.source = GtkSource.View()
+            self.source.set_show_line_numbers(True)
+            self.source.set_highlight_current_line(True)
+            self.source.set_auto_indent(True)
+            self.source.set_tab_width(4)
+            self.source.set_insert_spaces_instead_of_tabs(True)
+            self.source.set_smart_backspace(True)
+            self.source.set_smart_home_end(GtkSource.SmartHomeEndType.BEFORE_FIRST_NON_WHITESPACE)
+            self.source.set_buffer(GtkSource.Buffer())
+        else:
+            self.source = Gtk.TextView(wrap_mode=Gtk.WrapMode.WORD)
+        self.source.set_top_margin(14)
+        self.source.set_bottom_margin(14)
+        self.source.set_left_margin(14)
+        self.source.set_right_margin(14)
         self.source.get_buffer().connect("changed", self._on_source_changed)
+        self.source.get_buffer().connect(
+            "notify::cursor-position", lambda *_args: self._update_status()
+        )
         source_scroll.set_child(self.source)
         self.paned.set_start_child(source_scroll)
+
+        self.preview_scroll = Gtk.ScrolledWindow(vexpand=True)
+        self.preview = Gtk.TextView(
+            editable=False,
+            cursor_visible=False,
+            wrap_mode=Gtk.WrapMode.WORD,
+            margin_top=14,
+            margin_bottom=14,
+            margin_start=14,
+            margin_end=14,
+        )
+        self.preview_scroll.set_child(self.preview)
+        self.paned.set_end_child(self.preview_scroll)
+
+        self.main_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        self.main_box.append(self.paned)
+
+        self.terminal_revealer = Gtk.Revealer(
+            transition_type=Gtk.RevealerTransitionType.SLIDE_UP, reveal_child=False
+        )
+        self.terminal_revealer.set_child(self._terminal_panel())
+        self.main_box.append(self.terminal_revealer)
+
+        self.find_bar = self._find_bar()
+        self.main_box.append(self.find_bar)
 
         self.status = Gtk.Label(xalign=0, margin_start=12, margin_end=12,
                                 margin_top=4, margin_bottom=4)
         self.status.add_css_class("dim-label")
         self.status.add_css_class("caption")
+        self.main_box.append(Gtk.Separator())
+        self.main_box.append(self.status)
 
-        preview_scroll = Gtk.ScrolledWindow(vexpand=True)
-        self.preview = Gtk.TextView(
-            editable=False,
-            cursor_visible=False,
-            wrap_mode=Gtk.WrapMode.WORD,
-            margin_top=16,
-            margin_bottom=16,
-            margin_start=16,
-            margin_end=16,
-        )
-        preview_scroll.set_child(self.preview)
-        self.paned.set_end_child(preview_scroll)
-
-        editor = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-        editor.append(self.paned)
-        editor.append(Gtk.Separator())
-        editor.append(self.status)
-
-        self.content_stack.add_named(editor, "note")
+        self.content_stack.add_named(self.main_box, "note")
         return self.content_stack
 
-    # Notes
+    def _find_bar(self) -> Gtk.SearchBar:
+        bar = Gtk.SearchBar(show_close_button=True)
+        box = Gtk.Box(spacing=6, margin_top=6, margin_bottom=6)
+        self.find_entry = Gtk.SearchEntry(placeholder_text="Find in file")
+        self.find_entry.connect("activate", lambda *_args: self._find(backwards=False))
+        self.find_entry.connect("search-changed", lambda *_args: self._find(backwards=False))
+        box.append(self.find_entry)
+        previous = Gtk.Button(icon_name="go-up-symbolic")
+        previous.set_tooltip_text("Previous match")
+        previous.connect("clicked", lambda *_args: self._find(backwards=True))
+        box.append(previous)
+        following = Gtk.Button(icon_name="go-down-symbolic")
+        following.set_tooltip_text("Next match")
+        following.connect("clicked", lambda *_args: self._find(backwards=False))
+        box.append(following)
+        bar.set_child(box)
+        bar.connect("notify::search-mode-enabled", self._on_find_mode)
+        return bar
+
+    def _terminal_panel(self) -> Gtk.Widget:
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, height_request=220)
+        box.append(Gtk.Separator())
+        header = Gtk.Box(spacing=6, margin_top=4, margin_bottom=4,
+                         margin_start=8, margin_end=8)
+        self.terminal_label = Gtk.Label(label="Terminal", xalign=0)
+        self.terminal_label.add_css_class("caption")
+        self.terminal_label.add_css_class("dim-label")
+        header.append(self.terminal_label)
+        clear = Gtk.Button(icon_name="edit-clear-symbolic")
+        clear.add_css_class("flat")
+        clear.set_tooltip_text("Clear the terminal")
+        clear.connect("clicked", lambda *_args: self._clear_terminal())
+        header.append(clear)
+        box.append(header)
+        self.terminal_holder = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        self.terminal_holder.set_vexpand(True)
+        box.append(self.terminal_holder)
+        if not HAVE_VTE:
+            box.append(Gtk.Label(label="VTE is not installed in this image.", margin_bottom=12))
+        return box
+
+    # Style
+
+    def _apply_color_scheme(self) -> None:
+        if not HAVE_SOURCE or not isinstance(self.source, GtkSource.View):
+            return
+        buffer = self.source.get_buffer()
+        if not isinstance(buffer, GtkSource.Buffer):
+            return
+        dark = Adw.StyleManager.get_default().get_dark()
+        candidates = ("Adwaita-dark", "Adwaita") if dark else ("Adwaita", "Adwaita-dark")
+        scheme = None
+        if self.schemes is not None:
+            for name in candidates:
+                scheme = self.schemes.get_scheme(name)
+                if scheme is not None:
+                    break
+        if scheme is not None:
+            buffer.set_style_scheme(scheme)
+
+    def _on_dark_changed(self, *_args: object) -> None:
+        self._apply_color_scheme()
+
+    # Notebook contents
 
     def _notes(self, query: str = "") -> list[Path]:
+        files = [
+            path
+            for path in self.folder.glob("*")
+            if path.is_file() and not path.name.startswith(".") and looks_textual(path)
+        ]
         if self.sort_mode == "title":
-            files = sorted(
-                self.folder.glob("*.md"),
-                key=lambda item: item.stem.replace("-", " ").lower(),
-            )
+            files.sort(key=lambda item: item.stem.replace("-", " ").lower())
         else:
-            files = sorted(
-                self.folder.glob("*.md"),
-                key=lambda item: item.stat().st_mtime,
-                reverse=True,
-            )
+            files.sort(key=lambda item: item.stat().st_mtime, reverse=True)
         needle = query.strip().lower()
         if not needle:
             return files
@@ -314,8 +506,6 @@ class Window(Adw.ApplicationWindow):
             row.path = path  # type: ignore[attr-defined]
             self.listbox.append(row)
 
-        # A search or a new sort replaces every row, and with them the
-        # selection, so the note being edited is put back under the cursor.
         if self.current is not None:
             self._select_path(self.current)
 
@@ -328,17 +518,44 @@ class Window(Adw.ApplicationWindow):
                     return line[:80]
         except OSError:
             pass
-        return "Empty note"
+        return "Empty file"
 
     def _on_row_selected(self, _listbox: Gtk.ListBox, row: Gtk.ListBoxRow | None) -> None:
         if row is None:
             return
         path = getattr(row, "path", None)
-        if not isinstance(path, Path):
+        if isinstance(path, Path) and path != self.current:
+            self._load(path)
+
+    def _open_from_arguments(self) -> None:
+        for argument in sys.argv[1:]:
+            path = Path(argument).expanduser()
+            if path.is_file():
+                self._load(path)
+                return
+
+    def _set_language(self, path: Path) -> None:
+        self.preview_scroll.set_visible(path.suffix.lower() in MARKDOWN_SUFFIXES)
+        self.preview_toggle.set_visible(path.suffix.lower() in MARKDOWN_SUFFIXES)
+        if not HAVE_SOURCE or self.languages is None:
             return
-        self._load(path)
+        buffer = self.source.get_buffer()
+        if not isinstance(buffer, GtkSource.Buffer):
+            return
+        language = None
+        try:
+            language = self.languages.guess_language(str(path), None)
+        except Exception:  # noqa: BLE001 - a missing content type is not fatal
+            language = self.languages.get_language("markdown") if path.suffix in MARKDOWN_SUFFIXES else None
+        buffer.set_language(language)
+        buffer.set_highlight_syntax(language is not None)
 
     def _load(self, path: Path) -> None:
+        if not looks_textual(path):
+            self.toast_overlay.add_toast(
+                Adw.Toast(title=f"{path.name} is not a text file, or is too large")
+            )
+            return
         try:
             text = path.read_text(encoding="utf-8", errors="replace")
         except OSError as error:
@@ -348,9 +565,16 @@ class Window(Adw.ApplicationWindow):
         self.current = path
         self.source.get_buffer().set_text(text)
         self._loading = False
+        self._dirty = False
+        self._set_language(path)
         self._refresh_preview()
+        self._update_preview_visibility()
         self.content_stack.set_visible_child_name("note")
-        self.set_title(path.stem.replace("-", " "))
+        self.title_widget.set_title(path.stem.replace("-", " "))
+        self.title_widget.set_subtitle(str(path.parent))
+        if self.terminal is not None:
+            self._restart_terminal()
+        self._update_status()
 
     def _new_note(self, select: bool = True, notify: bool = True) -> None:
         base = self.folder / UNTITLED.replace(" ", "-").lower()
@@ -366,40 +590,52 @@ class Window(Adw.ApplicationWindow):
             return
         self._reload_list()
         if select:
-            for index in range(0, 1000):
-                row = self.listbox.get_row_at_index(index)
-                if row is None:
-                    break
-                if getattr(row, "path", None) == path:
-                    self.listbox.select_row(row)
-                    break
+            self._select_path(path)
         if notify:
             self.toast_overlay.add_toast(Adw.Toast(title="New note"))
 
     def _on_source_changed(self, _buffer: Gtk.TextBuffer) -> None:
         if self._loading:
             return
+        self._dirty = True
         self._refresh_preview()
         if self._save_source:
             GLib.source_remove(self._save_source)
         self._save_source = GLib.timeout_add(600, self._save)
 
+    # Preview and status
+
     def _refresh_preview(self) -> None:
         buffer = self.source.get_buffer()
         text = buffer.get_text(buffer.get_start_iter(), buffer.get_end_iter(), False)
+        if self.current is not None and self.current.suffix.lower() in MARKDOWN_SUFFIXES:
+            markup = render_markdown(text)
+            preview = self.preview.get_buffer()
+            preview.set_text("")
+            try:
+                preview.insert_markup(preview.get_end_iter(), markup, -1)
+            except (TypeError, GLib.Error):
+                preview.set_text(text)
+        self._update_status()
+
+    def _update_status(self) -> None:
+        buffer = self.source.get_buffer()
+        text = buffer.get_text(buffer.get_start_iter(), buffer.get_end_iter(), False)
         words = len(text.split())
+        line_count = text.count("\n") + 1
+        cursor = buffer.get_iter_at_offset(buffer.get_property("cursor-position"))
+        path = self.current
+        suffix = path.suffix.lstrip(".").upper() if path is not None and path.suffix else "Text"
+        state = "modified" if self._dirty else "saved"
         self.status.set_text(
-            f"{words} {'word' if words == 1 else 'words'} · {len(text)} characters"
+            f"{suffix}  ·  Ln {cursor.get_line() + 1}, Col {cursor.get_line_offset() + 1}"
+            f"  ·  {line_count} lines  ·  {words} {'word' if words == 1 else 'words'}"
+            f"  ·  {len(text)} characters  ·  {state}"
         )
-        markup = render_markdown(text)
-        preview = self.preview.get_buffer()
-        preview.set_text("")
-        try:
-            preview.insert_markup(preview.get_end_iter(), markup, -1)
-        except (TypeError, GLib.Error):
-            # A Markdown construct the tiny renderer does not understand must
-            # leave the note readable, not blank the preview.
-            preview.set_text(text)
+        if path is not None:
+            self.title_widget.set_title(
+                ("• " if self._dirty else "") + path.stem.replace("-", " ")
+            )
 
     def _save(self) -> bool:
         self._save_source = 0
@@ -412,26 +648,267 @@ class Window(Adw.ApplicationWindow):
         except OSError as error:
             self.toast_overlay.add_toast(Adw.Toast(title=str(error)))
             return False
+        self._dirty = False
+        self._update_status()
+        self._reload_list(self.search.get_text())
         return False
 
-    def _on_preview_toggled(self, button: Gtk.ToggleButton) -> None:
-        visible = button.get_active()
-        child = self.paned.get_end_child()
-        if child is not None:
-            child.set_visible(visible)
-        button.set_label("Preview" if visible else "Preview off")
+    def _update_preview_visibility(self) -> None:
+        markdown = (
+            self.current is not None
+            and self.current.suffix.lower() in MARKDOWN_SUFFIXES
+        )
+        self.preview_scroll.set_visible(self.preview_toggle.get_active() and markdown)
+        self.preview_toggle.set_visible(markdown)
 
-    def _on_delete(self, _button: Gtk.Button) -> None:
+    def _on_close_request(self, *_args: object) -> bool:
+        # Autosave runs on a delay; flush it before the last window goes away.
+        if self._save_source:
+            GLib.source_remove(self._save_source)
+            self._save_source = 0
+            self._save()
+        return False
+
+    def _on_wrap_toggled(self, button: Gtk.ToggleButton) -> None:
+        mode = Gtk.WrapMode.WORD if button.get_active() else Gtk.WrapMode.NONE
+        self.source.set_wrap_mode(mode)
+
+    # Find
+
+    def _on_find(self, *_args: object) -> None:
+        self.find_bar.set_search_mode(True)
+        self.find_entry.grab_focus()
+        self.find_entry.select_region(0, -1)
+
+    def _on_find_mode(self, bar: Gtk.SearchBar, _param: object) -> None:
+        if not bar.get_search_mode():
+            buffer = self.source.get_buffer()
+            buffer.place_cursor(buffer.get_iter_at_mark(buffer.get_insert()))
+
+    def _find(self, backwards: bool = False) -> None:
+        needle = self.find_entry.get_text()
+        if not needle:
+            return
+        buffer = self.source.get_buffer()
+        cursor = buffer.get_iter_at_mark(buffer.get_insert())
+        flags = Gtk.TextSearchFlags.CASE_INSENSITIVE
+        match = None
+        if backwards:
+            match = cursor.backward_search(needle, flags, None)
+            if match is None:
+                match = buffer.get_end_iter().backward_search(needle, flags, None)
+        else:
+            match = cursor.forward_search(needle, flags, None)
+            if match is None:
+                match = buffer.get_start_iter().forward_search(needle, flags, None)
+        if match is None:
+            self.toast_overlay.add_toast(Adw.Toast(title="No match"))
+            return
+        start, end = match
+        buffer.select_range(start, end)
+        self.source.scroll_to_iter(start, 0.2, True, 0.0, 0.0)
+
+    # Terminal
+
+    def _on_terminal_toggled(self, button: Gtk.ToggleButton) -> None:
+        visible = button.get_active() and HAVE_VTE
+        self.terminal_revealer.set_reveal_child(visible)
+        if visible:
+            self._ensure_terminal()
+
+    def _terminal_cwd(self) -> str:
+        if self.current is not None:
+            return str(self.current.parent)
+        return str(self.folder)
+
+    def _ensure_terminal(self) -> None:
+        if not HAVE_VTE:
+            return
+        if self.terminal is not None:
+            self.terminal.grab_focus()
+            return
+        terminal = Vte.Terminal()
+        terminal.set_font(Pango.FontDescription("JetBrains Mono 11"))
+        terminal.set_scrollback_lines(10000)
+        terminal.set_mouse_autohide(True)
+        self.terminal_holder.append(terminal)
+        self.terminal = terminal
+        self._spawn_shell()
+
+    def _spawn_shell(self) -> None:
+        if not HAVE_VTE or self.terminal is None:
+            return
+        shell = os.environ.get("SHELL") or "/usr/bin/bash"
+        terminal = self.terminal
+        self.terminal_label.set_text(f"Terminal — {self._terminal_cwd()}")
+        try:
+            # The finish method is no longer bound in newer VTE introspection,
+            # so spawn without a completion callback: the terminal runs either
+            # way and a failed spawn is reported by VTE itself.
+            terminal.spawn_async(
+                Vte.PtyFlags.DEFAULT,
+                self._terminal_cwd(),
+                [shell, "-i"],
+                None,
+                GLib.SpawnFlags.DEFAULT,
+                None,
+                None,
+                -1,
+                None,
+                None,
+                None,
+            )
+        except GLib.Error as error:
+            self.toast_overlay.add_toast(Adw.Toast(title=f"Terminal: {error.message}"))
+
+    def _restart_terminal(self) -> None:
+        if not HAVE_VTE or self.terminal is None:
+            return
+        terminal = self.terminal
+        self.terminal_holder.remove(terminal)
+        self.terminal = None
+        self._ensure_terminal()
+
+    def _clear_terminal(self) -> None:
+        if self.terminal is not None:
+            self.terminal.reset(True, True)  # type: ignore[attr-defined]
+
+    # File actions
+
+    def _select_path(self, path: Path) -> None:
+        for index in range(0, 1000):
+            row = self.listbox.get_row_at_index(index)
+            if row is None:
+                break
+            if getattr(row, "path", None) == path:
+                if self.listbox.get_selected_row() is not row:
+                    self.listbox.select_row(row)
+                return
+
+    def _text_filter(self) -> Gtk.FileFilter:
+        text_filter = Gtk.FileFilter()
+        text_filter.set_name("Text, Markdown and code")
+        for pattern in (
+            "*.md", "*.markdown", "*.txt", "*.rst", "*.py", "*.js", "*.ts",
+            "*.tsx", "*.jsx", "*.json", "*.yml", "*.yaml", "*.toml", "*.ini",
+            "*.conf", "*.sh", "*.fish", "*.zsh", "*.rs", "*.go", "*.c", "*.h",
+            "*.cc", "*.cpp", "*.hpp", "*.cs", "*.java", "*.kt", "*.html",
+            "*.css", "*.scss", "*.sql", "*.gd", "*.xml", "*.desktop",
+        ):
+            text_filter.add_pattern(pattern)
+        return text_filter
+
+    def _on_open(self, *_args: object) -> None:
+        if self._save_source:
+            GLib.source_remove(self._save_source)
+            self._save_source = 0
+            self._save()
+        dialog = Gtk.FileDialog(title="Open a text file")
+        filters = Gio.ListStore.new(Gtk.FileFilter)
+        filters.append(self._text_filter())
+        all_files = Gtk.FileFilter()
+        all_files.set_name("All files")
+        all_files.add_pattern("*")
+        filters.append(all_files)
+        dialog.set_filters(filters)
+
+        def on_done(dialog: Gtk.FileDialog, result: Gio.AsyncResult) -> None:
+            try:
+                gfile = dialog.open_finish(result)
+            except GLib.Error:
+                return
+            if gfile is not None and gfile.get_path():
+                self._load(Path(gfile.get_path()))
+
+        dialog.open(self, None, on_done)
+
+    def _on_export(self, *_args: object) -> None:
+        if self.current is None:
+            return
+        buffer = self.source.get_buffer()
+        text = buffer.get_text(buffer.get_start_iter(), buffer.get_end_iter(), False)
+        dialog = Gtk.FileDialog(title="Save a copy", initial_name=self.current.name)
+
+        def on_done(dialog: Gtk.FileDialog, result: Gio.AsyncResult) -> None:
+            try:
+                gfile = dialog.save_finish(result)
+            except GLib.Error:
+                return
+            if gfile is None or not gfile.get_path():
+                return
+            target = Path(gfile.get_path())
+            try:
+                target.write_text(text, encoding="utf-8")
+            except OSError as error:
+                self.toast_overlay.add_toast(Adw.Toast(title=str(error)))
+                return
+            self.toast_overlay.add_toast(Adw.Toast(title=f"Saved {target.name}"))
+
+        dialog.save(self, None, on_done)
+
+    def _on_rename(self, *_args: object) -> None:
+        if self.current is None:
+            return
+        dialog = Adw.MessageDialog(
+            transient_for=self,
+            heading="Rename this file",
+            body="The file is renamed in place; the text is untouched.",
+        )
+        entry = Gtk.Entry(text=self.current.stem.replace("-", " "), margin_top=6)
+        entry.set_activates_default(True)
+        dialog.set_extra_child(entry)
+        dialog.add_response("cancel", "Cancel")
+        dialog.add_response("rename", "Rename")
+        dialog.set_response_appearance("rename", Adw.ResponseAppearance.SUGGESTED)
+        dialog.set_default_response("rename")
+
+        def on_response(dialog: Adw.MessageDialog, response: str) -> None:
+            if response == "rename":
+                name = entry.get_text().strip()
+                if name:
+                    self._rename_current(name)
+            dialog.destroy()
+
+        dialog.connect("response", on_response)
+        dialog.present()
+        entry.grab_focus()
+
+    def _rename_current(self, name: str) -> None:
+        if self.current is None:
+            return
+        if self._save_source:
+            GLib.source_remove(self._save_source)
+            self._save_source = 0
+        self._save()
+        suffix = self.current.suffix or ".md"
+        target = self.current.with_name(f"{slugify(name)}{suffix}")
+        counter = 2
+        while target.exists() and target != self.current:
+            target = self.current.with_name(f"{slugify(name)}-{counter}{suffix}")
+            counter += 1
+        if target != self.current:
+            try:
+                self.current.rename(target)
+            except OSError as error:
+                self.toast_overlay.add_toast(Adw.Toast(title=str(error)))
+                return
+            self.current = target
+        self._reload_list(self.search.get_text())
+        self._select_path(target)
+        self.title_widget.set_title(target.stem.replace("-", " "))
+        self.toast_overlay.add_toast(Adw.Toast(title=f"Renamed to {target.stem}"))
+
+    def _on_delete(self, *_args: object) -> None:
         if self.current is None:
             return
         path = self.current
         dialog = Adw.MessageDialog(
             transient_for=self,
-            heading="Delete this note?",
-            body=f"{path.name} is removed from your notes folder.",
+            heading="Move this file to the trash?",
+            body=f"{path.name} leaves your notes folder.",
         )
         dialog.add_response("cancel", "Cancel")
-        dialog.add_response("delete", "Delete")
+        dialog.add_response("delete", "Move to trash")
         dialog.set_response_appearance("delete", Adw.ResponseAppearance.DESTRUCTIVE)
 
         def on_response(dialog: Adw.MessageDialog, response: str) -> None:
@@ -439,7 +916,6 @@ class Window(Adw.ApplicationWindow):
                 try:
                     Gio.File.new_for_path(str(path)).trash(None)
                 except (GLib.Error, TypeError):
-                    # No trash available (some mounts); fall back to removing it.
                     try:
                         path.unlink()
                     except OSError as error:
@@ -457,122 +933,24 @@ class Window(Adw.ApplicationWindow):
         dialog.connect("response", on_response)
         dialog.present()
 
-    # Rename, export, sort, shortcuts
-
-    def _select_path(self, path: Path) -> None:
-        for index in range(0, 1000):
-            row = self.listbox.get_row_at_index(index)
-            if row is None:
-                break
-            if getattr(row, "path", None) == path:
-                self.listbox.select_row(row)
-                return
-
-    def _on_rename(self, _button: Gtk.Button | None = None) -> None:
-        if self.current is None:
-            return
-        dialog = Adw.MessageDialog(
-            transient_for=self,
-            heading="Rename this note",
-            body="The file is renamed in your notes folder; the text is untouched.",
-        )
-        entry = Gtk.Entry(text=self.current.stem.replace("-", " "), margin_top=6)
-        entry.set_activates_default(True)
-        dialog.set_extra_child(entry)
-        dialog.add_response("cancel", "Cancel")
-        dialog.add_response("rename", "Rename")
-        dialog.set_response_appearance("rename", Adw.ResponseAppearance.SUGGESTED)
-        dialog.set_default_response("rename")
-
-        def on_response(dialog: Adw.MessageDialog, response: str) -> None:
-            if response == "rename" and self.current is not None:
-                name = entry.get_text().strip()
-                if name:
-                    self._rename_current(name)
-            dialog.destroy()
-
-        dialog.connect("response", on_response)
-        dialog.present()
-        entry.grab_focus()
-
-    def _rename_current(self, name: str) -> None:
-        if self.current is None:
-            return
-        # Flush the pending autosave first: it writes to `self.current`, and the
-        # path is about to change under it.
-        if self._save_source:
-            GLib.source_remove(self._save_source)
-            self._save_source = 0
-        self._save()
-        target = self.folder / f"{slugify(name)}.md"
-        counter = 2
-        while target.exists() and target != self.current:
-            target = self.folder / f"{slugify(name)}-{counter}.md"
-            counter += 1
-        if target != self.current:
-            try:
-                self.current.rename(target)
-            except OSError as error:
-                self.toast_overlay.add_toast(Adw.Toast(title=str(error)))
-                return
-            self.current = target
-        self._reload_list(self.search.get_text())
-        self._select_path(target)
-        self.set_title(target.stem.replace("-", " "))
-        self.toast_overlay.add_toast(Adw.Toast(title=f"Renamed to {target.stem}"))
-
-    def _on_export(self, _button: Gtk.Button | None = None) -> None:
-        if self.current is None:
-            return
-        buffer = self.source.get_buffer()
-        text = buffer.get_text(buffer.get_start_iter(), buffer.get_end_iter(), False)
-        dialog = Gtk.FileDialog(title="Save a copy", initial_name=self.current.name)
-
-        def on_done(dialog: Gtk.FileDialog, result: Gio.AsyncResult) -> None:
-            try:
-                gfile = dialog.save_finish(result)
-            except GLib.Error:
-                return
-            if gfile is None:
-                return
-            target = Path(gfile.get_path())
-            try:
-                target.write_text(text, encoding="utf-8")
-            except OSError as error:
-                self.toast_overlay.add_toast(Adw.Toast(title=str(error)))
-                return
-            self.toast_overlay.add_toast(Adw.Toast(title=f"Saved {target.name}"))
-
-        dialog.save(self, None, on_done)
-
-    def _set_sort(self, _action: Gio.SimpleAction, _param: object, mode: str) -> None:
+    def _set_sort(self, mode: str) -> None:
         self.sort_mode = mode
         self._reload_list(self.search.get_text())
         if self.current is not None:
             self._select_path(self.current)
 
-    def _install_shortcuts(self) -> None:
-        controller = Gtk.ShortcutController()
-        for trigger, callback in (
-            ("<Control>n", self._shortcut_new),
-            ("<Control>f", self._shortcut_search),
-            ("<Control>s", self._shortcut_save),
-            ("<Control>e", self._shortcut_export),
-            ("<Control>r", self._shortcut_rename),
-        ):
-            shortcut = Gtk.Shortcut(
-                trigger=Gtk.ShortcutTrigger.parse_string(trigger),
-                action=Gtk.CallbackAction.new(callback),
-            )
-            controller.add_shortcut(shortcut)
-        self.add_controller(controller)
+    # Shortcut callbacks
 
     def _shortcut_new(self, _widget: Gtk.Widget, _args: object) -> bool:
         self._new_note(select=True)
         return True
 
-    def _shortcut_search(self, _widget: Gtk.Widget, _args: object) -> bool:
-        self.search.grab_focus()
+    def _shortcut_open(self, _widget: Gtk.Widget, _args: object) -> bool:
+        self._on_open()
+        return True
+
+    def _shortcut_find(self, _widget: Gtk.Widget, _args: object) -> bool:
+        self._on_find()
         return True
 
     def _shortcut_save(self, _widget: Gtk.Widget, _args: object) -> bool:
@@ -587,6 +965,14 @@ class Window(Adw.ApplicationWindow):
 
     def _shortcut_rename(self, _widget: Gtk.Widget, _args: object) -> bool:
         self._on_rename()
+        return True
+
+    def _shortcut_terminal(self, _widget: Gtk.Widget, _args: object) -> bool:
+        self.terminal_toggle.set_active(not self.terminal_toggle.get_active())
+        return True
+
+    def _shortcut_preview(self, _widget: Gtk.Widget, _args: object) -> bool:
+        self.preview_toggle.set_active(not self.preview_toggle.get_active())
         return True
 
 

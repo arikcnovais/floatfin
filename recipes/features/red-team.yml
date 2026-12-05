@@ -10,8 +10,8 @@
 # Every package was checked against the Fedora 45 repository with
 # `dnf repoquery --available`, and the build fails if one of them is missing
 # afterwards, so the tag never ships half a toolset. sqlmap, nikto, Metasploit,
-# Burp, ZAP, bettercap and SecLists are not in Fedora; they stay out rather than
-# drag in a third-party repository that would break on an immutable base.
+# Burp, ZAP, bettercap and SecLists are not in Fedora; `yogurt lab` runs them
+# from containers rather than dragging a third-party repository into the image.
 modules:
   - type: dnf
     install:

@@ -1,0 +1,45 @@
+## Floatblue audit baseline.
+##
+## Loaded by auditd on the next start. Keep the rules small enough to read: a
+## rule nobody understands is a rule nobody maintains.
+##
+##   sudo augenrules --load      apply now
+##   sudo auditctl -l            what the kernel has loaded
+##   sudo aureport -au           authentication events
+
+## Identity and privilege changes.
+-w /etc/passwd -p wa -k identity
+-w /etc/group -p wa -k identity
+-w /etc/shadow -p wa -k identity
+-w /etc/gshadow -p wa -k identity
+-w /etc/sudoers -p wa -k privilege
+-w /etc/sudoers.d/ -p wa -k privilege
+-w /etc/polkit-1/rules.d/ -p wa -k privilege
+
+## The audit configuration itself, so disabling audit is visible.
+-w /etc/audit/ -p wa -k audit-config
+-w /var/log/audit/ -p wa -k audit-config
+
+## Login and session records.
+-w /var/log/faillog -p wa -k logins
+-w /var/log/lastlog -p wa -k logins
+
+## Kernel and module changes.
+-w /etc/modprobe.d/ -p wa -k modules
+-w /etc/sysctl.d/ -p wa -k sysctl
+-w /boot/ -p wa -k boot
+
+## Process execution, with the arguments, from the execve family. This is the
+## expensive one; it is also the one that answers "what ran on this host".
+-a always,exit -F arch=b64 -S execve -F key=exec
+-a always,exit -F arch=b64 -S execveat -F key=exec
+
+## Credential files being read by something other than the tools that should.
+-a always,exit -F arch=b64 -S openat -F path=/etc/shadow -F perm=r -F key=shadow-read
+
+## Dropping the audit trail is itself an event.
+-a always,exit -F arch=b64 -S unlink,unlinkat,rename,renameat -F path=/var/log/audit -F key=audit-tamper
+
+## Make the configuration immutable until reboot. Comment this out while
+## writing new rules: with it loaded, auditctl -w fails until the next boot.
+-e 2
