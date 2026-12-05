@@ -42,7 +42,11 @@ jobs:
 
       - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
 
-      - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
+      # The repository requires every action to be pinned to a full SHA. The v3
+      # release still called actions/upload-artifact@v4 internally, which the
+      # policy blocked before the build could run; this v4 build pins that
+      # nested action to a SHA as well.
+      - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
         with:
           path: website/dist
 
