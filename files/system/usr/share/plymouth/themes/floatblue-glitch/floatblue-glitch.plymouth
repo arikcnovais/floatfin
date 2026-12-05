@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Floatblue
+Description=Floatblue: the mark glitching into place
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/floatblue-glitch
+ScriptFile=/usr/share/plymouth/themes/floatblue-glitch/floatblue-glitch.script

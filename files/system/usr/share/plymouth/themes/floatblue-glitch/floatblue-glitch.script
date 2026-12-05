@@ -1,0 +1,219 @@
+# Floatblue boot splash: the mark glitching into place.
+#
+# A Plymouth script theme. The pictures under frames/ are the animation; this
+# file only decides where they sit and when they change. Twelve frames carry
+# the effect: the flames clean, then colour-split and torn into horizontal
+# bands, then clean again, so the splash reads like a signal finding its
+# channel instead of a tidy loop.
+#
+# Everything the splash needs is loaded here at startup, on purpose: once the
+# initramfs is gone /usr may not be mounted yet, and a picture asked for at that
+# moment would leave the screen blank. The dialog is built with opacity 0 and
+# only shown when plymouth asks for a passphrase.
+#
+# Written for the `script` plugin that ships with Plymouth; `yogurt splash`
+# switches themes and rebuilds the initramfs.
+
+Window.SetBackgroundTopColor(0.010, 0.016, 0.032);
+Window.SetBackgroundBottomColor(0.004, 0.007, 0.016);
+
+screen_x = Window.GetX();
+screen_y = Window.GetY();
+screen_width = Window.GetWidth();
+screen_height = Window.GetHeight();
+
+# One number for the whole layout: everything below is sized against a 1920
+# wide screen, then scaled to the screen this machine actually has.
+scale = screen_width / 1920;
+if (scale < 0.30) {
+    scale = 0.30;
+}
+
+# Background
+background_image = Image("background.png").Scale(screen_width, screen_height);
+background_sprite = Sprite();
+background_sprite.SetImage(background_image);
+background_sprite.SetPosition(screen_x, screen_y, -100);
+
+# The animation
+frame_count = 12;
+
+logo_width = Math.Int(screen_width * 0.42);
+logo_height = Math.Int(logo_width * 900 / 1400);
+if (logo_height > screen_height * 0.62) {
+    logo_height = Math.Int(screen_height * 0.62);
+    logo_width = Math.Int(logo_height * 1400 / 900);
+}
+
+frame[0] = Image("frames/glitch-00.png").Scale(logo_width, logo_height);
+frame[1] = Image("frames/glitch-01.png").Scale(logo_width, logo_height);
+frame[2] = Image("frames/glitch-02.png").Scale(logo_width, logo_height);
+frame[3] = Image("frames/glitch-03.png").Scale(logo_width, logo_height);
+frame[4] = Image("frames/glitch-04.png").Scale(logo_width, logo_height);
+frame[5] = Image("frames/glitch-05.png").Scale(logo_width, logo_height);
+frame[6] = Image("frames/glitch-06.png").Scale(logo_width, logo_height);
+frame[7] = Image("frames/glitch-07.png").Scale(logo_width, logo_height);
+frame[8] = Image("frames/glitch-08.png").Scale(logo_width, logo_height);
+frame[9] = Image("frames/glitch-09.png").Scale(logo_width, logo_height);
+frame[10] = Image("frames/glitch-10.png").Scale(logo_width, logo_height);
+frame[11] = Image("frames/glitch-11.png").Scale(logo_width, logo_height);
+
+logo_x = screen_x + (screen_width - logo_width) / 2;
+logo_y = screen_y + Math.Int(screen_height * 0.28);
+
+logo_sprite = Sprite();
+logo_sprite.SetImage(frame[0]);
+logo_sprite.SetPosition(logo_x, logo_y, 10);
+
+# The wordmark under the mark, dim enough to sit behind everything else.
+wordmark_image = Image.Text("F L O A T B L U E", 0.52, 0.76, 0.92);
+wordmark_sprite = Sprite();
+wordmark_sprite.SetImage(wordmark_image);
+wordmark_sprite.SetPosition(
+    screen_x + (screen_width - wordmark_image.GetWidth()) / 2,
+    logo_y + logo_height + Math.Int(screen_height * 0.015),
+    11
+);
+wordmark_sprite.SetOpacity(0.42);
+
+# A message from boot (fsck, resizing, a service that took its time)
+message_sprite = Sprite();
+message_sprite.SetPosition(screen_x, screen_y + Math.Int(screen_height * 0.86), 20);
+message_sprite.SetOpacity(0);
+
+# The passphrase dialog: a panel, an entry slot and the bullets that show how
+# much has been typed. Built now, shown later.
+box_width = Math.Int(760 * scale);
+box_height = Math.Int(190 * scale);
+box_x = screen_x + (screen_width - box_width) / 2;
+box_y = screen_y + Math.Int(screen_height * 0.58);
+
+box_image = Image("box.png").Scale(box_width, box_height);
+box_sprite = Sprite();
+box_sprite.SetImage(box_image);
+box_sprite.SetPosition(box_x, box_y, 30);
+box_sprite.SetOpacity(0);
+
+entry_width = Math.Int(560 * scale);
+entry_height = Math.Int(54 * scale);
+entry_x = box_x + (box_width - entry_width) / 2;
+entry_y = box_y + box_height - entry_height - Math.Int(28 * scale);
+
+entry_image = Image("entry.png").Scale(entry_width, entry_height);
+entry_sprite = Sprite();
+entry_sprite.SetImage(entry_image);
+entry_sprite.SetPosition(entry_x, entry_y, 31);
+entry_sprite.SetOpacity(0);
+
+prompt_image = Image.Text("Passphrase", 0.80, 0.92, 1.0);
+prompt_sprite = Sprite();
+prompt_sprite.SetImage(prompt_image);
+prompt_sprite.SetPosition(
+    box_x + (box_width - prompt_image.GetWidth()) / 2,
+    box_y + Math.Int(26 * scale),
+    31
+);
+prompt_sprite.SetOpacity(0);
+
+bullet_image = Image("bullet.png").Scale(Math.Int(14 * scale), Math.Int(14 * scale));
+bullet_step = Math.Int(20 * scale);
+
+global.paused = 0;
+global.status = "boot";
+global.frame_index = 0;
+global.refresh_tick = 0;
+
+fun show_dialog() {
+    box_sprite.SetOpacity(1);
+    entry_sprite.SetOpacity(1);
+    prompt_sprite.SetOpacity(1);
+}
+
+fun hide_dialog() {
+    box_sprite.SetOpacity(0);
+    entry_sprite.SetOpacity(0);
+    prompt_sprite.SetOpacity(0);
+    for (bullet_index = 0; bullet[bullet_index]; bullet_index++) {
+        bullet[bullet_index].sprite.SetOpacity(0);
+    }
+}
+
+fun display_normal_callback() {
+    global.status = "boot";
+    global.paused = 0;
+    hide_dialog();
+}
+
+fun display_password_callback(prompt, typed) {
+    global.status = "password";
+    global.paused = 1;
+
+    local.image = Image.Text(prompt, 0.80, 0.92, 1.0);
+    prompt_sprite.SetImage(local.image);
+    prompt_sprite.SetPosition(
+        box_x + (box_width - local.image.GetWidth()) / 2,
+        box_y + Math.Int(26 * scale),
+        31
+    );
+
+    for (local.index = 0; (bullet[local.index] || local.index < typed); local.index++) {
+        if (!bullet[local.index]) {
+            bullet[local.index].sprite = Sprite();
+            bullet[local.index].sprite.SetImage(bullet_image);
+            bullet[local.index].sprite.SetPosition(
+                entry_x + Math.Int(14 * scale) + local.index * bullet_step,
+                entry_y + (entry_height - Math.Int(14 * scale)) / 2,
+                32
+            );
+        }
+        if (local.index < typed) {
+            bullet[local.index].sprite.SetOpacity(1);
+        } else {
+            bullet[local.index].sprite.SetOpacity(0);
+        }
+    }
+
+    show_dialog();
+}
+
+fun display_message_callback(text) {
+    local.image = Image.Text(text, 0.78, 0.90, 1.0);
+    message_sprite.SetImage(local.image);
+    message_sprite.SetPosition(
+        screen_x + (screen_width - local.image.GetWidth()) / 2,
+        screen_y + Math.Int(screen_height * 0.86),
+        20
+    );
+    message_sprite.SetOpacity(1);
+}
+
+fun hide_message_callback() {
+    message_sprite.SetOpacity(0);
+}
+
+fun quit_callback() {
+    message_sprite.SetOpacity(0);
+    hide_dialog();
+}
+
+# Six refreshes a frame is about twelve frames a second on a 72 Hz panel and a
+# little faster on a 60 Hz one. The flicker matters more than the rate.
+fun refresh_callback() {
+    if (global.paused) {
+        return;
+    }
+
+    global.refresh_tick = global.refresh_tick + 1;
+    if (global.refresh_tick >= 5) {
+        global.refresh_tick = 0;
+        global.frame_index = (global.frame_index + 1) % 12;
+        logo_sprite.SetImage(frame[global.frame_index]);
+    }
+}
+
+Plymouth.SetRefreshFunction(refresh_callback);
+Plymouth.SetDisplayNormalFunction(display_normal_callback);
+Plymouth.SetDisplayPasswordFunction(display_password_callback);
+Plymouth.SetMessageFunction(display_message_callback);
+Plymouth.SetHideMessageFunction(hide_message_callback);
+Plymouth.SetQuitFunction(quit_callback);

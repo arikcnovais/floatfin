@@ -7,7 +7,7 @@
 # or a text console. Failing the build here is cheaper than finding out on boot.
 set -euo pipefail
 
-EXPECTED_THEME="${FLOATBLUE_SPLASH_THEME:-spinner}"
+EXPECTED_THEME="${FLOATBLUE_SPLASH_THEME:-floatblue-glitch}"
 THEMES_DIR="${FLOATBLUE_THEMES_DIR:-/usr/share/plymouth/themes}"
 
 shopt -s nullglob
@@ -75,14 +75,22 @@ for image in "${images[@]}"; do
     assets=("usr/share/plymouth/themes/${theme}/${theme}.plymouth")
     case "${module}" in
         script)
-            # The film loads frames/progress-N.png by number, so both ends of
-            # the set are checked: the script silently keeps the last picture if
-            # a frame is absent, which looks like a frozen splash.
-            assets+=(
-                "usr/share/plymouth/themes/${theme}/${theme}.script"
-                "usr/share/plymouth/themes/${theme}/frames/progress-0.png"
-                "usr/share/plymouth/themes/${theme}/frames/progress-219.png"
-            )
+            # A script theme draws whatever its script names, so the list comes
+            # out of the script itself: a picture it asks for and the initramfs
+            # does not carry is a splash that freezes on the previous frame,
+            # with nothing on screen to say why.
+            assets+=("usr/share/plymouth/themes/${theme}/${theme}.script")
+            script_file="${THEMES_DIR}/${theme}/${theme}.script"
+            if [[ -r "${script_file}" ]]; then
+                mapfile -t -O "${#assets[@]}" assets < <(
+                    sed -n 's/.*Image("\([^"]*\)").*/\1/p' "${script_file}" \
+                        | sort -u \
+                        | sed "s|^|usr/share/plymouth/themes/${theme}/|"
+                )
+            else
+                echo "${image}: ${script_file} is missing" >&2
+                status=1
+            fi
             ;;
         two-step)
             # lock.png, entry.png and bullet.png are what two-step loads before

@@ -313,4 +313,124 @@
     <pcolor>#0f1416</pcolor>
     <scolor>#0f1416</scolor>
   </wallpaper>
+  <wallpaper deleted="false">
+    <name>Signal glitch</name>
+    <filename>/usr/share/backgrounds/floatblue/glitch-signal.jpg</filename>
+    <options>zoom</options>
+    <shade_type>solid</shade_type>
+    <pcolor>#0f1416</pcolor>
+    <scolor>#0f1416</scolor>
+  </wallpaper>
+  <wallpaper deleted="false">
+    <name>Block glitch</name>
+    <filename>/usr/share/backgrounds/floatblue/glitch-blocks.jpg</filename>
+    <options>zoom</options>
+    <shade_type>solid</shade_type>
+    <pcolor>#0f1416</pcolor>
+    <scolor>#0f1416</scolor>
+  </wallpaper>
+  <wallpaper deleted="false">
+    <name>Hacker rain</name>
+    <filename>/usr/share/backgrounds/floatblue/hacker-rain.jpg</filename>
+    <options>zoom</options>
+    <shade_type>solid</shade_type>
+    <pcolor>#0f1416</pcolor>
+    <scolor>#0f1416</scolor>
+  </wallpaper>
+  <wallpaper deleted="false">
+    <name>Hacker grid</name>
+    <filename>/usr/share/backgrounds/floatblue/hacker-grid.jpg</filename>
+    <options>zoom</options>
+    <shade_type>solid</shade_type>
+    <pcolor>#0f1416</pcolor>
+    <scolor>#0f1416</scolor>
+  </wallpaper>
+  <wallpaper deleted="false">
+    <name>Terminal</name>
+    <filename>/usr/share/backgrounds/floatblue/hacker-terminal.jpg</filename>
+    <options>zoom</options>
+    <shade_type>solid</shade_type>
+    <pcolor>#0f1416</pcolor>
+    <scolor>#0f1416</scolor>
+  </wallpaper>
+  <wallpaper deleted="false">
+    <name>Node map</name>
+    <filename>/usr/share/backgrounds/floatblue/hacker-nodes.jpg</filename>
+    <options>zoom</options>
+    <shade_type>solid</shade_type>
+    <pcolor>#0f1416</pcolor>
+    <scolor>#0f1416</scolor>
+  </wallpaper>
+  <wallpaper deleted="false">
+    <name>Facet geometry</name>
+    <filename>/usr/share/backgrounds/floatblue/geometry-facets.jpg</filename>
+    <options>zoom</options>
+    <shade_type>solid</shade_type>
+    <pcolor>#0f1416</pcolor>
+    <scolor>#0f1416</scolor>
+  </wallpaper>
+  <wallpaper deleted="false">
+    <name>Blueprint geometry</name>
+    <filename>/usr/share/backgrounds/floatblue/geometry-blueprint.jpg</filename>
+    <options>zoom</options>
+    <shade_type>solid</shade_type>
+    <pcolor>#0f1416</pcolor>
+    <scolor>#0f1416</scolor>
+  </wallpaper>
+  <wallpaper deleted="false">
+    <name>Lattice geometry</name>
+    <filename>/usr/share/backgrounds/floatblue/geometry-lattice.jpg</filename>
+    <options>zoom</options>
+    <shade_type>solid</shade_type>
+    <pcolor>#0f1416</pcolor>
+    <scolor>#0f1416</scolor>
+  </wallpaper>
+  <wallpaper deleted="false">
+    <name>Orbit geometry</name>
+    <filename>/usr/share/backgrounds/floatblue/geometry-orbit.jpg</filename>
+    <options>zoom</options>
+    <shade_type>solid</shade_type>
+    <pcolor>#0f1416</pcolor>
+    <scolor>#0f1416</scolor>
+  </wallpaper>
+  <wallpaper deleted="false">
+    <name>Slice geometry</name>
+    <filename>/usr/share/backgrounds/floatblue/geometry-slices.jpg</filename>
+    <options>zoom</options>
+    <shade_type>solid</shade_type>
+    <pcolor>#0f1416</pcolor>
+    <scolor>#0f1416</scolor>
+  </wallpaper>
+  <wallpaper deleted="false">
+    <name>Mist</name>
+    <filename>/usr/share/backgrounds/floatblue/pro-mist.jpg</filename>
+    <options>zoom</options>
+    <shade_type>solid</shade_type>
+    <pcolor>#0f1416</pcolor>
+    <scolor>#0f1416</scolor>
+  </wallpaper>
+  <wallpaper deleted="false">
+    <name>Horizon</name>
+    <filename>/usr/share/backgrounds/floatblue/pro-horizon.jpg</filename>
+    <options>zoom</options>
+    <shade_type>solid</shade_type>
+    <pcolor>#0f1416</pcolor>
+    <scolor>#0f1416</scolor>
+  </wallpaper>
+  <wallpaper deleted="false">
+    <name>Riso print</name>
+    <filename>/usr/share/backgrounds/floatblue/indie-riso.jpg</filename>
+    <options>zoom</options>
+    <shade_type>solid</shade_type>
+    <pcolor>#0f1416</pcolor>
+    <scolor>#0f1416</scolor>
+  </wallpaper>
+  <wallpaper deleted="false">
+    <name>Zine</name>
+    <filename>/usr/share/backgrounds/floatblue/indie-zine.jpg</filename>
+    <options>zoom</options>
+    <shade_type>solid</shade_type>
+    <pcolor>#0f1416</pcolor>
+    <scolor>#0f1416</scolor>
+  </wallpaper>
 </wallpapers>

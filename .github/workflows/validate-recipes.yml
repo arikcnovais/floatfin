@@ -2,6 +2,12 @@ name: Validate Recipes
 
 on:
   push:
+    # Branch-only on purpose. GitHub ignores path filters for tag pushes, so
+    # without `branches` every ISO tag re-ran this workflow against the commit
+    # it was cut from — an old revision with its old actions, and a failure on
+    # code that main had already fixed. Image builds tag after they succeed;
+    # a tag says nothing new about the recipes.
+    branches: [main]
     paths:
       - "recipes/**"
       - "files/**"

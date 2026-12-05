@@ -12,9 +12,11 @@
 # stylesheet for Flat Remix's, appends the login background rule, packs it
 # again and installs it. The picture is darkened on the way in: the desktop
 # wallpaper keeps its brightness, and the login screen reads the same file at
-# 65%, so the name and the password field stay readable over it. The greeter's
-# widgets use Flat Remix as well, through /etc/dconf/profile/gdm and
-# gtk-theme='Flat-Remix-GTK-Blue-Dark'. Unpacking the shipped file (rather than building one
+# 65%, so the name and the password field stay readable over it. The picture is
+# Floatblue's own glitch wallpaper (glitch-signal.jpg): the login screen carries
+# the same mark the boot splash plays. The greeter's widgets use Flat Remix as
+# well, through /etc/dconf/profile/gdm and gtk-theme='Flat-Remix-GTK-Blue-Dark'.
+# Unpacking the shipped file (rather than building one
 # from the theme directory alone) is what keeps every resource the shell looks
 # up — including the light and dark stylesheets on newer versions — present.
 #
@@ -32,7 +34,7 @@ set -euo pipefail
 THEME_DIR="${FLOATBLUE_GDM_THEME_DIR:-/usr/share/themes/Flat-Remix-Dark}"
 GRESOURCE="${FLOATBLUE_GRESOURCE:-/usr/share/gnome-shell/gnome-shell-theme.gresource}"
 BACKUP="$GRESOURCE.floatblue-orig"
-WALLPAPER="${FLOATBLUE_DEFAULT_WALLPAPER:-/usr/share/backgrounds/floatblue/kali-cubes.jpg}"
+WALLPAPER="${FLOATBLUE_GDM_WALLPAPER:-/usr/share/backgrounds/floatblue/glitch-signal.jpg}"
 PREFIX="/org/gnome/shell/theme"
 MODE=apply
 
@@ -40,8 +42,8 @@ usage() {
     cat <<'EOF'
 Usage: gdm-theme [--status] [--reset]
 
-  (no option)   Theme the login screen with Flat-Remix-Dark and the default
-                wallpaper, then leave the original gresource as a backup
+  (no option)   Theme the login screen with Flat-Remix-Dark and the Floatblue
+                glitch wallpaper, then leave the original gresource as a backup
   --status      Show what the login screen is using
   --reset       Put the shell's own gresource back
   -h, --help    This help

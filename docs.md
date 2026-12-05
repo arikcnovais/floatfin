@@ -344,28 +344,36 @@ asks for authorisation through the normal polkit dialog when it installs.
 
 ## The boot splash
 
-The boot screen is the **spinner**: the material spinner and frames that
-`plymouth-theme-spinner` ships, drawn by Plymouth's `two-step` plugin, with one
-file replaced. A new distribution cannot open with someone else's branding, so
-`/usr/share/plymouth/themes/spinner/watermark.png` and its Silverblue-named
-twin `silverblue-watermark.png` hold the Floatblue mark: a 112x112 disc centred
-on the 192x192 canvas the theme expects, so it sits on the splash a little
-smaller than the mark it replaces (a filled disc reads heavier than a thin
-glyph). Both files are rendered from `files/art/floatblue-logo.png`. Everything
-else — the spinner frames, the dialog art, the plugin, the theme file — is the
-distribution's, untouched. The theme is selected in
-`/etc/plymouth/plymouthd.conf`, which is what the initramfs and the shutdown
-screen both read.
+The boot screen is Floatblue's own: **floatblue-glitch**, a Plymouth `script`
+theme that plays twelve drawn frames of the mark — clean, colour-split into cyan
+and magenta, torn into horizontal bands, clean again — in a fixed order at about
+twelve frames a second. The splash reads like a signal finding its channel
+rather than a spinner turning, and the animation keeps running behind a service
+message or a passphrase prompt.
+
+Nothing in it comes from another distribution: the flames are cut out of
+`files/art/floatblue-logo.png`, and the near-black field, the analyser rules,
+the text and the dialog's panel, entry slot and bullets are drawn for it. The
+script is `/usr/share/plymouth/themes/floatblue-glitch/floatblue-glitch.script`
+and it needs Plymouth's `script` plugin (`plymouth-plugin-script`), which is why
+that package is in the image beside Fedora's `spinner`, kept as a quiet fallback
+theme. The frames are quantised to 96 colours because they are carried inside
+the initramfs, where every megabyte is felt at boot, and the field behind them
+carries no grain, which PNG cannot compress: the whole theme is about 700 KB.
+
+The theme is selected in `/etc/plymouth/plymouthd.conf`, which is what the
+initramfs and the shutdown screen both read.
 
 ```bash
-plymouth-set-default-theme -R spinner   # the spinner (the default)
+plymouth-set-default-theme -R floatblue-glitch   # the Floatblue splash (the default)
 plymouth-set-default-theme -l          # every theme on this machine
 ```
 
 `files/scripts/verify-splash-initramfs.sh` opens the rebuilt image after the
-dracut module and fails the build when the theme, the `two-step` plugin, the
-`Theme=` line or either watermark is missing; a silent fallback to the text
-splash, or to Fedora's mark, is otherwise only visible at the next boot.
+dracut module and fails the build when the `Theme=` line, the `script` plugin or
+any picture the script names is missing; it takes that list from the script
+itself, so adding a frame cannot leave the check behind. A silent fallback to the
+text splash is otherwise only visible at the next boot.
 
 ## Languages
 
@@ -517,9 +525,10 @@ One stylesheet per session also means a named sheet holds until you change it;
 
 ### Wallpapers
 
-The image ships 39 wallpapers in `/usr/share/backgrounds/floatblue`: twenty
-photographs, eight abstract pieces from GNOME's own background set and twelve
-pieces of Kali's own art, listed for the Background picker by
+The image ships 54 wallpapers in `/usr/share/backgrounds/floatblue`: twenty
+photographs, eight abstract pieces from GNOME's own background set, eleven
+pieces of Kali's own art and fifteen drawn for Floatblue, listed for the
+Background picker by
 `/usr/share/gnome-background-properties/floatblue.xml`:
 
 - ten places in four countries, each with a day and a night or dusk picture:
@@ -529,8 +538,22 @@ pieces of Kali's own art, listed for the Background picker by
 - four GNOME backgrounds -- Blobs, Morphogenesis, Blendpills and LCD rainbow --
   each in a light and a dark version, cropped to 16:9. They are GNOME's art,
   not generated images, and carry no logo.
-- twelve of Kali's own wallpapers, each cropped to a part of the frame
+- eleven of Kali's own wallpapers, each cropped to a part of the frame
   that leaves the dragon and the KALI wordmark outside the picture.
+- six for the brand itself, drawn from the logo in `files/art/floatblue-logo.png`:
+  two glitch pieces (the flame torn into bands with its colour split, and the
+  same mark cut into sliding blocks), two hacker pieces (code rain, and a
+  perspective wireframe with the mark on the horizon) and two geometry pieces
+  (lit low-poly facets, and a blueprint sheet of construction lines).
+- nine more in the four styles the desktop leans on: three geometric (an
+  isometric lattice, an orbital diagram and diagonal slices), two professional
+  (a soft blue mesh, and glass panels under a light band), two hacker (a terminal
+  mid-boot, and a network map) and two indie (a two-ink risograph print, and a
+  photocopied zine page).
+
+The fifteen drawn wallpapers are code, not photography and not a model: each one
+is a deterministic drawing over the same flame mark, at 3840x2160, so a rebuild
+reproduces the exact file.
 
 The photographs come from Wikimedia Commons under their own licences, which are
 listed with the photographer and the file page in [Credits](#credits). The
@@ -910,9 +933,9 @@ has to: the shell stylesheet is compiled into
 one with its own theme and wallpaper inside.
 
 Floatblue's image rebuilds that bundle from Flat Remix's shell and a darkened copy
-of `kali-cubes.jpg` (65% brightness, so the password field stays readable over
-it), so the login screen matches the desktop's theme before anyone signs in, on
-the cubes rather than on a photograph. The greeter's own widgets use Flat Remix too: `/etc/dconf/profile/gdm` loads
+of `glitch-signal.jpg` (65% brightness, so the password field stays readable
+over it), so the login screen matches the desktop's theme before anyone signs in,
+on the same glitch mark the boot splash plays rather than on a photograph. The greeter's own widgets use Flat Remix too: `/etc/dconf/profile/gdm` loads
 `/etc/dconf/db/gdm.d`, which sets `gtk-theme='Flat-Remix-GTK-Blue-Dark'`, Flat Remix icons and
 Inter. On a running system:
 
@@ -1006,10 +1029,10 @@ matches the colour already chosen. The default is
 `brazil-lencois-maranhenses-day.jpg`: the desktop and the lock screen start
 there, and `wallpaper default` returns to it after you have picked something
 else. The login screen is the one exception: it starts on a darkened
-`kali-cubes.jpg`, because a full-bleed graphic sits behind the password field
+`glitch-signal.jpg`, because a full-bleed graphic sits behind the password field
 better than a photograph does. `wallpaper set` and `wallpaper next` change the
 desktop and the lock screen; the greeter follows only when you run
-`yogurt gdm apply`, and `yogurt gdm reset` puts it back on the cubes.
+`yogurt gdm apply`, and `yogurt gdm reset` puts it back on the glitch wallpaper.
 Nothing is locked, so **Settings → Appearance** works exactly the same way. Night light
 is GNOME's own setting, so it also appears in **Settings → Displays**. Keyboard layouts use `gsettings` on
 `org.gnome.desktop.input-sources`, which is what GNOME Settings edits.

@@ -1,14 +1,18 @@
 # Floatblue distribution default.
 #
-# The splash is the `spinner` theme that ships with the distribution (Fedora's
-# plymouth-theme-spinner, drawn by the two-step plugin), with one file swapped:
-# /usr/share/plymouth/themes/spinner/watermark.png, and its Silverblue-named
-# twin silverblue-watermark.png, carry the Floatblue mark instead of the Fedora
-# logo. A distribution of its own cannot open with someone else's branding.
+# The splash is Floatblue's own: `floatblue-glitch`, a script theme that plays
+# twelve drawn frames of the mark glitching into place, on a near-black field,
+# with its own passphrase dialog. Nothing in it comes from another
+# distribution, and every picture in it is rendered from
+# files/art/floatblue-logo.png.
+#
+# Fedora's `spinner` stays installed as a quiet fallback theme; it keeps the
+# Floatblue watermark in place of the Fedora mark.
+#
 # /etc/plymouth/plymouthd.conf overrides this file, and
 # `plymouth-set-default-theme` rewrites that one at runtime.
 [Daemon]
-Theme=spinner
+Theme=floatblue-glitch
 ShowDelay=0
 DeviceTimeout=8
 UseSimpledrmNoLuks=1

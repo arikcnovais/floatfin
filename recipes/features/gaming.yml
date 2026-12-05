@@ -9,16 +9,63 @@
 # ublue-os-udev-rules (features/universal-blue.yml) is what makes controllers
 # work: 8BitDo, DualSense, DualShock, Switch Pro and Xbox pads.
 modules:
+  # Steam needs the 32-bit half of the graphics stack, and RPM only lets two
+  # architectures own the same file when both builds are the same version. The
+  # base image can be a few days behind the repos, and that is exactly when
+  # installing vulkan-loader.i686 dies on a doc file the older x86_64 build
+  # already owns:
+  #   file /usr/share/doc/vulkan-loader/CONTRIBUTING.md from install of
+  #   vulkan-loader-1.4.363.0-1.fc45.i686 conflicts with file from package
+  #   vulkan-loader-1.4.350.0-2.fc45.x86_64
+  # Bring the 64-bit side up to what the repos carry first, so each pair below
+  # installs at one version. Only the three pairs named here are upgraded: a
+  # blanket upgrade would make every build drift from the base image it is
+  # supposed to extend.
+  - type: script
+    snippets:
+      - |
+        set -euo pipefail
+        # Only the pairs the base actually carries: `dnf5 upgrade` fails on a
+        # package that is merely available, and mangohud arrives with this
+        # feature rather than before it.
+        installed=()
+        for pkg in vulkan-loader mesa-vulkan-drivers mangohud; do
+            if rpm -q "$pkg.x86_64" >/dev/null 2>&1; then
+                installed+=("$pkg")
+            fi
+        done
+        if (( ${#installed[@]} > 0 )); then
+            dnf5 -y --refresh upgrade "${installed[@]}"
+            for pkg in "${installed[@]}"; do
+                printf '%s: %s\n' "$pkg" "$(rpm -q --qf '%{VERSION}-%{RELEASE}' "$pkg.x86_64")"
+            done
+        fi
+
+        # Fedora 45 has no i686 build of negativo17's libfdk-aac 3.0, and that
+        # package obsoletes fdk-aac-free, so pipewire-libs.i686 (which Steam
+        # requires) has no provider for libfdk-aac.so.2 at all. Installing the
+        # free encoder in both arches replaces it; that is a swap, so dnf needs
+        # permission to erase. Only the 32-bit-capable platforms need this.
+        if [[ "$(uname -m)" == x86_64 ]]; then
+            dnf5 -y install --allowerasing fdk-aac-free.x86_64 fdk-aac-free.i686
+        fi
+        echo "the graphics stack matches the repos; installing Steam next"
+
   - type: dnf
     repos:
       nonfree: rpmfusion
     install:
+      # Unavailable packages are skipped, which is what keeps the arm64 build
+      # honest: Steam and the i686 packages simply do not exist there. Broken
+      # dependencies are NOT skipped, because a skip turns "Steam cannot be
+      # installed" into a green build with no Steam in it. A gaming image that
+      # cannot install Steam should fail instead.
       skip-unavailable: true
-      # Fedora 45's i686 pipewire-libs wants libfdk-aac.so.2, which the installed
-      # libfdk-aac obsoletes, so the Steam transaction cannot resolve. --skip-broken
-      # keeps the rest of the gaming stack building instead of failing the image.
-      skip-broken: true
       packages:
+        # Installed by the swap in the script above; listed again so the module
+        # fails loudly if that swap ever stops working.
+        - fdk-aac-free.x86_64
+        - fdk-aac-free.i686
         - steam
         - steam-devices
         - gamemode

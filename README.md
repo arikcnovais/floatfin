@@ -13,7 +13,7 @@ the boot menu and `sudo bootc rollback` returns to it.
 ## What it includes
 
 - **Desktop**: GNOME with a dock, Flat Remix in eight accents (light and dark),
-  the blue icon set, 39 wallpapers, Inter and JetBrains Mono, five one-command
+  the blue icon set, 54 wallpapers, Inter and JetBrains Mono, five one-command
   layouts, and a boot splash carrying the Floatblue mark.
 - **Apps**: Firefox, Ptyxis, Files, LibreOffice, Thunderbird, VSCodium, GIMP,
   Inkscape, OBS Studio, Steam, Heroic, Lutris, RetroArch, plus Bazaar, Flatseal

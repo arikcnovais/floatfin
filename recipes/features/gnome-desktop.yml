@@ -58,10 +58,13 @@ modules:
         # A firewall that is on and stays on, as on a curated distro
         - firewalld
         - firewalld-filesystem
-        # The boot splash is Fedora's own spinner, unmodified, so both halves
-        # are installed on purpose: the theme package and the two-step plugin
-        # it loads. Without them plymouth-populate-initrd gives up and the
-        # image boots the text splash. On Ubuntu both live in `plymouth-themes`.
+        # The boot splash is Floatblue's own script theme
+        # (files/system/usr/share/plymouth/themes/floatblue-glitch). The script
+        # plugin is the half that has to be installed for it: without the .so,
+        # plymouth-populate-initrd gives up and the image boots the text splash.
+        # Fedora's spinner and its two-step plugin stay as a working fallback
+        # theme for anyone who wants a quiet splash instead.
+        - plymouth-plugin-script
         - plymouth-theme-spinner
         - plymouth-plugin-two-step
         # The desktop shapes in Appearance. Both ship disabled: a shape
