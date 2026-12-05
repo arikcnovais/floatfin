@@ -248,11 +248,11 @@ for icon in floatblue io.github.floatblue.ControlCentre io.github.floatblue.Mate
     [[ -s "$ICONS_DIR/hicolor/48x48/apps/$icon.png" ]] \
         || fail "the $icon icon is missing"
 done
-# The boot screen is Fedora's spinner theme with the watermark replaced by the
-# Floatblue mark: the frames, the plugin and the theme file are the
-# distribution's, only the branding is ours. It can break three ways, and all
-# three are silent at build time: a missing theme, a missing plugin, or a
-# plymouthd.conf that names something else.
+# The boot screen is Floatblue's own script theme, a glitching mark over its
+# own background. Fedora's spinner stays installed with the watermark replaced
+# by the Floatblue mark, as a quiet-splash fallback. Either can break silently
+# at build time: a missing theme, a missing plugin, or a plymouthd.conf that
+# names something else.
 PLYMOUTH="${PLYMOUTH_DIR:-/usr/share/plymouth/themes}"
 SPINNER="$PLYMOUTH/spinner"
 [[ -r "$SPINNER/spinner.plymouth" ]] \
@@ -272,8 +272,33 @@ for candidate in "${PLYMOUTH_PLUGIN_DIR:-/usr/lib64/plymouth}/two-step.so" \
 done
 [[ -n "$PLYMOUTH_PLUGIN" ]] \
     || fail "the plymouth two-step plugin is missing (plymouth-plugin-two-step)"
-grep -q '^Theme=spinner' "${PLYMOUTHD_CONF:-/etc/plymouth/plymouthd.conf}" \
-    || fail "/etc/plymouth/plymouthd.conf does not select the spinner theme"
+
+# The selected theme is a script-plugin theme: the mark, the frames and the
+# background are ours, and plymouth needs plymouth-plugin-script to read the
+# script at all. Without the .so or without frames the boot shows the text
+# splash, and nothing in the build notices.
+GLITCH="$PLYMOUTH/floatblue-glitch"
+[[ -r "$GLITCH/floatblue-glitch.plymouth" ]] \
+    || fail "the floatblue-glitch theme is missing"
+[[ -r "$GLITCH/floatblue-glitch.script" ]] \
+    || fail "the floatblue-glitch theme has no script"
+[[ -s "$GLITCH/background.png" ]] \
+    || fail "the floatblue-glitch theme has no background"
+shopt -s nullglob
+glitch_frames=("$GLITCH"/frames/glitch-*.png)
+shopt -u nullglob
+(( ${#glitch_frames[@]} >= 12 )) \
+    || fail "the floatblue-glitch theme has ${#glitch_frames[@]} frames, expected 12"
+PLYMOUTH_SCRIPT_PLUGIN=""
+for candidate in "${PLYMOUTH_PLUGIN_DIR:-/usr/lib64/plymouth}/script.so" \
+    /usr/lib64/plymouth/script.so /usr/lib/plymouth/script.so \
+    /usr/lib/*-linux-gnu*/plymouth/script.so; do
+    [[ -e "$candidate" ]] && PLYMOUTH_SCRIPT_PLUGIN="$candidate" && break
+done
+[[ -n "$PLYMOUTH_SCRIPT_PLUGIN" ]] \
+    || fail "the plymouth script plugin is missing (plymouth-plugin-script)"
+grep -q '^Theme=floatblue-glitch' "${PLYMOUTHD_CONF:-/etc/plymouth/plymouthd.conf}" \
+    || fail "/etc/plymouth/plymouthd.conf does not select the floatblue-glitch theme"
 
 # These entries are installed for their commands, not for the app grid.
 for entry in qt6ct.desktop Helix.desktop; do
